@@ -19,9 +19,9 @@ const same=COB.same=(a,b)=>a===b||a!==undefined&&b!==undefined&&canon(JSON.parse
 const say=(s,good)=>toast(s,good);let lastS='',lastT=0;const say1=s=>{const t=now();if(s===lastS&&t-lastT<1800)return;lastS=s;lastT=t;cue('nope');say(s);};
 /* ================= what a guest never touches ================= */
 const WHY={__proto__:null,no:()=>`${hostN()} has to allow building`,away:()=>`${hostN()} is away`,first:()=>'Somebody changed that first',taken:()=>'Somebody has that in their hands',money:()=>'Not enough credits',hold:()=>'There is something in it',rocket:()=>`That’s ${hostN()}’s rocket`,mailbox:()=>`That’s ${hostN()}’s mailbox`,label:()=>`Only ${hostN()} can change that`,crop:()=>`That’s ${hostN()}’s harvest`,bp:()=>'That is still being built',locked:()=>'Not unlocked on this planet',room:()=>'Somebody built there first',bad:()=>'That didn’t work',much:()=>'Too much at once'},why=COB.why=w=>(WHY[w]||WHY.bad)();
-const LAB=['rs','rn','bz','bn'],CONT=['fid','ks','srt'];
+const LAB=['rs','rn','bz','bn'],CONT=['fid','ks','srt','cu','wp'];
 /* something of the host's is in it */
-const full=r=>{const F=r.fid&&frOf(r.fid),S=r.ks&&stkOf(r);return!!(F&&F.s&&F.s.some(q=>q)||S&&stkN(S)>0||r.srt&&r.type==='sorter'&&Object.keys(r.srt).length>1);};
+const full=r=>{const F=r.fid&&frOf(r.fid),S=r.ks&&stkOf(r);return!!(F&&F.s&&F.s.some(q=>q)||S&&stkN(S)>0||r.srt&&r.type==='sorter'&&Object.keys(r.srt).length>1||r.cu&&profile.carUp?.[r.cu]&&Object.keys(profile.carUp[r.cu]).length||r.wp&&Object.values(r.wp).some(q=>q));};
 /* why this may not be taken away, moved or turned into something else ('' = it may). HK: what the host says is full (at the guest's) */
 let HK=new Set();
 const no=COB.no=(t,k,r)=>{if(!r)return'';if(t==='items'){if(r.type==='wreck'||k==='myrocket')return'rocket';if(r.type==='mailbox')return'mailbox';if(r.bp)return'bp';if(ITEM_BY[r.type]?.grow&&!isWild(r))return'crop';if(guest()?HK.has(k):full(r))return'hold';}else if(r.bp)return'bp';if(t==='lots'&&LAB.some(f=>r[f]))return'label';return'';};
@@ -39,7 +39,7 @@ const dropB=id=>{B.delete(id);let c=COB.bs.delete(id);for(const[k,v]of COB.hm)if
 /* ---- what a guest who may build has to know ---- */
 const locks=()=>{let s='';for(const x of visitAll())s+=avail(x)?1:0;return s;},PF=['skills','skV','skillFree','psUsed','psV','styles','spec','spH','keptV','kept'],WLD=['noir','mining','magic','store','bolon','mecharis'];
 const cntB=()=>{let n=0;for(const k in state.items)n+=BIZ[state.items[k].type]||0;for(const t in BIZ)n+=(state.storage[t]||0)*BIZ[t];return n;};
-const slowI=()=>{const pf={};for(const k of PF)if(profile[k]!==undefined)pf[k]=profile[k];const vs={};for(const w of WLD)if(been(w))vs[w]=1;return{av:locks(),pf,vs,cv:CREATIVE?1:0,bz:Math.max(0,bizOwn()-cntB()),hk:Object.keys(state.items).filter(k=>{const r=state.items[k];return(r.fid||r.ks||r.srt)&&full(r);})};};
+const slowI=()=>{const pf={};for(const k of PF)if(profile[k]!==undefined)pf[k]=profile[k];const vs={};for(const w of WLD)if(been(w))vs[w]=1;return{av:locks(),pf,vs,cv:CREATIVE?1:0,bz:Math.max(0,bizOwn()-cntB()),hk:Object.keys(state.items).filter(k=>{const r=state.items[k];return(r.fid||r.ks||r.srt||r.cu||r.wp)&&full(r);})};};
 let sl=null,slT=-1e9;
 const info=(p,g,force)=>{const m=may(p.id)?1:0,h=CO.home1();if(!m||!h){const j='-'+m+h;if(g.i===j&&!force)return;g.i=j;g.s='';CO.send('bi',{ok:m,aw:h?0:1,u:++g.u},{to:p.id});return;}
   if(now()-slT>4000||force||!sl){slT=now();sl=J(slowI());}const q={cr:Math.floor(state.credits||0),n:g.n,st:state.storage||{},lk:state.stLk||null,dn:state.stDna||null},j=J(q);if(j===g.i&&g.s===sl&&!force)return;g.i=j;const o={ok:1,u:++g.u,...q};if(g.s!==sl||force){g.s=sl;o.s=JSON.parse(sl);}CO.send('bi',o,{to:p.id});};
@@ -134,7 +134,7 @@ const judge=(by,w)=>{if(w.bad)return w.bad;if(!may(by))return'no';if(!CO.home1()
     else if(t==='items'&&!o&&r.lot&&!now_.has('lots\n'+r.lot)&&!r.y&&!DEF(r.type).wall&&!DEF(r.type).fac&&!DEF(r.type).roof&&!DEF(r.type).pipe&&LF.has(r.lot)){const cut=gone.map(x=>Object.keys(state.items).find(z=>state.items[z]===x))[0];if(gone.length<2&&!lotFits(LF.get(r.lot),r,cut).ok)return'room';}
     else if(t==='items'&&!o&&r.p&&!r.lot&&!r.y&&gone.length<2&&!DEF(r.type).wild&&DEF(r.type).cat!=='wild'&&!freeOk(new THREE.Vector3(...r.p),radRec(r)*.8,Object.keys(state.items).find(z=>state.items[z]===gone[0])))return'room';}
   return'';};
-const same2=(a,b)=>(a||'')===(b||''),slid=(M,l)=>!!M.get('lots\n'+l)?.[2],twin=(a,b)=>a.type===b.type&&CONT.every(f=>a[f]===b[f])&&(!ITEM_BY[a.type].grow||a.t0===b.t0),moved=(a,b)=>['lot','l','i','j','gx','gy'].some(f=>a[f]!==b[f])||J(a.p)!==J(b.p);
+const same2=(a,b)=>(a||'')===(b||''),slid=(M,l)=>!!M.get('lots\n'+l)?.[2],twin=(a,b)=>a.type===b.type&&CONT.every(f=>J(a[f])===J(b[f]))&&(!ITEM_BY[a.type].grow||a.t0===b.t0),moved=(a,b)=>['lot','l','i','j','gx','gy'].some(f=>a[f]!==b[f])||J(a.p)!==J(b.p);
 /* --- what it costs: [the least, the most], wood and stone that come back, or a word why not --- */
 const bill=w=>{let lo=0,hi=0,wood=0,stone=0;const both=n=>{lo+=n;hi+=n;},A=new Map(),Rm=new Map(),plus=(M,k,n)=>M.set(k,(M.get(k)||0)+n),fA=new Map();let plA=0,plR=0,nP=0,nR=0;
   for(const[t,k,r,h,o]of w.c){if(t==='wild')continue;

@@ -65,7 +65,9 @@ def permission():
     start(0,False);b("if(!fp)backHere();1");time.sleep(.5);settle();until(b,'!!fp&&!intro&&!dlg&&!fp.dive','true',10);b('window.TL=[];1');key('/b',['key','b']);time.sleep(.6)
     ok(b('COB.on+" "+!!fp')=='false true','the menu opened without permission');ok('has to allow building'in b('TL.join("|")'),'no word: '+b('TL.join("|")'));ok(a("!document.getElementById('cobAsk')?.hidden")=='true','the host is not asked');shot('','ask');a('window.TL=[];1')
     key('',['key','z']);time.sleep(.8);ok(a('JSON.stringify(COB.see().who)')=='{"1":1}','Z did not allow it: '+a('JSON.stringify(COB.see())'));until(b,'COB.may()','true',5);p=b('fp.p.toArray().map(x=>x.toFixed(1)).join()');key('/b',['key','b']);time.sleep(.5);ok(b('COB.on+" "+!fp')=='true true','B did not open the menu')
-    L=b('bLot(5,5)');k=b(f"bPut('{L}','sofa2',2,2)");settle();until(a,"COP.P.get('1').el.classList.contains('coBld')",'true',4);ok(a("COP.P.get('1').el.classList.contains('coBld')")=='true','no hammer');shot('','hammer');b(f"startMove('{k}');1");time.sleep(.7);ok(a(f"COB.hm.get('items\\n{k}')")=='1','the host does not know who holds it');ok(a(f"!!state.items['{k}']")=='true','it is gone at the host while he holds it')
+    # the host stands beside him and looks at him
+    a("(()=>{const d=COP.P.get('1').d.clone().normalize();fp.p.copy(d.clone().addScaledVector(basisAt(d)[0],5/R).normalize());fp.y=groundH(fp.p);fp.f.copy(d).sub(fp.p).addScaledVector(fp.p,-d.clone().sub(fp.p).dot(fp.p)).normalize();fp.pitch=0;return 1})()")
+    L=b('bLot(5,5)');k=b(f"bPut('{L}','sofa2',2,2)");settle();until(a,"COP.P.get('1').el?.classList.contains('coBld')",'true',8);ok(a("COP.P.get('1').el?.classList.contains('coBld')")=='true','no hammer');shot('','hammer');b(f"startMove('{k}');1");time.sleep(.7);ok(a(f"COB.hm.get('items\\n{k}')")=='1','the host does not know who holds it');ok(a(f"!!state.items['{k}']")=='true','it is gone at the host while he holds it')
     a(f"window.TL=[];startMove('{k}');1");ok(a('!!moving')=='false','both hold it');a("COB.allow('1',false);1");until(b,'COB.on','false',5);time.sleep(.5);ok(b('!!fp&&!moving&&!COB.on')=='true','his menu did not close');ok(b(f"!!state.items['{k}']")=='true','the sofa did not go back')
     q=b('fp.p.toArray().map(x=>x.toFixed(1)).join()');ok(p==q,f'he stands elsewhere: {p} / {q}');settle();ok(b('CREATIVE===false&&COB.real===null')=='true','still in the clothes of the host')
 @case
@@ -73,10 +75,11 @@ def refused():
     """what a guest may not touch: a fridge with something in it, the rocket, the mailbox, a restaurant's lot and its label, plants to harvest; an empty fridge he may"""
     start();L=a('bLot(6,6)');M=a('bLot(4,4)');F=a(f"bPut('{L}','fridge',1,1)");E=a(f"bPut('{L}','fridge',4,1)")
     a(f"(()=>{{for(const k of['{F}','{E}'])frMake(state.items[k]);frOf(state.items['{F}'].fid).s[0]={{k:'apple',b:[[3,9e7]]}};state.lots['{M}'].rs=1;state.lots['{M}'].rn='Chez Nous';commit();return 1}})()");settle();time.sleep(4.5);settle();b('window.TL=[];1')
-    W=a("Object.keys(state.items).find(k=>state.items[k].type==='wreck')||''");B_=a("Object.keys(state.items).find(k=>state.items[k].type==='mailbox')||''");say('   rocket',W,'mailbox',B_)
+    W=a("Object.keys(state.items).find(k=>state.items[k].type==='wreck')||''");B_=a("Object.keys(state.items).find(k=>state.items[k].type==='mailbox')||''");K_=a(f"bPut('{L}','wpnrack',4,4,{{wp:{{0:'sword'}}}})");settle();say('   rocket',W,'mailbox',B_,'rack',K_)
     n=lambda:a("JSON.stringify([Object.keys(state.items).length,Object.keys(state.lots).length,Math.round(state.credits)])");n0=n()
     # by the tools: nothing happens, a word says why
-    for k in filter(None,(F,W,B_)):b(f"startMove('{k}');1");ok(b('!!moving')=='false','picked up '+k);b(f"bDel('items','{k}');1");ok(b(f"!!state.items['{k}']")=='true','deleted '+k)
+    time.sleep(4.5);settle();n0=n();b('window.TL=[];1')
+    for k in filter(None,(F,W,B_,K_)):b(f"startMove('{k}');1");ok(b('!!moving')=='false','picked up '+k);b(f"bDel('items','{k}');1");ok(b(f"!!state.items['{k}']")=='true','deleted '+k)
     for l in(L,M):b(f"begin();removeLot('{l}');1");ok(b(f"!!state.lots['{l}']")=='true','lot deleted '+l)
     say('   he read:',b("[...new Set(TL)].join(' | ')"));settle();ok(n()==n0,'the host has changed '+n0+' '+n())
     # past the tools (a changed game): the host says no and it is back again

@@ -163,7 +163,7 @@ Each part has its own section.
 - After each commit of the guest `gather()` = planet against `COW.in.L` → one wish 'bw' with a number. The host does them in that order (`judge`, `bill`, `apply`), one commit for all of a tick; the answers go in 'ch'.w, so before the changes that follow. A refused wish: `undoW` puts back the text from before.
 - A record says what it was before as a sum (`sumOf`, order of the fields doesn't matter). Not the same any more = "Somebody changed that first". Let through: wild cells (joined), paths and waters (one list each: what he added and took is put into today's list, `hist`), and something both have cleared away.
 - `bill` gives [least, most]; the guest's figure counts within it. A new kind of record or a new price needs a line there, else it costs nothing at the host's.
-- `no(t,k,r)` = what a guest never takes away or changes; the fields fid, ks, srt (contents) and rs, rn, bz, bn (labels) never come from a guest.
+- `no(t,k,r)` = what a guest never takes away or changes; the fields fid, ks, srt, cu, wp (contents: CONT, and `full` for a new one) and rs, rn, bz, bn (labels) never come from a guest.
 - In the hand: `COB.hm` ('table\nkey' → who), first come first served. Keys hold '|', so lists of them are joined with a tab. The guest repeats it every 2 s; 7 s of silence and the host lets go.
 - Undo while a planet is open: the stacks hold tokens ('~step:n'), what they mean is in 8build2. Alone nothing changes; tokens from before still work. A new wrapper of undo/redo that parses the top text must stand a token (try).
 - Tests: `tools/friends/build.py` (its header; a menu case takes 2 to 5 minutes, the others seconds).
