@@ -44,16 +44,16 @@ Told to the user, so it must come true: opened from the Esc menu, a short code, 
     CO.kind(name, {clean(d, by) → d or null, do(d, by), from: 'host' (only the host may send it) | 'any', pass: 1 (the host hands it on to the other guests)})
     CO.send(name, d, {u: 1 quick, to: id})      host: to all, or one; guest: to the host, who hands it on if the kind says so.      `by` = whose it is, always filled in by the host, never believed from the sender
     CO.see() → what the screens show, CO.watch(fn): fn() is called when that changes:
-      {can, role, st, why, k, code, me:{n}, host:{n, pl, size}, who:[{id, n, me, host, ms, here, away}], max:8, may:{open, visit}, friends:[{code, n, pl, t}], log:[{id, n, t, text}]}
+      {can, role, st, why, k, code, me:{n}, host:{n, pl, size}, who:[{id, n, l, me, host, ms, here}], away, max:8, may:{open, visit}, friends:[{code, n, pl, t}], log:[{id, n, t, text}]}
       can   false = the entry isn't shown at all (not in the app)
       st    null (nothing) · host: 'opening' 'open' 'alone' (no meeting point answers: nobody new can find him) · guest: 'searching' 'found' 'loading' (his planet comes over, k 0..1) 'flying' 'there' 'lost' (line broken, tries again by itself)
       why   why the last thing ended: 'nobody' (no such code, or that game is closed) 'noline' (found, but no direct line between the two homes) 'offline' 'version' (not the same version of the game: start both again) 'full' 'sent' (sent home) 'left' (the host closed) 'lost' 'own' (his own code typed) 'bad' (the planet couldn't be read) 'busy' (he was never free to leave: 90 s)
-      who   everybody, me and the host included; ms = the line's delay; here = stands on this planet right now; away = on the way (there or home)       may.open / may.visit = null, or why it can't be started now: 'party' 'flight' 'fight' and for open 'new' (no planet of his own yet)
+      who   everybody, me and the host included; ms = the line's delay; here = stands on this planet right now       away (for a guest) = the host himself isn't on his planet just now       may.open / may.visit = null, or why it can't be started now: 'party' 'flight' 'fight' and for open 'new' (no planet of his own yet)
       friends = planets visited before (code, whose, the planet's name, when)       log = the last 50 messages
     CO.open()  CO.shut()  CO.fresh() a new code  CO.visit(code)  CO.home()  CO.kick(id)  CO.name(text)  CO.forget(code)  CO.say(text)
     CO.tick: list of functions(dt), every frame while a line is open;      CO.pulse: the same four times a second and also while the window is hidden
     CO.when(event, fn): 'start'(role) 'join'(id) 'leave'(id, why) 'look'(id, look) 'rk'(id, rocket) 'say'(id, text) 'there' 'end'(why, role)
-    CO.P.get(id) = {id, n, l look, rk {k kind, p, f} his parked rocket or null, here 0 | 1 | 2 (on his way home), ms}      CO.to(state), CO.hang(why): only for 3visit
+    CO.P.get(id) = {id, n, l look, rk {p, f, v its level, l its look} his parked rocket or null, here 0 | 1 | 2 (on his way home), ms}      CO.to(state), CO.hang(why): only for 3visit
     A small message overtakes a big one: what builds on the parcel ('pl') has to wait for it (COW does, by numbers).
 
 ### COW (2world)
