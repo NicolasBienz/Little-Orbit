@@ -24,7 +24,7 @@ const LAB=['rs','rn','bz','bn'],CONT=['fid','ks','srt'];
 const full=r=>{const F=r.fid&&frOf(r.fid),S=r.ks&&stkOf(r);return!!(F&&F.s&&F.s.some(q=>q)||S&&stkN(S)>0||r.srt&&r.type==='sorter'&&Object.keys(r.srt).length>1);};
 /* why this may not be taken away, moved or turned into something else ('' = it may). HK: what the host says is full (at the guest's) */
 let HK=new Set();
-const no=COB.no=(t,k,r)=>{if(!r)return'';if(t==='items'){if(r.type==='wreck'||k==='myrocket')return'rocket';if(r.type==='mailbox')return'mailbox';if(r.bp)return'bp';if(ITEM_BY[r.type]?.grow)return'crop';if(guest()?HK.has(k):full(r))return'hold';}else if(r.bp)return'bp';if(t==='lots'&&LAB.some(f=>r[f]))return'label';return'';};
+const no=COB.no=(t,k,r)=>{if(!r)return'';if(t==='items'){if(r.type==='wreck'||k==='myrocket')return'rocket';if(r.type==='mailbox')return'mailbox';if(r.bp)return'bp';if(ITEM_BY[r.type]?.grow&&!isWild(r))return'crop';if(guest()?HK.has(k):full(r))return'hold';}else if(r.bp)return'bp';if(t==='lots'&&LAB.some(f=>r[f]))return'label';return'';};
 const noLot=id=>{const w=no('lots',id,state.lots[id]);if(w)return w;for(const k in state.items)if(state.items[k].lot===id){const q=no('items',k,state.items[k]);if(q)return q;}return'';};
 /* ================= who may (the host) ================= */
 const ok=new Set(),asked=new Map(),B=new Map();/* B: guests building → {q wishes waiting, n the last one done, log} */

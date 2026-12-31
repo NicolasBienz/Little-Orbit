@@ -56,6 +56,8 @@ def first():
     k=b(f"bPut('{L}','table',2,2)");t=time.time();until(a,f"!!state.items['{k}']",'true',5,.03);say('   the table is there after',round(time.time()-t,2),'s');settle();p=int(a('ITEM_BY.table.price'));ok(c2-int(a('bCr()'))==p,'the table costs '+str(p));money()
     b(f"bDel('items','{k}');1");settle();ok(a('state.storage.table')=='1','not in the storage of the host: '+a('JSON.stringify(state.storage)'));ok(b('state.storage.table')=='1','not in the storage at the guest')
     b('undo();1');settle();ok(b(f"!!state.items['{k}']")=='true','undo');ok(a('state.storage.table||0')=='0','storage after undo');ok(a('undoStack.length')=='0','the host has a step that is not his');money()
+def look():
+    say('   guest:',b('JSON.stringify([COB.stat(),TL.slice(-5)])')[:900]);say('   host:',a('JSON.stringify([COB.stat(),COB.see(),TL.slice(-5),CO.home1()])')[:900])
 if __name__=='__main__':
     if 'setup'in _n:setup();a('FRDlive(0)')
     a(H);b(H);live(1);bad=[];B0=None
@@ -65,6 +67,7 @@ if __name__=='__main__':
         BAD.clear();say(n,'·',C[n].__doc__.split('\n')[0]);t=time.time()
         try:C[n]();settle()
         except Exception as e:ok(False,repr(e)[:400])
+        if BAD:look()
         if not errs():BAD.append('page errors')
         say('  ',n,'OK'if not BAD else 'WRONG',f'({time.time()-t:.0f} s)');bad+=[n]*bool(BAD)
     if not NAMES or 'home'in NAMES:
