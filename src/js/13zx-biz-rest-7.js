@@ -47,7 +47,7 @@ const kept=(V,N,f)=>{const q=A.q;if(!q||!q.L||q.V!==V||us(N))return f();const L=
  /* all went well: twice the tip */const y0=RSL.bye;RSL.bye=(V,G,S)=>{y0(V,G,S);const s=G.seat;if(us(G.N)&&!G.N.rrno&&s&&s.tip)s.tip*=2;};
  const l0=RSL.lost;RSL.lost=(V,G,S)=>{if(us(G.N)&&A.q)A.q.lost++;return l0(V,G,S);};}
 /* ================= its course ================= */
-function tick(dt){const V=RSL.V;if(!V||RSL.gone){if(A.q)drop();return;}let q=A.q;
+function rrsTick(dt){const V=RSL.V;if(!V||RSL.gone){if(A.q)drop();return;}let q=A.q;
  if(!q){if((A.next-=dt)>0)return;if(!can(V)||!call(V,A.n))A.next=12;return;}
  if(!ok(V,q)){/* the place was built anew: another table */if(q.V!==V)q.sign=null;else away();q.L=null;q.j=null;q.V=V;q.look=1;if(q.st==='ring'){A.q=null;A.next=20;return;}}
  if(!host(V)&&q.st!=='here'){drop();return;}
@@ -57,7 +57,7 @@ function tick(dt){const V=RSL.V;if(!V||RSL.gone){if(A.q)drop();return;}let q=A.q
   if(q.t<=0){q.tl=(q.tl||0)+dt;if(q.tl>150)drop();}return;}
  /* they are here: the card goes when the first one sits */q.tc+=dt;if(q.sign&&q.seat&&(q.seat.some(s=>s.who&&s.who.sq>.5&&s.who.p.distanceTo(s.tp)<1.4)||V.t-q.sat>70))away();
  if(q.tc>6&&!RSL.L.some(N=>us(N)&&!N.over)||q.tc>420){const v=q.got?q.s/q.got:0,al=q.got>=q.n;if(near(V,60)&&(q.got||q.lost))RSL.say({t:'Reservation',n:al?'All served':`${q.got} of ${q.n}`,stars:v,rows:[['Served',String(q.got)],['Stars',v.toFixed(1)]],ic:icon(),big:al&&v>=4});drop();}}
-{const o0=RSL.own;RSL.own=(dt,t)=>{o0&&o0(dt,t);try{tick(dt);}catch(e){if(!A.err){A.err=1;console.error('reservation',e);}}};
+{const o0=RSL.own;RSL.own=(dt,t)=>{o0&&o0(dt,t);safe(rrsTick,dt);};
  const s0=rslStop;rslStop=function(){A.q=null;A.next=pR_(200,400);return s0.apply(this,arguments);};}
 /* ================= the owner by hand, and the books ================= */
 RSL.todos.rqbook=(j,L,head)=>{if(j.step||!j.x.o)return;const o=j.x.o.getWorldPosition(new V3());L.push({k:'rqbook',p:j.x.f.p,m:head(o,1.5),job:j,svg:icon(),nm:'Reservation',say:'Write it down',do:()=>{if(!RSL.takeJob(j))return;RSL.actStart(j,1.2,j.x.f.p,o);RSL.act.k='rqbook';}});};

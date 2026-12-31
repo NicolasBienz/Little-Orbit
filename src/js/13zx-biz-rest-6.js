@@ -100,7 +100,7 @@ const hands=n=>{const A=actx,loud=hearK(M.at,20);if(!A||!SET.vol||loud<.03)retur
 RXB.like=N=>cl(((N&&N.lmh||0)-8)/27);RSL.mus=RXB.like;
 /* and tips better */{const b0=RSL.bye;RSL.bye=(V,G,S)=>{b0(V,G,S);const s=G.seat,mu=RXB.like(G.N);if(s&&s.tip&&mu>0)s.tip=Math.round(s.tip*(1+M.TIP*(G.tb?1:2.4)*mu));};}
 /* ================= every frame ================= */
-const tick=dt=>{const V=RSL.V,H=MPL.on;M.t+=dt;if(!V||V.dead)return;const q=stageOf(V);if(q&&q.k!==M.k&&(!M.N||lost())){M.k=q.k;M.o=null;}if(!M.N&&H&&H.key!==M.k&&H.rec.type==='rqstage'&&H.rec.lot===V.lot){M.k=H.key;M.o=null;}
+const lmuTick=dt=>{const V=RSL.V,H=MPL.on;M.t+=dt;if(!V||V.dead)return;const q=stageOf(V);if(q&&q.k!==M.k&&(!M.N||lost())){M.k=q.k;M.o=null;}if(!M.N&&H&&H.key!==M.k&&H.rec.type==='rqstage'&&H.rec.lot===V.lot){M.k=H.key;M.o=null;}
  const o=M.k&&objOf(),h=q?atPiano():null;if(!q||!o||!o.userData.mus){if(M.play){M.play=0;hush(1);}M.live=Math.max(0,M.live-dt);}
  else{if(M.o!==o){M.o=o;o.updateWorldMatrix(true,true);}o.userData.mus.getWorldPosition(M.at);M.ps=(recOf().sz||1)*spec().p[3];
   /* who's there, what else plays: twice a second */if((M.c=(M.c||0)-dt)<0){M.c=.5;M.oth=other();M.crowd=0;for(const N of RSL.C.L)if(N.on&&!N.gone&&guest(N)&&hears(N))M.crowd++;if(ear()<9)M.crowd=Math.max(1,M.crowd);/* who wished for music has it */if(rslSave().mus===1)for(const s of V.seats)if(s.nr&&!s.nr.music&&s.tp.distanceTo(M.at)<14)s.nr.music=1;}
@@ -115,7 +115,7 @@ const pplEye=h=>M.eye.copy(h.F.position).addScaledVector(h.U,1.05);
 const hold=(o,h,dt)=>{const p=o.userData.mus,d=ear(),A=M.act;if(A&&(A.dead||A.o!==p||h||d>11||!M.N)){if(!A.dead)A.end();M.act=null;}
  if(!M.act&&!h&&M.N&&(M.ph==='song'||M.ph==='bday')&&d<9){const a=M.act=MPL.act(p,'pno',spec().p[0]);if(a&&M.pl)a.follow(M.E,M.pl);}
  const B=M.act;if(!B||!B.ev){M.up[0]=M.up[1]=0;return;}for(const j of[0,1]){const x=B.hd[j],n=B.gr[j][B.gi[j]],rem=n?(n.b-M.b)*M.spb:9,up=!x.ks.size&&B.t-x.tch>.12&&rem>.5?1:0;M.up[j]=ez(M.up[j],up,dt*(up?6:rem<.25?16:9));}};
-{const o0=RSL.own;RSL.own=(dt,t)=>{o0&&o0(dt,t);try{tick(dt);}catch(e){if(!M.err){M.err=1;console.error('stage',e);}}};
+{const o0=RSL.own;RSL.own=(dt,t)=>{o0&&o0(dt,t);safe(lmuTick,dt);};
  const s0=rslStop;rslStop=function(...a){const r=s0.apply(this,a);hush(1);if(M.act&&!M.act.dead)M.act.end();M.act=null;M.N=null;M.k=null;M.play=M.live=0;M.want=null;M.ph='';return r;};}
 /* ================= hired once, his row in the panel ================= */
 RXB.hireMus=()=>{const S=rslSave(),c=rslCost();if(S.mus)return false;if(!crFree()){if((state.credits||0)<c){toast(`That costs ₵${fmt(c)} · you have ₵${fmt(state.credits||0)}`);return false;}state.credits-=c;RSL.net=(RSL.net||0)-c;bindWallet(state);const e=$('credits');if(e)e.textContent='₵ '+fmt(state.credits);save();}S.mus=1;M.nw=0;try{cue('boHire');}catch(e){}saveProfile();return true;};
