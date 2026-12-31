@@ -1,6 +1,6 @@
 # Friends: playing together (13zy-co-*)
 
-Each part has its own section.
+Part of the project notes (index in CLAUDE.md). The plan and the interfaces: `tools/friends/PLAN.md`; the headers of the source files are the manuals. Each part has its own section.
 
 ## 13zy-co-0line.js (LINE, the direct line)
 - Two computers find each other at public meeting points (`LINE.points`: PeerJS cloud, WebTorrent trackers, MQTT test brokers), sealed with a key made from the code, then talk directly (WebRTC). No server of ours, no relay: with some pairs of routers (each of them giving another door to everybody) there is no way, that's `failed`, `noline`. A TURN server could be added to `LINE.ice`.
@@ -109,9 +109,6 @@ Diner with 17 people 1.4 KB/s for a guest, factory with two robots .5 KB/s. The 
 - A new thing that is put into a business' group by hand (not BZH.mesh, not RSP.put) needs `userData.co='name.args'` and an entry in `COC.MK`; otherwise guests don't see it.
 - Machines at a guest's: `mine()` (FAC.world!=='friend') guards facTake, facBack, facKeep, facSave, facStep. A new way for a machine to give or take must ask it too.
 - Tests: `LIVE(1)` doesn't draw, so metal made meanwhile stays dark; `landFinish()` in an eval never ends while shapes are still loading.
-# Playing with friends
-
-Part of the project notes (index in CLAUDE.md). The plan and the interfaces: `tools/friends/PLAN.md`; the headers of the source files are the manuals.
 
 ## 13zy-co-7screen.js (COS, everything you see of it), css/z-friends.css
 - The page `#menuCo` (word `[data-m=co]`, first in the list of the Esc menu) has three pictures, `VW.idle`, `VW.host`, `VW.guest`: built when the role changes, `up(s)` writes what's new. Texts for a new reason: `WHY` (why the last thing ended), `NOT` (why it can't be started). The way there is `data-st` on `.coGuest`.
