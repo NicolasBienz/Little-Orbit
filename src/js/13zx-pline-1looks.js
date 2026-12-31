@@ -174,6 +174,11 @@ PLINE.redo=k=>{if(!PLINE.own()){if(E_.size){E_.clear();dirtyW=dirtyP=dirtyD=true
   const r=L[k],E=E_.get(k);if(!r){if(E){drop(k);PLINE.v++;}return;}const s=sigOf(r);if(E&&E.sig===s)return;PLINE.v++;let e;try{e=comp(r,{sel:E?.sel,t0:E?.t0});}catch(x){console.error('power line '+k,x);return;}e.sig=s;e.key=k;E_.set(k,e);dirtyW=dirtyP=true;if(e.D||E&&E.D)dirtyD=true;};
 /* the film of a cable being buried */PLINE.film=k=>{const E=E_.get(k);if(E&&E.D){E.t0=Math.max(.01,U.uT.value);dirtyD=true;PLINE.filmT=E.t0+(E.D.len+13)/7+.2;}};
 PLINE.ghost=(r,bad)=>{if(!r&&!GH)return;const o=GH;GH=r?comp(r,{bad}):null;dirtyW=dirtyP=true;if(GH&&GH.D||o&&o.D)dirtyD=true;};
+/* the line under the mouse can't go there */PLINE.bad=(E,b)=>{if(!!E.bad===b)return;E.bad=b;bakeW(E);dirtyW=dirtyP=true;if(E.D)dirtyD=true;};
+/* one for the menu's cards: a pole with a bit of its wires, or the cabinet and an open trench */
+PLINE.model=s=>{const g=new THREE.Group(),one=(k,m)=>{const M=mats(),q=kit(k,0);q.setAttribute('iA',new THREE.InstancedBufferAttribute(new Float32Array([m,.37,0]),3));for(const x of[M.m,M.ink]){const o=new THREE.InstancedMesh(q,x,1);o.setMatrixAt(0,new THREE.Matrix4());o.frustumCulled=false;o.raycast=()=>{};if(x===M.ink)o.userData.ink=1;g.add(o);}};
+  if(s==='u'){one('b',1<<4);supMesh(g,'plU',K=>{for(const[r,c,y,x]of[[.10,0x7b5534,.03,.30],[.10,0x7b5534,.03,-.30],[.075,0x2a2a30,.06,0]])K.tube([[x,y,.2],[x*1.1,y,.8],[x,y,1.5]],r,c,12,9);K.b(.5,.02,1.3,0x3e2a1c,0,.01,.85);for(let i=0;i<9;i++)K.t(.077,.008,0x5b5d66,0,.06,.3+i*.14,0,0,0,Math.PI*2,14);});return g;}
+  one(s,{m:2+8+16+32+128,w:16+32,c:2+4,t:0}[s]);const w=WR[s];supMesh(g,'plW'+s,K=>{for(const p of AT[s])for(const z of[-1,1])K.tube([p,[p[0],p[1]-S[s].sag*.35,p[2]+z*.8],[p[0],p[1]-S[s].sag*.55,p[2]+z*1.7]],w[0]*(s==='t'?1.6:1.3),w[1],8,5);},{ink:false});return g;};
 /* sec: the section (-1 the whole line), null: nothing */PLINE.mark=(k,sec)=>{for(const[q,E]of E_){const v=q===k?sec:null;if((E.sel??null)===v)continue;E.sel=v;bakeW(E);dirtyW=dirtyP=true;if(E.D)dirtyD=true;}};
 /* something hits a pole: it shakes and its wires with it */PLINE.hit=(p,a=1)=>{U.uH.value.set(p.x,p.y,p.z,Math.max(a,U.uH.value.w*.5));};
 let par=null;PLINE.look=dt=>{const on=E_.size||GH;if(par!==scene){par=scene;scene.add(G);}G.visible=!!on;if(!on)return;U.uT.value=(performance.now()/1000)%3600;
