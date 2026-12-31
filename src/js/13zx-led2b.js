@@ -13,7 +13,7 @@ LST.ZW=ZW;LST.YM=YM;
 /* a picture for a button: nobody has put it anywhere */LST.shot=rec=>!LST.hand&&(!rec||rec.ln==null&&rec.lot==null);LST.hand=0;
 /* the underside over it: an old ceiling tile hangs 2 cm lower than the floor above */
 const roofY=rec=>SH(rec.lot,rec.l)-(rec.i!=null&&state.floors[fk(rec.lot,rec.i,rec.j,rec.l||0)+'|c']?.0415:.0215);LST.drop=rec=>rec&&rec.lot&&LF.has(rec.lot)&&state.floors[fk(rec.lot,...tileOf(LF.get(rec.lot),itemC(rec)),rec.l||0)+'|c']?.02:0;
-const high=rec=>rec.lot&&LF.has(rec.lot)?roofY(rec)-hangUp(rec)-.014:WALL_H-.06,ee=(st,L)=>typeof st.e==='function'?st.e(L):st.e;
+let hB=0;/* under the ceiling, or under the top of a low wall (hangTop asks for the measures itself: hB) */const high=rec=>{if(!rec.lot||!LF.has(rec.lot))return WALL_H-.06;let t=roofY(rec);if(!hB){hB=1;try{t=Math.min(t,hangTop(rec));}finally{hB=0;}}return t-hangUp(rec)-.014;},ee=(st,L)=>typeof st.e==='function'?st.e(L):st.e;
 LST.ln=(rec,L)=>{const w=rec&&rec.ln>0?rec.ln:+(L.ln||2);return LST.up(L,sty({type:'ledstrip'},L))?Math.min(w,high(rec||{})):w;};
 /* ---- its measures without drawing it ---- */
 const ext=(rec,L)=>{L=L||styLook(ITEM_BY[rec.type],rec);const st=sty(rec,L),h=LST.ln(rec,L)/2,[a,b]=ee(st,L);return LST.up(L,st)?{x0:-b,x1:a,y0:YM-h,y1:YM+h,z1:st.z||.03}:{x0:-h,x1:h,y0:st.y-a,y1:st.y+b,z1:st.z||.03};};
@@ -24,7 +24,7 @@ LST.ext=ext;
 {const f0=footBox;footBox=function(rec){const F=LST.foot.get(rec.type);if(!F)return f0(rec);const[w,h]=F(styLook(ITEM_BY[rec.type],rec)),a=w*T/6,b=h*T/6;return{x0:-a,x1:a,z0:-b,z1:b};};}
 /* how high the ceiling is over its foot (drawn at LST.C0) */LST.ceilY=rec=>rec&&rec.lot&&LF.has(rec.lot)?roofY(rec)-(lotY(rec)-LY(rec.lot,rec.l)):LST.C0;
 /* right up to the ceiling and down to the floor */
-{const l0=hangLim;hangLim=function(rec){if(!LST.wall.has(rec.type))return l0(rec);const b=hangBox(rec),u=hangUp(rec),lo=Math.max(.012,.012-u)-b.y0,hi=roofY(rec)-u-b.y1;return lo>hi?[(lo+hi)/2,(lo+hi)/2]:[lo,hi];};}
+{const l0=hangLim;hangLim=function(rec){if(!LST.wall.has(rec.type))return l0(rec);const b=hangBox(rec),u=hangUp(rec),lo=Math.max(.012,.012-u)-b.y0,hi=Math.min(roofY(rec),hangTop(rec))-u-b.y1;return lo>hi?[(lo+hi)/2,(lo+hi)/2]:[lo,hi];};}
 /* two upright ones may stand 10 cm apart. Ceiling and floor have keys of their own: a table in the middle of a ring of light, a light right over another one, two lines across each other, a small ring in a big one */
 {const k0=itemKeyFor;itemKeyFor=function(rec){const k=k0(rec),f=LST.foot.get(rec.type);if(f&&rec.gx!=null){const d=ITEM_BY[rec.type];return k+'~'+(d.ceil?'c':'f')+f(styLook(d,rec)).join()+','+Math.round((rec.rot||0)%2*100);}if(!LST.wall.has(rec.type)||rec.gx==null)return k;const t=(rec.rot||0)*PI/2;return k+'~'+Math.round(((rec.gx-rec.i-.5)*Math.cos(t)-(rec.gy-rec.j-.5)*Math.sin(t))*200);};}
 /* ---- the free stretches of the wall it hangs on, round s, in pieces of wall. o.y: [y0, y1] another height · o.free: never mind what hangs there · o.solid: nor doors and windows ----
@@ -42,7 +42,7 @@ const stand=(rec,L,m)=>{const F=LF.get(rec.lot),r=L.r,th=r*PI/2;if(r%1){const D=
 /* rec (standing on its wall, hy set) with the mouse at s along it → the same with its place and ln, or null: no room */
 LST.fit=(rec,self,s,o={})=>{const n={...rec};delete n.ln;const d=ITEM_BY[n.type],K=styLook(d,n),up=LST.up(K,sty(n,K)),{L,u,R}=runs(n,self,s),want=up?2*L.h:+(K.ln||2)*u,min=up?want-1e-6:.249*u;let r=null,bd=1e9;for(const q of R){if(q[1]-q[0]<min)continue;const e=s<q[0]?q[0]-s:s>q[1]?s-q[1]:0;if(e<bd){bd=e;r=q;}}if(!r||bd>.6)return null;
   const w=Math.min(want,r[1]-r[0]-2e-5),h=w/2,A=r[0]+h+1e-5,B=r[1]-h-1e-5,st=.05*u;let m=o.keep?cl(s,A,B):cl(A+Math.round((s-A)/st)*st,A,B);if(!o.keep){let e=.13*u;for(const t of[A,B,(A+B)/2]){const q=Math.abs(t-s);if(q<e){e=q;m=t;}}}
-  if(!up)n.ln=Math.floor(w/u*1000+.02)/1000;else n.ln=LST.ln(n,K);return stand(n,L,m);};
+  if(!up)n.ln=Math.floor(w/u*1000+.02)/1000;else n.ln=Math.floor(LST.ln(n,K)*1000+.02)/1000;return stand(n,L,m);};
 /* its height: up to the ceiling when it's nearly there, down to the floor */
 const toTop=(n,want,o={})=>{const[lo,hi]=hangLim(n),st=sty(n),t=st.top?.42:.11;return Math.abs(want-hi)<t||want>hi?hi:!st.top&&Math.abs(want-lo)<.07||want<lo?lo:o.v??want;};
 /* ---- in the hand ---- */
