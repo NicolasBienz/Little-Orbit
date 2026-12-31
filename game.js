@@ -97649,7 +97649,7 @@ if(fn(globalThis.LINE_WIRE))globalThis.LINE_WIRE(LINE);
    CO.tick = functions(dt) for every frame while a line is open, CO.pulse = functions for four times a second, also in a covered window (a worker's clock: a hidden window draws nothing). CO.when(event, fn): 'start' (role) 'join' (id) 'leave' (id, why) 'look' (id, look) 'rk' (id, rocket) 'say' (id, text) 'there' (he has landed) 'end' (why, role).
    CO.see() = what the screens show (13zy-co-7screen), CO.watch(fn) is told when it changed. CO.now() = the host's clock. CO.C = cleaners. CO.V = this version of the game (build.py writes it): only equal ones play together.
    Kept (CO.S): the code of one's own planet (the same every day, so friends can come back), one's name, the planets visited. Only in the Windows app; elsewhere nothing of this shows (CO.test = 1 before the start: everywhere, for tests). */
-var CO={role:null,id:'h',st:null,why:null,k:0,V:'a28f13bfff24',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
+var CO={role:null,id:'h',st:null,why:null,k:0,V:'359329535c2e',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
 {
 const KEY='neon-orbit-friends-settings',MAX=8;
 /* ================= cleaners ================= */
@@ -97874,12 +97874,12 @@ COW.diff=(o,st=state)=>{const D=[];for(const t of TAB){const A=o.t[t]||{},X=st[t
 }
 /* ---------- seen on the host's planet, but kept in his game (13zy-co-2xseen) ----------
    What is bolted onto a car (13zy-car-upgrades, profile.carUp), what hangs in his weapon room (13zy-class-0room, profile.wr), the guns in his cabinet and on the gun rack (13zy-gun-home), whether what's on a weapon rack is still his (13zy-melee-home) and his trophies' cups (13zy-diary-things) don't stand in the thing's own record. The host looks once a second while somebody visits and tells his guests what is to be seen of it, never how much he has:
-     'sn' {c: {car's id: 'bar,eng'}, w: {weapon or bottle: its look}, g: [guns], r: {weapon on a rack: its look}, u: 'cups'}, only for things that stand there, to everybody when it changes and to each one who comes.
-   The guest: COW.seen = {c: {id: {bar: 1}}, w: {id: 1}, g: {id: 1}, r: {id: 1}, u: '', k: {id: look}}; those files ask it while he is on the friend's planet (state.visit 'friend'). COW.his(f) = f with the host's looks of weapons. */
+     'sn' {c: {car's id: 'bar,eng'}, w: {weapon or bottle: its look}, g: [guns], r: {weapon on a rack: its look}, u: 'cups', m: letters that stick out of his mailbox (13zy-use-mailbox)}, only for things that stand there, to everybody when it changes and to each one who comes.
+   The guest: COW.seen = {c: {id: {bar: 1}}, w: {id: 1}, g: {id: 1}, r: {id: 1}, u: '', m: 0, k: {id: look}}; those files ask it while he is on the friend's planet (state.visit 'friend'). COW.his(f) = f with the host's looks of weapons. */
 {
 let last='',t=0;
 const look=()=>{const c={},w={},r_={},g=[];let room=0,gun=0,u='';for(const k in state.items){const r=state.items[k];if(r.type==='wproom')room=!r.bp||room;else if((r.type==='gcabinet'||r.type==='gunrack')&&!r.npg&&!r.bp)gun=1;else if((r.type==='wpnrack'||r.type==='wpnstand')&&!r.npw&&!r.bp){for(const i in r.wp||{}){const q=r.wp[i];if(q&&(profile.res[q]||0)>0)r_[q]=WPL.of(q)||'';}}else if(r.type==='dtrophy'&&!r.bp)u=DTR.cups;else if(r.type==='beetle'&&r.cu){const s=profile.carUp&&profile.carUp[r.cu],a=s?UPG.filter(u=>s[u.id]).map(u=>u.id):[];if(a.length)c[r.cu]=a.join();}}
-  if(room)for(const id of WRM.shown())w[id]=WPL.of(id)||'';if(gun)for(const id in GUN.L)if((profile.res[id]||0)>0)g.push(id);return{c,w,g,r:r_,u};};
+  if(room)for(const id of WRM.shown())w[id]=WPL.of(id)||'';if(gun)for(const id in GUN.L)if((profile.res[id]||0)>0)g.push(id);return{c,w,g,r:r_,u,m:MBX.key()?Math.min(MBX.LET,MAIL.unread()):0};};
 COW.his=f=>{if(state.visit!=='friend'||!COW.seen)return f();const c=WPL.ctx;WPL.ctx=new Proxy(COW.seen.k,{has:()=>true,get:(o,k)=>typeof k==='string'&&Object.hasOwn(o,k)?o[k]:null});try{return f();}finally{WPL.ctx=c;}};
 const mine=()=>CO.role==='host'&&CO.P.size>0&&!!state&&!flight&&here()===CO.hid0;
 CO.tick.push(()=>{const n=performance.now();if(n<t||!mine())return;t=n+1000;const d=look(),s=JSON.stringify(d);if(s!==last){last=s;CO.send('sn',d,{all:1});}});
@@ -97890,7 +97890,7 @@ CO.kind('sn',{from:'host',clean:d=>{const o=CO.C.obj,has=(m,k)=>!!m&&Object.hasO
   for(const i of Object.keys(B).slice(0,60))if(has(GUN.L,i)||has(WPN.W,i)||has(USE,i)&&wrmKind(i)){w[i]=1;if(typeof B[i]==='string'&&B[i]&&tkOf(i,B[i]))k[i]=B[i];}
   if(Array.isArray(d.g))for(const i of d.g.slice(0,80))if(typeof i==='string'&&has(GUN.L,i))g[i]=1;
   for(const i of Object.keys(C).slice(0,80))if(has(GUN.L,i)||has(WPN.W,i)){r[i]=1;if(typeof C[i]==='string'&&C[i]&&tkOf(i,C[i]))k[i]=C[i];}
-  return{c,w,k,g,r,u};},do:d=>{const u=COW.seen&&COW.seen.u||'';COW.seen=d;WRM.v++;if(d.u!==u&&state.visit==='friend')for(const k in state.items)if(state.items[k].type==='dtrophy'&&objs.items.get(k)){removeObj('items',k);addObj('items',k,state.items[k]);}}});
+  return{c,w,k,g,r,u,m:Number.isInteger(d.m)?Math.max(0,Math.min(5,d.m)):0};},do:d=>{const u=COW.seen&&COW.seen.u||'';COW.seen=d;WRM.v++;if(d.u!==u&&state.visit==='friend')for(const k in state.items)if(state.items[k].type==='dtrophy'&&objs.items.get(k)){removeObj('items',k);addObj('items',k,state.items[k]);}}});
 }
 /* ---------- playing with friends: the flight there, being a guest, and home again (13zy-co-3visit) ---------- the plan: tools/friends/PLAN.md; the same way as to a party (13zx-party-5-visit)
    The friend's planet is a world of its own while the visit lasts: 'friend' in WORLDS, made of the parcel (COW.open). It isn't the visitor's New Home, nothing of his can touch it, and nothing of it reaches his saves:
@@ -103713,7 +103713,7 @@ const _m=V(),_u=V(),_e=V();
 let ut=0;MBX.tick=dt=>{MBX.placeTick(dt);if((ut-=dt)<=0){ut=1;know();if(WAY&&(!MBX.key()||performance.now()>WAY))WAY=0;}
   const S=MBX.key()&&state.items[MBX.key()];if(!S){MX.un=-1;MX.k='';tag(0,0);if(FLY)FLY.visible=false;return;}const o=objs.items.get(MBX.key());if(!o)return;
   if(MX.k!==here()){MX.k=here();MX.un=-1;MX.up=null;}
-  const n=MAIL.unread(),eye=fp?_e.copy(fp.p).multiplyScalar(R+(fp.y||0)+1):_e.copy(camera.position);MX.near=o.position.distanceTo(eye);const near=MX.near<16&&!flight&&!intro;
+  const his=state.visit==='friend'/* a friend's: his letters (13zy-co-2xseen), without the number */,n=his?COW.seen&&COW.seen.m||0:MAIL.unread(),eye=fp?_e.copy(fp.p).multiplyScalar(R+(fp.y||0)+1):_e.copy(camera.position);MX.near=o.position.distanceTo(eye);const near=MX.near<16&&!flight&&!intro;
   if(MX.un<0){/* just come here */MX.un=n;MX.flag=n?1:0;MX.fv=0;MX.door=n?ajar(MBX.of(S)):0;MX.n=Math.min(MBX.LET,n);}
   else if(n>MX.un&&MX.sw<0&&!FILM&&!PG.on){if(near&&fp){MX.sw=0;cue('mbGulp',{g:hearK(o.position,16)});}else MX.un=n;}
   if(MX.sw>=0){MX.sw+=dt;if(MX.un!==n&&MX.sw>.5){MX.un=n;}if(MX.sw>1.3)MX.sw=-1;
@@ -103723,7 +103723,7 @@ let ut=0;MBX.tick=dt=>{MBX.placeTick(dt);if((ut-=dt)<=0){ut=1;know();if(WAY&&(!M
   MX.fv+=((up-MX.flag)*190-MX.fv*13)*Math.min(dt,.033);MX.flag+=MX.fv*Math.min(dt,.033);MX.flag=cl(MX.flag,-.05,1.16);
   if(!film){const d=un>0?ajar(MBX.of(S)):0;MX.door+=(d-MX.door)*Math.min(1,dt*7);MX.n=Math.min(MBX.LET,un);MX.out+=(1-MX.out)*Math.min(1,dt*6);}
   /* a hop now and then */if(MX.hop>=0){MX.hop+=dt;if(MX.hop>.95)MX.hop=-1;}else if(un>0&&near&&!film&&MX.sw<0&&(MX.next-=dt)<=0){MX.next=6+Math.random()*9;MX.hop=0;if(fp)cue('mbRattle',{g:hearK(o.position,13)});}
-  const show=fp&&!film&&un>0&&MX.near<NUM&&!flight&&!intro&&!CIN.on;tag(un,show);if(show){_u.copy(o.position).normalize();const q=MBX.of(S);TAG.position.copy(o.position).addScaledVector(_u,q.top+.26+.025*Math.sin(performance.now()*.0024)+(MX.hop>=0?.06*Math.sin(MX.hop/.95*PI):0));const s=.25*sm(NUM,NUM-1.5,MX.near)*(1+.25*Math.max(0,1-MX.near/3)*0);TAG.scale.set(s,s,1);}
+  const show=fp&&!his&&!film&&un>0&&MX.near<NUM&&!flight&&!intro&&!CIN.on;tag(un,show);if(show){_u.copy(o.position).normalize();const q=MBX.of(S);TAG.position.copy(o.position).addScaledVector(_u,q.top+.26+.025*Math.sin(performance.now()*.0024)+(MX.hop>=0?.06*Math.sin(MX.hop/.95*PI):0));const s=.25*sm(NUM,NUM-1.5,MX.near)*(1+.25*Math.max(0,1-MX.near/3)*0);TAG.scale.set(s,s,1);}
   if(FILM)film_(dt,o,S);};
 /* ================= opening it ================= */
 const at=(any)=>{if(!fp||fp.inRocket||fp.sit||fp.hs||fp.board||fp.swim||dlg||flight||VIT.down||NEED.trip||FILM||PG.on||!MBX.key())return null;const A=useAim(1);if(A)return A.type==='mailbox'?A.key:null;/* it's small and low: standing before it and facing it is enough, unless a wall is in between */const k=MBX.key(),o=objs.items.get(k);if(!o||MX.near>2.4||LOTCAM.on||pokeAt())return null;const up=fp.p,c=V().copy(up).multiplyScalar(R+(fp.y||0)+1),m=V(0,.8,0).applyQuaternion(o.quaternion).add(o.position).sub(c),l=m.length(),w=m.clone().addScaledVector(up,-m.dot(up)).normalize();if(w.dot(fp.f)<.74||fp.pitch>.45)return null;const r=at.r||(at.r=new THREE.Raycaster());r.set(c,m.normalize());r.camera=camera;r.far=Math.max(.05,l-.3);return r.intersectObjects([groups.walls],true).length?null:k;};

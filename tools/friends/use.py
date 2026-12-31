@@ -1,5 +1,5 @@
 """Everything of 13zy-co-5use with two pages: python3 tools/friends/use.py [PORT] [part ...]     (python3 -u tools/friends/serve.py WEB PORT runs already; DEV=0 python3 tools/test_build.py . /tmp/t before)
-Parts: join (both pages from the start; needed first; again: only the visit) · click (one of each thing, by the guest, then by the host) · doors · seats · music · play (instruments) · hostile · more (a cassette, the lift, the host away) · each (thirty kinds one by one with the real right button) · views (third person, raised) · third (a made-up third player) · seen (his car's parts and weapon room, pictures in PIC=) · food (24 dishes in his hand) · lines (five power line styles) · late (the guest goes and comes again) · bad (from now on 150 ms and a third of the quick ones lost), good again"""
+Parts: join (both pages from the start; needed first; again: only the visit) · click (one of each thing, by the guest, then by the host) · doors · seats · music · play (instruments) · hostile · more (a cassette, the lift, the host away) · each (thirty kinds one by one with the real right button) · views (third person, raised) · third (a made-up third player) · seen (his car's parts and weapon room, pictures in PIC=) · food (24 dishes in his hand) · own (his guns, blades, cups, letters) · lines (five power line styles) · late (the guest goes and comes again) · bad (from now on 150 ms and a third of the quick ones lost), good again"""
 import sys,time,json,urllib.request,os
 A=sys.argv[1:];PORT=A.pop(0) if A and A[0].isdigit() else '8771';HERE=os.path.dirname(os.path.abspath(__file__))
 def post(w,p,b=''):return urllib.request.urlopen(urllib.request.Request('http://localhost:%s%s/%s'%(PORT,'/b' if w=='b' else '',p),b.encode() if isinstance(b,str) else b,method='POST'),timeout=120).read().decode()
@@ -169,10 +169,27 @@ def third():
     ev('a','(()=>{const p=CO.P.get("7");CO.P.delete("7");CO.fire?CO.fire("leave","7","left",p):0;return 1})()');time.sleep(1.5);r=ev('b','COU.taken("%s",0)+""'%k);ok('he goes: his seat is free',r=='false',r+ev('a','JSON.stringify(COU.stat().T)'));same('third')
 def shot(w,size=(480,270)):
     from PIL import Image;import io
-    ev(w,'LIVE.pic();LIVE.pic();1');return Image.open(io.BytesIO(urllib.request.urlopen(urllib.request.Request('http://localhost:%s%s/shot'%(PORT,'/b' if w=='b' else ''),b'',method='POST'),timeout=90).read())).convert('RGB').resize(size)
+    ev(w,'LIVE(0);LIVE.pic();LIVE.pic();1');im=Image.open(io.BytesIO(urllib.request.urlopen(urllib.request.Request('http://localhost:%s%s/shot'%(PORT,'/b' if w=='b' else ''),b'',method='POST'),timeout=90).read())).convert('RGB').resize(size);ev(w,'LIVE(1)');return im
 def sheet(R,name):
     from PIL import Image
     x,y=R[0][0].size;C=Image.new('RGB',(x*max(map(len,R)),y*len(R)));[C.paste(p,(x*j,y*i)) for i,r in enumerate(R) for j,p in enumerate(r)];f=os.environ.get('PIC','/tmp')+'/'+name;C.save(f);print('    picture',f)
+# what stands on his racks and in his cabinets, his cups and letters: side by side, and gone again when he has it no more
+def own():
+    ev('a','''(()=>{USEone("chair");for(const k in state.items)if(state.items[k].lot==="tst")delete state.items[k];PUT("gcabinet",1.6,5.6,0);PUT("wpnrack",3.6,5.6,0,{wp:{0:"katana",1:"ksword",2:"claymore"}});PUT("wpnstand",5.6,5.6,0,{wp:{0:"estoc",1:"flamberge"}});PUT("dtrophy",7.6,5.6,0);const r={type:"gunrack",lot:"tst",l:0,i:8,j:0,rot:0};state.items[itemKeyFor(r)]=r;
+      for(const k of[...Object.keys(GUN.L).slice(0,8),"katana","ksword","claymore","estoc"])profile.res[k]=1;profile.res.flamberge=0;DTR.count=()=>{};DTR.cups="31203120312";for(const k in state.items)if(state.items[k].type==="dtrophy"){removeObj("items",k);addObj("items",k,state.items[k]);}rebuild();commit();return 1})()''');time.sleep(5)
+    L='(()=>{const o=[];for(const t of["gcabinet","gunrack","wpnrack","wpnstand","dtrophy","mailbox"]){const k=Object.keys(state.items).find(k=>state.items[k].type===t&&(t==="mailbox"||state.items[k].lot==="tst")),O=objs.items.get(k);let n=0;const w=m=>{if(m.visible===false)return;if(m.isMesh)n++;m.children.forEach(w)};O&&w(O);o.push(t+" "+(/rack|mail/.test(t)&&t!=="gunrack"?n:n>5?"":"empty")/* parts of the others go by the page's height */+" "+((O&&O.userData.wpS||[]).filter(Boolean).map(q=>q.id).sort().join()||(O&&O.userData.gs)||""));}return o.join(" | ")})()'
+    def both(n):
+        for i in range(12):
+            ev('a','USEat(4.6,7.6,4.6,5.6,1);1');ev('b','USEat(4.6,7.6,4.6,5.6,1);1');time.sleep(1.2);A,B=ev('a',L),ev('b',L)
+            if A==B:break
+        ok(n,A==B,A if A==B else A+'  |||  '+B)
+    print('   ',ev('b','JSON.stringify(COW.seen)')[:500]);both('racks, cabinets, cups, letters');R=[]
+    for x,y in((2.6,7.5),(6.6,7.5)):
+        r=[]
+        for w in 'ab':ev('a' if w=='b' else 'b','USEat(5,9.6,5,11)');ev(w,'USEat(%s,%s,%s,5.6,1)'%(x,y,x));time.sleep(1.5);r.append(shot(w,(720,405)))
+        R.append(r)
+    sheet(R,'own.jpg');ev('a','for(const k of Object.keys(GUN.L).slice(0,3))profile.res[k]=0;profile.res.katana=0;1');time.sleep(2.5);both('he has some of them no more')
+    lock();print('    signs for the guest:',[ev('b','USEround(Object.keys(state.items).find(k=>state.items[k].type==="%s"),%s)'%(t,'true' if t=='gunrack' else 'false')) for t in('gcabinet','wpnrack','wpnstand','dtrophy','gunrack')]);same('own')
 # the 24 dishes in the host's hand, as the guest sees them
 def food():
     ev('a','USEone("chair");for(const k in state.items)if(state.items[k].type==="chair"&&state.items[k].lot==="tst")delete state.items[k];rebuild();commit();fp.tp=false;1');L=json.loads(ev('a','JSON.stringify(Object.keys(F2).filter(k=>k.startsWith("f_")))'));R=[];no=[]
@@ -214,7 +231,7 @@ def seen():
 def line(ms,jit,loss):
     for w in 'ab':ev(w,'LINE_WIRE.ms=%s;LINE_WIRE.jit=%s;LINE_WIRE.loss=%s;1'%(ms,jit,loss))
 if __name__=='__main__':
-    P=dict(join=join,again=lambda:join(False),click=click,doors=doors,seats=seats,music=music,play=play,hostile=hostile,late=late,more=more,each=each,views=views,third=third,seen=seen,food=food,lines=lines,bad=lambda:line(150,60,.33),good=lambda:line(30,10,0))
-    for p in A or ['join','click','doors','seats','music','play','hostile','more','late','each','views','third','seen','food','lines','bad','click','doors','seats','music','play','good']:t=time.time();print('==',p,flush=True);P[p]();print('   %.0f s'%(time.time()-t),flush=True)
+    P=dict(join=join,again=lambda:join(False),click=click,doors=doors,seats=seats,music=music,play=play,hostile=hostile,late=late,more=more,each=each,views=views,third=third,seen=seen,food=food,own=own,lines=lines,bad=lambda:line(150,60,.33),good=lambda:line(30,10,0))
+    for p in A or ['join','click','doors','seats','music','play','hostile','more','late','each','views','third','seen','food','own','lines','bad','click','doors','seats','music','play','good']:t=time.time();print('==',p,flush=True);P[p]();print('   %.0f s'%(time.time()-t),flush=True)
     for w in 'ab':print(w,[e for e in post(w,'errs').split('\n') if '404' not in e],ev(w,'JSON.stringify(COW.stat())')[:260])
     print('ALL WELL' if not bad else '%d WRONG'%bad)
