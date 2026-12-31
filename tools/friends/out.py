@@ -1,6 +1,6 @@
 """Flying out together (src/js/13zy-co-9out-*), case by case, in the two pages of serve.py: A the host on 'Pebble', B his guest from 'Cobble'. Built like visit.py and uses its tools.
    python3 -u tools/friends/serve.py WEB PORT &      python3 -u tools/friends/out.py PORT [setup] [trip stay ...]      no names: all (but solo and duo)"""
-import os,sys
+import os,sys,urllib.request
 _d=os.path.dirname(os.path.abspath(__file__));_s=open(os.path.join(_d,'visit.py'),encoding='utf-8').read();_n="if 'setup' in NAMES:setup()";assert _s.count(_n)==1
 _head,_tail=_s.split(_n);__file__=os.path.join(_d,'visit.py');exec(compile(_head,'visit.py','exec'))
 C.clear()
@@ -68,14 +68,31 @@ def js(t):
 def worlds():
     """the same enemies at the same places: → how many he sees, the farthest one in m, how many do something else, how many only he has"""
     from concurrent.futures import ThreadPoolExecutor as T
+    live(1);time.sleep(.8)
     with T(2)as t:A,B=[js(r)for r in t.map(lambda f:f('W9.cmp()'),(a,b))]
     k=[i for i in B if i in A];me=js(b('JSON.stringify(fp.p.clone().normalize().toArray())'));r=[(round(250*_m.dist(A[i][2:5],B[i][2:5]),2),round(250*_m.dist(B[i][2:5],me)),A[i][1],A[i][5])for i in k]
-    n=[q for q in r if q[1]<65];w=max(r or[(0,0)]);return len(k),max(n or[(0,)])[0],sum(A[i][5]!=B[i][5]for i in k),len(B)-len(k),w
+    live();n=[q for q in r if q[1]<65];w=max(r or[(0,0)]);return len(k),max(n or[(0,)])[0],sum(A[i][5]!=B[i][5]for i in k),len(B)-len(k),w
 def far():a('W9.at(spDir(),0,2);1')
+def shots(name):
+    """both screens at the same moment, side by side: PICS/name.jpg"""
+    import io;from PIL import Image
+    d=os.environ.get('PICS','/tmp/pics');os.makedirs(d,exist_ok=True)
+    for f in(a,b):f('FRDlive(0);STEP(2,.03);1')
+    I=[Image.open(io.BytesIO(urllib.request.urlopen(urllib.request.Request(f'http://localhost:{P}{q}/shot',data=b''),timeout=90).read()))for q in('','/b')]
+    for f in(a,b):f('FRDlive(1);1')
+    o=Image.new('RGB',(I[0].width+I[1].width+6,max(i.height for i in I)));o.paste(I[0],(0,0));o.paste(I[1],(I[0].width+6,0));o.save(f'{d}/{name}.jpg',quality=88);say('   picture',name)
+@case
+def pics():
+    """the whole way in pictures, both screens (PICS=folder)"""
+    a(STORY);ok=visit();out();time.sleep(1);launch();ok=card()and ok;time.sleep(1);shots('1-card');along();time.sleep(.5);shots('2-class');host_go();time.sleep(3);shots('3-flight');ok=arrived(a)and arrived(b)and ok;time.sleep(1);shots('4-landed');out();a('if(rkInside)exitRocket();1');time.sleep(1.5)
+    for f in(a,b):f(WJS);f('SET.vol=0;fp.tp=true;profile.hp=hpMax();1')
+    a('W9.at(spDir(),6,1.5);1');b('W9.at(spDir(),6,-1.5);1');a("fp.f.copy(COP.at('1').p).sub(fp.p).normalize();1");time.sleep(1.5);shots('5-camp')
+    for f in(a,b):f('fp.tp=false;1')
+    b("fp.f.copy(COP.at('h').p).sub(fp.p);fp.f.addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize();1");time.sleep(1);shots('6-first-person');return ok
 @case
 def war():
     """both out there: all that follows needs it"""
-    return trip_out()
+    return there()
 @case
 def fight():
     """soldiers: a blow and a kill of his count for both, he alone among them is chased and hurt, goes down, gets up"""
@@ -135,10 +152,12 @@ GEAR="(()=>{const i=%d,S=PW.S('sparta'),o=[{can:1},{can:1},{can:1,hose:1},{can:2
 def play(i,two):
     P=(a,b)if two else(a,)
     a(f"WF.m=null;WF.P[{i}].hold=null;PW.S('sparta').f={{t:{i},l:{{}},k:0}};spClear();1");time.sleep(1.5)
+    for f in P:f('FRDlive(0);1')# the bots move the clock themselves
     for n,f in enumerate(P):f(BOT);f(GEAR%i);f(f"W9.at(wzIn(WF.P[{i}],0,WF.P[{i}].r+({i}===2?40:22)),0,{4*n-2*(len(P)-1)});window.BOUT='';window.BSTOP=0;WBOTA(170,{{man:1,w:{i}>1?'hose':'can',until:()=>wzF().t>{i}}}).then(r=>BOUT=r.split('\\n').pop(),e=>BOUT='ERR '+e.stack);1")
     t=time.time()
     while time.time()-t<175 and any(f('BOUT')==''for f in P):time.sleep(1.5)
     say('   ',a('WF.P[%d].id'%i),'two' if two else 'alone',*[('| '+f('BOUT')[:330])for f in P])
+    for f in P:f('FRDlive(1);1')
 def _bal(two):
     ready()
     for i in map(int,os.environ.get('PL','1,2,4').split(',')):play(i,two)
@@ -146,13 +165,27 @@ def _bal(two):
 @case
 def solo():
     """the bot alone (the host out there by himself)"""
-    a(STORY);launch_alone();a("if(rkInside)exitRocket();1");a(WJS);a('FRDlive(1);1');
+    a(STORY)
+    if a("here()")!='sparta':launch_alone()
+    a("if(rkInside)exitRocket();1");a(WJS);a('FRDlive(1);1');
     for i in map(int,os.environ.get('PL','1,2,4').split(',')):play(i,False)
     return True
 @case
 def duo():
     """the same as two (after `there`)"""
     return _bal(True)
-if not set(NAMES)-{'setup'}:NAMES+=[n for n in C if n not in('solo','duo','there')and C[n]]
+@case
+def raid():
+    """three calls for help seen by both, he alone goes there and saves a place: heaps and flames stand at his, he's paid too"""
+    ready();ok=[]
+    for k in('fire','thief','horn'):
+        a("if(WF.m)wzStop(false);WF.raid=null;PW.rank=()=>6;PW.S('sparta').f.t=7;1");b("PW.rank=()=>6;1");far()
+        if k=='fire':a('window.wzRaidCall(1);1');ok.append(until(b,'!!WF.raid&&WF.raid.L.length===3','true',6));say('   signs:',b('JSON.stringify((wzRaidMarks()||[]).map(m=>m.t))'))
+        a(f"WF.raid={{t:200,L:[{{i:0,k:'{k}',z:{{k:'cash'}}}}]}};1");b('W9.place(0,2,2);profile.hp=hpMax();1');u=until(b,'!!WF.m&&WF.m.k===3','true',8);time.sleep(1.5);b("window.PN={};{const p0=wzPut;wzPut=window.wzPut=(k,M)=>{PN[k]=(PN[k]||0)+1;return p0(k,M);};}1");c=b('W9.cr()');t0=time.time();time.sleep(.6);h=b('JSON.stringify(WF.m&&[WF.m.K.t,WF.m.H,WF.m.mk.length])')
+        if k=='fire':shots('raid')
+        while time.time()-t0<50 and a('!!WF.m')=='true':b("profile.hp=hpMax();W9.near(60).forEach(q=>W9.kill(q[1]));W9.place(0,1,1);1");time.sleep(.5)
+        time.sleep(1);d=b('W9.cr()');say('   ',k,h,'props',b('JSON.stringify(Object.fromEntries(Object.entries(PN).filter(q=>q[0].startsWith("rd"))))'),round(time.time()-t0),'s coins',c,d);ok+=[u,float(d)>float(c)+40,h!='null']
+    return all(ok)
+if not set(NAMES)-{'setup'}:NAMES+=[n for n in C if n not in('solo','duo','there','pics')and C[n]]
 """the rest of visit.py: what was asked for, one after the other"""
 exec(compile(_n+_tail,'visit.py','exec'))
