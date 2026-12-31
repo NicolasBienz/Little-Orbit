@@ -1,5 +1,7 @@
 # Water gear
 
+[Index](../README.md) › [Atlantis](README.md) · ← [Your field journal](09-field-journal.md) · [Things that happen in the sea](11-the-sea.md) →
+
 *You make it at the big remote on the island, or buy it at the Commodore's. The sentence stands under its name:*
 
 | Thing | What it says |
@@ -66,3 +68,7 @@
 *Where to make it:*
 
 - Make it at the remote on Atlantis' island.
+
+---
+
+[Index](../README.md) › [Atlantis](README.md) · ← [Your field journal](09-field-journal.md) · [Things that happen in the sea](11-the-sea.md) →

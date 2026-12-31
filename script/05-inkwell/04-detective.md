@@ -1,5 +1,7 @@
 # The detective
 
+[Index](../README.md) › [Inkwell](README.md) · ← [How the people of Inkwell say hello](03-saying-hello.md) · [The detective: naming somebody](05-naming-somebody.md) →
+
 *You find out who took something. There are always clues, and nobody who says something wrong does it without a reason.*
 
 ## Your first case: Slim's umbrella
@@ -143,3 +145,7 @@
 
 - , whoever tried the door · , whoever fetched the bag · , the handwriting · beside the cage · at the scene
 - [name]’s secret · [name]’s secret checks out · [name] has no story left · dropped that night · it lay there before
+
+---
+
+[Index](../README.md) › [Inkwell](README.md) · ← [How the people of Inkwell say hello](03-saying-hello.md) · [The detective: naming somebody](05-naming-somebody.md) →

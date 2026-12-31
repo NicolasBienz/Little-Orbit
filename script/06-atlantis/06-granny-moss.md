@@ -1,5 +1,7 @@
 # Granny Moss, the old turtle
 
+[Index](../README.md) › [Atlantis](README.md) · ← [Pico the dolphin](05-pico.md) · [The Commodore's submarine](07-submarine.md) →
+
 *On the reef in the east somebody snores. It is a turtle as big as a car, with barnacles all over her. You scrub off eight of them.*
 
 *With the third and the sixth one:*
@@ -56,3 +58,7 @@
 
 - **SCREEN:** She swims where you look · W faster
 - **SCREEN:** Granny Moss · Air [how many] s
+
+---
+
+[Index](../README.md) › [Atlantis](README.md) · ← [Pico the dolphin](05-pico.md) · [The Commodore's submarine](07-submarine.md) →

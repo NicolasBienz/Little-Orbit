@@ -1,5 +1,7 @@
 # Mr. Perk
 
+[Index](../README.md) › [Mecharis](README.md) · ← [Penny Slot](06-penny-slot.md) · [Dora Socket](08-dora-socket.md) →
+
 *He has the Oil Bar in Cogtown.*
 
 ## The first time you talk
@@ -35,3 +37,7 @@
 | *8:* The bridge of gears | I sell rings for the smoke. To put in your drink. |
 | *9:* The heart | The glasses dance on the shelf. All to the same beat. |
 | *10:* Good morning | I took it breakfast. It said it hadn’t had breakfast in three hundred years. I made more. |
+
+---
+
+[Index](../README.md) › [Mecharis](README.md) · ← [Penny Slot](06-penny-slot.md) · [Dora Socket](08-dora-socket.md) →

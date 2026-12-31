@@ -1,5 +1,7 @@
 # The other players
 
+[Index](../README.md) › [Intergalactic Corner Store](README.md) · ← [Things that happen in the street](07-things-that-happen.md) · [The iceberg](09-the-iceberg.md) →
+
 *Twenty-four players have a place of their own in the city. They come and go all day, visit each other and talk. One waves when you come near and says one of his three lines. Right click him to say hello or to open his shop.*
 
 | Player | His place | What he says |
@@ -117,3 +119,7 @@
 - *a ticket for his zoo:* Feed the animals, all day
 - *once you have it:* You have one for today
 - *a night in his hotel:* In any bed
+
+---
+
+[Index](../README.md) › [Intergalactic Corner Store](README.md) · ← [Things that happen in the street](07-things-that-happen.md) · [The iceberg](09-the-iceberg.md) →

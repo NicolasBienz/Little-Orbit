@@ -1,5 +1,7 @@
 # The front
 
+[Index](../README.md) › [War Zone](README.md) · ← [Your recruits](06-your-recruits.md) · [The Champion and the Bronze Rooster](08-the-champion-and-the-rooster.md) →
+
 *Eight places, one behind the other. You take one after the other. When you walk into a place a card comes up with its name and what to do, and the small line changes while you fight.*
 
 | Place | What to do | While you fight |
@@ -53,3 +55,7 @@
 
 - **SCREEN:** [name of the place] is lost. Win it back!
 - **SCREEN:** Lost ground · [name of the place] · Win it back
+
+---
+
+[Index](../README.md) › [War Zone](README.md) · ← [Your recruits](06-your-recruits.md) · [The Champion and the Bronze Rooster](08-the-champion-and-the-rooster.md) →

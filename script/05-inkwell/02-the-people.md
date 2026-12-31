@@ -1,5 +1,7 @@
 # The people of Inkwell
 
+[Index](../README.md) › [Inkwell](README.md) · ← [Arriving in Inkwell](01-hello.md) · [How the people of Inkwell say hello](03-saying-hello.md) →
+
 *Twenty people live here. You can talk to all of them, whatever hat you wear. What somebody says to you first is one of four lines about himself: always the first one when you meet, later another one each evening. A small bar beside the box shows how much he trusts you.*
 
 ## Who is who
@@ -111,3 +113,7 @@
 - **REX REEL:** My left side. Always my left side. The right one’s in a contract dispute.
 - **REX REEL:** I do my own weeping.
 - **REX REEL:** I once played a tree so well they raked me.
+
+---
+
+[Index](../README.md) › [Inkwell](README.md) · ← [Arriving in Inkwell](01-hello.md) · [How the people of Inkwell say hello](03-saying-hello.md) →

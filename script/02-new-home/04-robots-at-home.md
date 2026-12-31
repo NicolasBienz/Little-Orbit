@@ -1,5 +1,7 @@
 # Robots who come home with you
 
+[Index](../README.md) › [New Home](README.md) · ← [Companions](03-companions.md) · [The mailbox](05-the-mailbox.md) →
+
 *A robot from Cogtown, the town on Mecharis, comes home with you when he likes you enough.*
 
 - **SCREEN:** A robot will come home with you
@@ -11,7 +13,7 @@
   - **A ROBOT WHO WORKS WITH HIS HANDS:** Your home? Has it got machines? Do they squeak? Say they squeak.
   - **A PORTER:** Far, is it? Good. I like far. What shall I carry?
   - **A SWEEPER:** A whole planet nobody has swept? I need to sit down.
-  - **A LAMP LIGHTER:** Does it get dark there? Properly dark? Oh, lovely.
+  - **A LAMPLIGHTER:** Does it get dark there? Properly dark? Oh, lovely.
   - **A POSTMAN:** A new round! Do you have a gate? A dog? Never mind the dog.
 
 *Your answer:*
@@ -26,7 +28,7 @@
 - *The one who works with his hands:* Oils your machines
 - *The porter:* Carries from full machines to the Sell box
 - *The sweeper:* Sweeps, finds lost bolts
-- *The lamp lighter:* Lights your lamps at dusk
+- *The lamplighter:* Lights your lamps at dusk
 - *The postman:* Greets the guests of your diner
 
 ## What he says there
@@ -39,8 +41,8 @@
 - **PORTER:** If it’s full, I empty it. If it’s empty, I look at it.
 - **SWEEPER:** There’s sand. Outside. EVERYWHERE outside.
 - **SWEEPER:** I swept under the rocket. Don’t ask.
-- **LAMP LIGHTER:** I do them at dusk. They like to be asked nicely.
-- **LAMP LIGHTER:** On Mecharis we have forty lamps and one moth.
+- **LAMPLIGHTER:** I do them at dusk. They like to be asked nicely.
+- **LAMPLIGHTER:** On Mecharis we have forty lamps and one moth.
 - **POSTMAN:** No letters. I delivered them anyway.
 - **POSTMAN:** Somebody has to say hello.
 
@@ -65,3 +67,7 @@
     - **YOU:** Safe journey / Stay!
 
 - **SCREEN:** [the robot's name] is back in Cogtown
+
+---
+
+[Index](../README.md) › [New Home](README.md) · ← [Companions](03-companions.md) · [The mailbox](05-the-mailbox.md) →

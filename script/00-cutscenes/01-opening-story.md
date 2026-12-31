@@ -1,5 +1,7 @@
 # The opening story
 
+[Index](../README.md) › [Cutscenes](README.md) · [The alien asks to come with you](02-the-alien-asks.md) →
+
 *When: the very first time you press Play, after you chose your profession. Two narrators talk over the film. You never see them. Bers speaks in blue letters, Yuni in green ones.*
 
 ## In the rocket
@@ -51,3 +53,7 @@
 *Little climbs out by himself and drops into the water. The game begins.*
 
 **SCREEN:** Swim to shore · W, and look where you want to go
+
+---
+
+[Index](../README.md) › [Cutscenes](README.md) · [The alien asks to come with you](02-the-alien-asks.md) →

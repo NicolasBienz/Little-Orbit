@@ -1,5 +1,7 @@
 # Your store, hotel, zoo and theme park
 
+[Index](../README.md) › [Your own business](README.md) · ← [Busy times, groups and goals](03-busy-times-and-groups.md) · [Your party](05-your-party.md) →
+
 *They are labels on a lot too, like the restaurant. The visitors don't talk, they show hearts, stars and notes over their heads. What you read:*
 
 ## For all of them
@@ -102,3 +104,7 @@
 - room at the rides / a ride / the rides need repair
 - **SCREEN:** [name of the ride] needs repair
 - **SIGN:** THEME PARK
+
+---
+
+[Index](../README.md) › [Your own business](README.md) · ← [Busy times, groups and goals](03-busy-times-and-groups.md) · [Your party](05-your-party.md) →

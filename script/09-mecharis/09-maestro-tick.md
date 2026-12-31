@@ -1,5 +1,7 @@
 # Maestro Tick
 
+[Index](../README.md) › [Mecharis](README.md) · ← [Dora Socket](08-dora-socket.md) · [Old Grumbold](10-old-grumbold.md) →
+
 *He stands in front of the Great Clockwork with a bent baton and conducts it.*
 
 ## The first time you talk
@@ -37,3 +39,7 @@
 | *8:* The bridge of gears | They built me a staircase! No. For you. I’m not jealous. |
 | *9:* The heart | I don’t give the beat any more. I follow it. |
 | *10:* Good morning | I conducted it awake. Well. I waved, and it woke. It said it was the nicest dream it had, the waving. |
+
+---
+
+[Index](../README.md) › [Mecharis](README.md) · ← [Dora Socket](08-dora-socket.md) · [Old Grumbold](10-old-grumbold.md) →

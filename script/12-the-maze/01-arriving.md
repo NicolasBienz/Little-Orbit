@@ -1,5 +1,7 @@
 # Arriving in the Maze
 
+[Index](../README.md) › [The Maze](README.md) · [What to do in the Maze](02-what-to-do.md) →
+
 *A small planet covered with high stone walls. Something purple sleeps, digs and hunts between them. You land in a clearing with a camp, the only place where nothing follows you. A quarter of the way round the planet stands a hall with walls higher than all the others: the Red Monster lives there. And in the camp there is the Hatch: under it the maze goes on, floor after floor.*
 
 *You land:*
@@ -50,3 +52,7 @@
 - **SCREEN:** Secret!
 
 *The rooms above the ground are on the page [The rooms of the Maze](07-the-rooms.md), what lies under the Hatch on the page [The Depths](06-the-depths.md).*
+
+---
+
+[Index](../README.md) › [The Maze](README.md) · [What to do in the Maze](02-what-to-do.md) →

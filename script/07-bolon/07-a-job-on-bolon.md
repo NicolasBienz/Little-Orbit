@@ -1,5 +1,7 @@
 # The job centre and the big pan
 
+[Index](../README.md) › [Bolon](README.md) · ← [Capitán Globo](06-capitan-globo.md) · [Restaurant: the tables](08-restaurant-tables.md) →
+
 *A board stands by your rocket: the job centre. It shows every kind of shift. The better you work, the more an owner trusts you.*
 
 *You choose a shift somewhere else:*
@@ -72,3 +74,7 @@
 *You can light it again once a day. Then:*
 
 - **SCREEN:** ₵[how many] in the hat
+
+---
+
+[Index](../README.md) › [Bolon](README.md) · ← [Capitán Globo](06-capitan-globo.md) · [Restaurant: the tables](08-restaurant-tables.md) →

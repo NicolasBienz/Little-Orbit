@@ -1,5 +1,7 @@
 # Orders and ranks
 
+[Index](../README.md) › [Mecharis](README.md) · ← [The captains of the cargo ships](15-the-captains.md) · [Messages at your factory](17-your-factory.md) →
+
 ## Mr. Rivett's orders
 
 *They hang on Mr. Rivett's board. What an order can say:*
@@ -57,3 +59,7 @@ Oil Boy · Bolt Turner · Belt Runner · Gear Smith · Line Boss · Foreman · E
 *The ten phases:*
 
 The first wheel · The pendulum · The great train of wheels · Dial, hands and lamps · The pistons · Hammer and bells · The carillon · The bridge of gears · The heart · Good morning
+
+---
+
+[Index](../README.md) › [Mecharis](README.md) · ← [The captains of the cargo ships](15-the-captains.md) · [Messages at your factory](17-your-factory.md) →

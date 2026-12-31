@@ -1,5 +1,7 @@
 # Ambrosio
 
+[Index](../README.md) › [Lumbra](README.md) · ← [Lila](02-lila.md) · [The four towers and their keepers](04-the-four-towers.md) →
+
 *Master of the lamplighters, very old, with a very long beard. His own books carry him about. He waits at the foot of the Great Candle.*
 
 ## The first talk
@@ -65,3 +67,7 @@
 - **AMBROSIO:** Farolito has eaten my best staff. I have not been this happy in a hundred years.
 
 - **YOU:** Good morning, Ambrosio
+
+---
+
+[Index](../README.md) › [Lumbra](README.md) · ← [Lila](02-lila.md) · [The four towers and their keepers](04-the-four-towers.md) →

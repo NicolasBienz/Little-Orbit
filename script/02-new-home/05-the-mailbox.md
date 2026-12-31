@@ -1,5 +1,7 @@
 # The mailbox
 
+[Index](../README.md) › [New Home](README.md) · ← [Robots who come home with you](04-robots-at-home.md) · [Sleep, bath and the newspaper](06-at-home.md) →
+
 *It stands beside your first lot. When a letter has come, the flag goes up and the letters stick out. What is in the letters stands on the page [Letters](../14-everywhere/01-letters.md).*
 
 - Your mailbox is marked on the map
@@ -19,3 +21,7 @@
 - That's in front of a door
 - The ground isn't even there
 - Something is in the way
+
+---
+
+[Index](../README.md) › [New Home](README.md) · ← [Robots who come home with you](04-robots-at-home.md) · [Sleep, bath and the newspaper](06-at-home.md) →

@@ -1,5 +1,7 @@
 # Starting and saving
 
+[Index](../README.md) › [Everywhere](README.md) · ← [Achievements](13-achievements.md) · [The rocket](15-the-rocket.md) →
+
 ## Waiting
 
 | *When* | What the screen says |
@@ -94,3 +96,7 @@ was made by
 SHEYAA
 
 *In the settings, when you put your keys back:* Keys back to their defaults
+
+---
+
+[Index](../README.md) › [Everywhere](README.md) · ← [Achievements](13-achievements.md) · [The rocket](15-the-rocket.md) →

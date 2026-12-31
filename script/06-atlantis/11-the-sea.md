@@ -1,5 +1,7 @@
 # Things that happen in the sea
 
+[Index](../README.md) › [Atlantis](README.md) · ← [Water gear](10-water-gear.md) · [Bolon](../07-bolon/README.md) →
+
 ## What you find
 
 - **SCREEN:** Chest of Atlantis
@@ -95,3 +97,7 @@
 | No more monsters here | Fill in the whole Great Sea Chart |
 | Doctor of Fish | Write every note in the field journal |
 | Among the stars | Ride the star whale round the world |
+
+---
+
+[Index](../README.md) › [Atlantis](README.md) · ← [Water gear](10-water-gear.md) · [Bolon](../07-bolon/README.md) →

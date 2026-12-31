@@ -1,5 +1,7 @@
 # The regulars of your restaurant
 
+[Index](../README.md) › [Your own business](README.md) · ← [Your restaurant](01-your-restaurant.md) · [Busy times, groups and goals](03-busy-times-and-groups.md) →
+
 *Twelve people come back again and again, each at most once a day. Talk to them while they wait or eat: every time they tell the next part of their story. With the fourth part they give you a present.*
 
 ## Pepa
@@ -116,10 +118,10 @@
 
 *Comes when your restaurant has 4 stars. Likes sushi and plants round her table.*
 
-- **INES:** I write love letters for other people. And parking tickets.
-- **INES:** I mixed up two envelopes. There will be a wedding.
-- **INES:** I was invited to the wedding. I got a parking ticket.
-- **INES:** I wrote one for myself. The answer was yes!
+- **INÉS:** I write love letters for other people. And parking tickets.
+- **INÉS:** I mixed up two envelopes. There will be a wedding.
+- **INÉS:** I was invited to the wedding. I got a parking ticket.
+- **INÉS:** I wrote one for myself. The answer was yes!
 
 *The present: a flower stand.*
 
@@ -137,3 +139,7 @@
 *When a story is told:*
 
 - **SCREEN:** A regular · [name] · [the present]
+
+---
+
+[Index](../README.md) › [Your own business](README.md) · ← [Your restaurant](01-your-restaurant.md) · [Busy times, groups and goals](03-busy-times-and-groups.md) →

@@ -1,16 +1,12 @@
 /* Does the folder script/ still say what the game says?   node tools/script/check.mjs [--missing [part of a file name]] [--old] [--links]
    (a) every line quoted on the pages stands in src/js (else: the game's line was changed, or somebody rewrote it on the page: git log -p script/ shows the old words)
    (b) every string of src/js that looks like language (find.mjs) stands on a page, or tools/script/not-script.json says why not
-   (c) every link and every #place it points to is there.   Ends with "ok" and 0, or lists what's wrong and ends with 1.
+   (c) every link and every #place it points to is there
+   (d) the index, the folders' lists and the lines of links are as tools/script/index.mjs writes them.   Ends with "ok" and 0, or lists what's wrong and ends with 1.
    What is a quote on a page: everything outside headings, links and *italics*, without the **NAME:** in front. [words in square brackets] stand for what changes. */
-import fs from'fs';import path from'path';import{collect,isText,norm,show,SRC}from'./find.mjs';
+import fs from'fs';import path from'path';import{collect,isText,norm,show,SRC,un,quotes}from'./find.mjs';import{make}from'./index.mjs';
 const ROOT=new URL('../../script/',import.meta.url).pathname,arg=process.argv.slice(2),opt=k=>{const i=arg.indexOf(k);return i<0?null:arg[i+1]&&!arg[i+1].startsWith('--')?arg[i+1]:'';},only=arg.some(a=>a.startsWith('--'));
 const pages=[];(function walk(d){for(const f of fs.readdirSync(d,{withFileTypes:true}))if(f.isDirectory())walk(d+f.name+'/');else if(f.name.endsWith('.md'))pages.push(d+f.name);})(ROOT);pages.sort();
-const un=t=>t.replace(/\\([\\*_`~+#>.|-])/g,'$1').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&');
-/* the quotes of one page: [line number, text] */
-export function quotes(t){const out=[],L=t.split('\n');const ital=s=>s.replace(/\\\*/g,'\u0003').replace(/\*\*[^*]+\*\*/g,m=>/^\*\*[^*]*:\*\*$/.test(m)?'':m).replace(/\*[^*]+\*/g,'\u0004').replace(/\u0003/g,'\\*');
- L.forEach((s,i)=>{if(!s.trim()||/^#|^<|^\|?\s*:?-{3}/.test(s.trim()))return;const cell=x=>{x=ital(x.replace(/^\s*((- )+|\d+\. )/,'')).replace(/^[\s\u0004]+|[\s\u0004]+$/g,'');if(!x)return;out.push([i+1,un(x)]);};
-  if(s.trim().startsWith('|')){if(/^\s*\|[\s:|-]+\|\s*$/.test(L[i+1]||''))return;/* the table's head */s.trim().replace(/^\||\|$/g,'').split(/(?<!\\)\|/).forEach(cell);}else cell(s);});return out;}
 if(process.argv[1]&&process.argv[1].endsWith('check.mjs')){
  const E=collect(),face=t=>t.replace(/^!\w+ /,''),H='\u0001';let bad=0;
  const src=E.map(e=>face(norm(show(e,()=>H))));const whole=new Set(src),big=src.filter(t=>/[A-Za-zÀ-ÿ]{2}/.test(t)&&t.length<6000).join('\u0002');
@@ -30,4 +26,5 @@ if(process.argv[1]&&process.argv[1].endsWith('check.mjs')){
    miss++;bad++;console.log(`missing: ${e.f}:${e.l}.${e.n}  ${e.ctx.split('>').slice(-2).join('>')}  ${show(e).replace(/<svg[\s\S]*?<\/svg>/g,'').replace(/\s+/g,' ').slice(0,300)}`);});
   if(!f)for(const r of R)if(!r.n)console.log('rule without use:',JSON.stringify(r.r));
   console.log(`${n} strings look like language · ${out} are no script · ${miss} missing`);}
- console.log(`${nq} lines on ${pages.length} pages · ${bad?bad+' problems':'ok'}`);process.exit(bad?1:0);}
+ if(!only||opt('--links')!=null){const{out,err}=make();for(const e of err){bad++;console.log(e);}const O=Object.entries(out).filter(([f,t])=>!fs.existsSync(ROOT+f)||fs.readFileSync(ROOT+f,'utf8')!==t).map(x=>x[0]);if(O.length){bad++;console.log(`the index is old (${O.length} files, for example ${O[0]}): node tools/script/index.mjs`);}}
+ console.log(`${nq} lines on ${pages.filter(p=>!p.endsWith('README.md')).length} pages · ${bad?bad+' problems':'ok'}`);process.exit(bad?1:0);}

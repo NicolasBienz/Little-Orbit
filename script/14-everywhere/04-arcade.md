@@ -1,5 +1,7 @@
 # Arcade machines
 
+[Index](../README.md) › [Everywhere](README.md) · ← [Television](03-television.md) · [Songs](05-songs.md) →
+
 *Three machines with a game each. When nobody plays, they show the title, the best five scores and a demo. Right click to play.*
 
 | *Machine* | Title | What the screen says |
@@ -23,3 +25,7 @@
 - GAME OVER
 - NEW BEST
 - SPACE AGAIN ESC LEAVE
+
+---
+
+[Index](../README.md) › [Everywhere](README.md) · ← [Television](03-television.md) · [Songs](05-songs.md) →

@@ -1,5 +1,7 @@
 # Mecharis: the Great Clockwork wakes up
 
+[Index](../README.md) › [Cutscenes](README.md) · ← [Lumbra: the lost spell](09-lumbra-the-lost-spell.md) · [Mining facilities: the Great Drill](11-the-great-drill.md) →
+
 *You bring the Great Clockwork the parts it wants and pull its lever. Each time one part of it comes to life, and somebody says something about it. Ten films, one after the other.*
 
 ## 1. The first wheel
@@ -99,3 +101,7 @@
 **THE PLANET:** Thank you. Now… who knows a good song?
 
 *All the robots dance.*
+
+---
+
+[Index](../README.md) › [Cutscenes](README.md) · ← [Lumbra: the lost spell](09-lumbra-the-lost-spell.md) · [Mining facilities: the Great Drill](11-the-great-drill.md) →

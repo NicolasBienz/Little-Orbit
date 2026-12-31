@@ -1,5 +1,7 @@
 # Profe Tito
 
+[Index](../README.md) › [Bolon](README.md) · ← [Señorita Pilar](04-senorita-pilar.md) · [Capitán Globo](06-capitan-globo.md) →
+
 *A round old man with a beard who whispers, because the animals are thinking. He owns the zoo.*
 
 ## The first time you talk to him
@@ -19,7 +21,7 @@
 
 ## The trial
 
-*It is a real shift: [feeding time](15-zoo-shifts.md). It didn't go well:*
+*It is a real shift: [feeding time](16-zoo-shifts.md). It didn't go well:*
 
 **PROFE TITO:** Good try. Come again, the second time is easier.
 
@@ -51,4 +53,8 @@
 
 **PROFE TITO:** The llama stares at the gate all day. I think it means you.
 
-*More of what he says: [the hotel's exam](12-hotel-surprises.md), and [the festival](07-a-job-on-bolon.md).*
+*More of what he says: [the hotel's exam](13-hotel-surprises.md), and [the festival](07-a-job-on-bolon.md).*
+
+---
+
+[Index](../README.md) › [Bolon](README.md) · ← [Señorita Pilar](04-senorita-pilar.md) · [Capitán Globo](06-capitan-globo.md) →

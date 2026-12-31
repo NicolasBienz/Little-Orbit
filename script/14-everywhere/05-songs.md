@@ -1,5 +1,7 @@
 # Songs
 
+[Index](../README.md) › [Everywhere](README.md) · ← [Arcade machines](04-arcade.md) · [The telephone](06-telephone.md) →
+
 *No song in the game has words. These are their names, as they stand on the jukebox, the record player, the radio, the music box and in the car.*
 
 ## The jukebox
@@ -42,3 +44,7 @@
 - CASSETTES
 - Right click to pick a song
 - ▶ NOW PLAYING · [SONG]
+
+---
+
+[Index](../README.md) › [Everywhere](README.md) · ← [Arcade machines](04-arcade.md) · [The telephone](06-telephone.md) →

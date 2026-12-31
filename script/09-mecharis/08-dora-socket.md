@@ -1,5 +1,7 @@
 # Dora Socket
 
+[Index](../README.md) › [Mecharis](README.md) · ← [Mr. Perk](07-mr-perk.md) · [Maestro Tick](09-maestro-tick.md) →
+
 *She has the inn of Cogtown, the Cosy Socket.*
 
 ## The first time you talk
@@ -35,3 +37,7 @@
 | *8:* The bridge of gears | I’ve been thinking about blankets. Bigger ones. |
 | *9:* The heart | Nobody oversleeps here any more. It’s that heartbeat. |
 | *10:* Good morning | It asked if it might lie in tomorrow. I said tomorrow, yes. We’d earned it, all of us. |
+
+---
+
+[Index](../README.md) › [Mecharis](README.md) · ← [Mr. Perk](07-mr-perk.md) · [Maestro Tick](09-maestro-tick.md) →

@@ -1,5 +1,7 @@
 # Building: the line at the bottom
 
+[Index](../README.md) › [Everywhere](README.md) · ← [The building menu](16-the-building-menu.md) · [Building: lots, ground, paths, sky bridges](18-lots-and-the-ground.md) →
+
 *While you build, a line at the bottom of the screen says what a click does with the tool in your hand.*
 
 | *Tool* | What the line says |
@@ -82,3 +84,7 @@
 | *A copied room* | Click to put it down · [how much] · R turns it |
 | *A thing you copied that goes on the ground* | Only on the ground |
 | *Sky bridge, pulling a ball to the side* | Sideways [+][how far] m |
+
+---
+
+[Index](../README.md) › [Everywhere](README.md) · ← [The building menu](16-the-building-menu.md) · [Building: lots, ground, paths, sky bridges](18-lots-and-the-ground.md) →

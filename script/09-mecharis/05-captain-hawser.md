@@ -1,5 +1,7 @@
 # Captain Hawser
 
+[Index](../README.md) › [Mecharis](README.md) · ← [Tilda Torque](04-tilda-torque.md) · [Penny Slot](06-penny-slot.md) →
+
 *The dock master, and the biggest crane on the planet. He is afraid of heights.*
 
 ## The first time you talk
@@ -39,3 +41,7 @@
 | *8:* The bridge of gears | Smoke rings! The captains fly through them. Showing off. |
 | *9:* The heart | Every ship that lands feels that beat. They take off their hats. |
 | *10:* Good morning | It opened its eyes and looked straight at me, and I looked back. Down and everything. |
+
+---
+
+[Index](../README.md) › [Mecharis](README.md) · ← [Tilda Torque](04-tilda-torque.md) · [Penny Slot](06-penny-slot.md) →

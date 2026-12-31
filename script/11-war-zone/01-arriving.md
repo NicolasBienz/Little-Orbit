@@ -1,5 +1,7 @@
 # Arriving in the War Zone
 
+[Index](../README.md) › [War Zone](README.md) · [What to do in the War Zone](02-what-to-do.md) →
+
 *Dry, sun-baked ground, tents, towers and hundreds of soldiers in bronze. Nobody gets hurt here: you fight with water. Whoever is wet through sits down and is out. You land on the plaza in the middle, the only place where nobody comes after you. Everybody is cross because nobody has slept for weeks: every few minutes a rooster crows, far away.*
 
 *You land:*
@@ -37,3 +39,7 @@
 *You help yourself to bread and water on the plaza, and again at once:*
 
 - **SCREEN:** More in a minute
+
+---
+
+[Index](../README.md) › [War Zone](README.md) · [What to do in the War Zone](02-what-to-do.md) →

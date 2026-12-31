@@ -1,5 +1,7 @@
 # The rocket
 
+[Index](../README.md) › [Everywhere](README.md) · ← [Starting and saving](14-starting-and-saving.md) · [The building menu](16-the-building-menu.md) →
+
 *What you read in, on and about your rocket, on every planet. The films about it stand under* [Cutscenes](../00-cutscenes/README.md)*; the scanner that finds your new home is on* [Leaving](../01-provisional-home/05-leaving.md)*.*
 
 ## You climb in
@@ -127,3 +129,7 @@
 | *There is nothing to see* | Nothing to look at right now |
 | *Under the picture of Pip's planet* | [Pip's planet] · live · [Pip] is [what Pip does] |
 | *Under the picture of your first planet* | Provisional Home · live |
+
+---
+
+[Index](../README.md) › [Everywhere](README.md) · ← [Starting and saving](14-starting-and-saving.md) · [The building menu](16-the-building-menu.md) →

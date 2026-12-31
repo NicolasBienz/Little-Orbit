@@ -1,5 +1,7 @@
 # Commodore Blubb
 
+[Index](../README.md) › [Atlantis](README.md) · ← [Arriving on Atlantis](01-hello.md) · [The seventeen machines](03-machines.md) →
+
 *A walrus in a hammock with a telescope and a rubber duck round his belly. He has explored the whole sea, he says. What he never says: he can't swim.*
 
 ## Small talk
@@ -91,3 +93,7 @@
 *He jumps off the jetty.*
 
 - **SCREEN:** He can swim
+
+---
+
+[Index](../README.md) › [Atlantis](README.md) · ← [Arriving on Atlantis](01-hello.md) · [The seventeen machines](03-machines.md) →

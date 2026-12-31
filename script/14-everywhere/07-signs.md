@@ -1,5 +1,7 @@
 # Signs and labels
 
+[Index](../README.md) › [Everywhere](README.md) · ← [The telephone](06-telephone.md) · [Words in a fight](08-words-in-a-fight.md) →
+
 *Words that are written on things you can build, or that stand about on every planet. The signs of a planet are on the pages of that planet.*
 
 ## In the house and the garden
@@ -124,3 +126,7 @@
 | *An empty shop* | FOR SALE |
 | | 1 FLOOR |
 | | right click to buy |
+
+---
+
+[Index](../README.md) › [Everywhere](README.md) · ← [The telephone](06-telephone.md) · [Words in a fight](08-words-in-a-fight.md) →

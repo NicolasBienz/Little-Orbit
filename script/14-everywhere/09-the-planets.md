@@ -1,5 +1,7 @@
 # The planets
 
+[Index](../README.md) › [Everywhere](README.md) · ← [Words in a fight](08-words-in-a-fight.md) · [Professions](10-professions.md) →
+
 *What the game tells about every planet. The first text stands on the rocket's screen and in the Diary, the second one opens with the small i beside a planet's name.*
 
 ## Pip's planet
@@ -151,3 +153,7 @@ A whole planet of stone corridors. Purple monsters crawl along the walls, and so
 - Repair the rocket to unlock a planet
 - Upgrade your rocket to unlock another planet
 - [how many] unlock[s] available
+
+---
+
+[Index](../README.md) › [Everywhere](README.md) · ← [Words in a fight](08-words-in-a-fight.md) · [Professions](10-professions.md) →

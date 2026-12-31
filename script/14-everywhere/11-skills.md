@@ -1,5 +1,7 @@
 # Skills
 
+[Index](../README.md) › [Everywhere](README.md) · ← [Professions](10-professions.md) · [The Diary](12-the-diary.md) →
+
 *The texts of the skill tree (K). The first text stands in the tree; the second one is added when you unlock the skill. Where the second one is missing, the skill gives you something for the build menu.*
 
 ## The page itself
@@ -121,3 +123,7 @@
 | *Nothing on the planet makes energy* | Teleporting takes 1,000 energy · this planet has to make more |
 | *In the list of pads* | · ready in [how long] |
 | | · this planet has to make more |
+
+---
+
+[Index](../README.md) › [Everywhere](README.md) · ← [Professions](10-professions.md) · [The Diary](12-the-diary.md) →

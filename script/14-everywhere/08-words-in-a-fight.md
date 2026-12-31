@@ -1,5 +1,7 @@
 # Words in a fight
 
+[Index](../README.md) › [Everywhere](README.md) · ← [Signs and labels](07-signs.md) · [The planets](09-the-planets.md) →
+
 *Now and then a word jumps out where you hit something, as in a comic. Which one is picked by chance.*
 
 ## Weapons you hit with
@@ -105,3 +107,7 @@
 | *In the Depths, with the finds that do that* | miss / blocked |
 
 *In the Maze a red CRITICAL jumps out of a monster's head when you hit it there.*
+
+---
+
+[Index](../README.md) › [Everywhere](README.md) · ← [Signs and labels](07-signs.md) · [The planets](09-the-planets.md) →

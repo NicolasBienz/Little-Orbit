@@ -1,5 +1,7 @@
 # Capitán Globo
 
+[Index](../README.md) › [Bolon](README.md) · ← [Profe Tito](05-profe-tito.md) · [The job centre and the big pan](07-a-job-on-bolon.md) →
+
 *A showman with a moustache who came here on four hundred balloons. He owns the theme park.*
 
 ## The first time you talk to him
@@ -19,7 +21,7 @@
 
 ## The trial
 
-*It is a real shift: [the popcorn stand](16-park-shifts.md). It didn't go well:*
+*It is a real shift: [the popcorn stand](17-park-shifts.md). It didn't go well:*
 
 **CAPITÁN GLOBO:** Good try. Come again, the second time is easier.
 
@@ -51,4 +53,8 @@
 
 **CAPITÁN GLOBO:** Without you the carousel only goes round! I mean, it did before. But sadly!
 
-*More of what he says: [the hotel's exam](12-hotel-surprises.md), and [the festival](07-a-job-on-bolon.md).*
+*More of what he says: [the hotel's exam](13-hotel-surprises.md), and [the festival](07-a-job-on-bolon.md).*
+
+---
+
+[Index](../README.md) › [Bolon](README.md) · ← [Profe Tito](05-profe-tito.md) · [The job centre and the big pan](07-a-job-on-bolon.md) →

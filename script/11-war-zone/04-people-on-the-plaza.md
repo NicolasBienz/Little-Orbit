@@ -1,5 +1,7 @@
 # The people on the plaza
 
+[Index](../README.md) › [War Zone](README.md) · ← [General Nap](03-general-nap.md) · [The Spartans](05-the-spartans.md) →
+
 ## Quartermaster Sponge
 
 *He sells the water weapons. One of these, by chance:*
@@ -81,3 +83,7 @@
 
 - **KOSTAS:** It has to simmer. Three minutes. You can't rush an onion.
 - **KOSTAS:** Patience! Art!
+
+---
+
+[Index](../README.md) › [War Zone](README.md) · ← [General Nap](03-general-nap.md) · [The Spartans](05-the-spartans.md) →

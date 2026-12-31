@@ -1,5 +1,7 @@
 # The enemy's generals
 
+[Index](../README.md) › [War Zone](README.md) · ← [The Champion and the Bronze Rooster](08-the-champion-and-the-rooster.md) · [On the road between the places](10-on-the-road.md) →
+
 *From the second campaign on somebody else commands the Spartans each time, and all of them have learnt his trick. He comes out himself when you burst the siege tower at Fort Yawn.*
 
 - **SCREEN:** Campaign [number] · [name of the enemy general] · He has wound the Rooster up again
@@ -50,3 +52,7 @@
 *All three are done:*
 
 - **SCREEN:** Order of the week · Done!
+
+---
+
+[Index](../README.md) › [War Zone](README.md) · ← [The Champion and the Bronze Rooster](08-the-champion-and-the-rooster.md) · [On the road between the places](10-on-the-road.md) →

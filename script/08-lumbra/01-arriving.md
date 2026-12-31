@@ -1,5 +1,7 @@
 # Arriving on Lumbra
 
+[Index](../README.md) › [Lumbra](README.md) · [Lila](02-lila.md) →
+
 *Lumbra is a planet where it is always night. A candle as high as a mountain stands in the middle, a sleeping star hangs over it, and round it live people made of wax. Four towers stand dark. They have waited a hundred years for a lamplighter, and they think it is you.*
 
 *While you fly there for the first time you see [the book](../00-cutscenes/06-lumbra-the-book.md). Then you land in the village: [the first film](../00-cutscenes/07-lumbra-the-lamplighter.md).*
@@ -80,3 +82,7 @@
 | Nobody's fool | Beat every kind of creature on Lumbra, Nobody included |
 | Who's a good boy? | Fly over Lumbra on Farolito |
 | Bless you | Tickle a hill until it sneezes three times |
+
+---
+
+[Index](../README.md) › [Lumbra](README.md) · [Lila](02-lila.md) →

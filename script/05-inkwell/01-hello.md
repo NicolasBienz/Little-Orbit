@@ -1,5 +1,7 @@
 # Arriving in Inkwell
 
+[Index](../README.md) › [Inkwell](README.md) · [The people of Inkwell](02-the-people.md) →
+
 *A town drawn in black ink on white paper. It nearly always rains. Everybody here speaks by a box at the bottom of the screen, with their face in ink beside it.*
 
 - **SCREEN:** Touchdown in Inkwell.
@@ -127,3 +129,7 @@
 | *A door in The Daily Blot* | DARKROOM |
 | *The fountain, a big bottle* | INK |
 | *The newsstand* | NEWS |
+
+---
+
+[Index](../README.md) › [Inkwell](README.md) · [The people of Inkwell](02-the-people.md) →

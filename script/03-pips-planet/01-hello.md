@@ -1,5 +1,7 @@
 # The first hello
 
+[Index](../README.md) › [Pip's planet](README.md) · [Small talk](02-small-talk.md) →
+
 *You land on Pip's planet:*
 
 - **SCREEN:** Touchdown on [Pip's planet]! Press F to see what [Pip] is up to
@@ -62,3 +64,7 @@
 *The names of the ten ranks. A card with the new name comes up when you reach it.*
 
 - Farmhand · Weeder · Milker · Haymaker · Beekeeper · Storm Chaser · Miller · Grower · Farmer · Legend of the Fields
+
+---
+
+[Index](../README.md) › [Pip's planet](README.md) · [Small talk](02-small-talk.md) →

@@ -1,5 +1,7 @@
 # The city's signs and screens
 
+[Index](../README.md) › [Intergalactic Corner Store](README.md) · [The market shops](02-the-market.md) →
+
 *You land in the rocket park of the Intergalactic Corner Store, a city that covers a whole planet. Its big screens never stop.*
 
 ## At the rocket park
@@ -38,3 +40,7 @@
 - **ORBIT NEWS:** ORBIT NEWS · LIVE
 - **ORBIT NEWS:** ★ NEW LOTS FOR SALE DOWNTOWN ★ VISIT THE CORNER STORE ★ PIP SAYS HI ★ SMOG LEVEL: CRUNCHY ★
 - **ORBIT NEWS:** STAR CORN · SPACE COLA · ROCKETS *(with their prices going up and down)*
+
+---
+
+[Index](../README.md) › [Intergalactic Corner Store](README.md) · [The market shops](02-the-market.md) →

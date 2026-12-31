@@ -1,5 +1,7 @@
 # Bounties
 
+[Index](../README.md) › [War Zone](README.md) · ← [Night raids](11-night-raids.md) · [The arena and the shooting ranges](13-the-arena-and-the-ranges.md) →
+
 *From rank 4 on there are bounties: one special Spartan with a trick of his own and guards beside him. Before his trick he shouts:*
 
 | Who | What he or she shouts | What happens then |
@@ -27,3 +29,7 @@
 - **SCREEN:** [his name] ran away
 - **SCREEN:** Condition kept
 - **SCREEN:** Without the extra: [the extra]
+
+---
+
+[Index](../README.md) › [War Zone](README.md) · ← [Night raids](11-night-raids.md) · [The arena and the shooting ranges](13-the-arena-and-the-ranges.md) →

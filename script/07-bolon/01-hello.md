@@ -1,5 +1,7 @@
 # Arriving on Bolon
 
+[Index](../README.md) › [Bolon](README.md) · [Doña Meche](02-dona-meche.md) →
+
 *Bolon is a bolón mixto the size of a planet: a ball of fried plantain with cheese and crackling. A little town stands on it, and every morning a bus full of visitors flies in. Five owners run it: a restaurant, a hotel, a store, a zoo and a theme park. People here mumble in happy voices of their own; what they say is written on the screen.*
 
 - **SCREEN:** Touchdown · Bolon
@@ -153,3 +155,7 @@ Rosa Banda / Chucho Ruiz / Nelly Mora / Tito Vera / Carmen Loor / Pepe Zambrano 
 - **SIGN:** TUCÁN Y GUACAMAYO · aviario *(toucan and macaw: aviary)*
 - **SIGN:** CAPIBARA · amiga de todos *(capybara: everybody's friend)*
 - **SIGN:** MONO CAPUCHINO · no dar de comer *(capuchin monkey: don't feed)*
+
+---
+
+[Index](../README.md) › [Bolon](README.md) · [Doña Meche](02-dona-meche.md) →

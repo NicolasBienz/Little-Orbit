@@ -1,5 +1,7 @@
 # Messages at your factory
 
+[Index](../README.md) › [Mecharis](README.md) · ← [Orders and ranks](16-orders-and-ranks.md) · [The Wind-up Derby](18-the-wind-up-derby.md) →
+
 *Short messages on the screen while you build and run your machines.*
 
 ## Your plot
@@ -79,3 +81,7 @@
 - [hours] h [minutes] min of work
 - [minutes] min of work
 - Motor · ran down
+
+---
+
+[Index](../README.md) › [Mecharis](README.md) · ← [Orders and ranks](16-orders-and-ranks.md) · [The Wind-up Derby](18-the-wind-up-derby.md) →

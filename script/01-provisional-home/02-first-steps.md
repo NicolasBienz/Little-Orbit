@@ -1,5 +1,7 @@
 # The first steps
 
+[Index](../README.md) › [Provisional Home](README.md) · ← [Before the first landing](01-before-you-land.md) · [What to do on your first planet](03-what-to-do.md) →
+
 *Little falls into the sea and swims to the shore of a small planet. These hints come up one after the other.*
 
 - Swim to shore · W, and look where you want to go
@@ -31,3 +33,7 @@
 *You look at a rock without a pickaxe:*
 
 - Needs a pickaxe
+
+---
+
+[Index](../README.md) › [Provisional Home](README.md) · ← [Before the first landing](01-before-you-land.md) · [What to do on your first planet](03-what-to-do.md) →

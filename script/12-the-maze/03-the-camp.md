@@ -1,5 +1,7 @@
 # The camp: Mungo and Old Tuva
 
+[Index](../README.md) › [The Maze](README.md) · ← [What to do in the Maze](02-what-to-do.md) · [The mural](04-the-mural.md) →
+
 ## Mungo
 
 *He has the stall in the camp: contracts, the workshop and a shop. The first time you talk to him:*
@@ -43,3 +45,7 @@
 ## The tub
 
 - **SCREEN:** Already clean
+
+---
+
+[Index](../README.md) › [The Maze](README.md) · ← [What to do in the Maze](02-what-to-do.md) · [The mural](04-the-mural.md) →

@@ -1,5 +1,7 @@
 # Leaving the first planet
 
+[Index](../README.md) › [Provisional Home](README.md) · ← [The alien helper](04-the-alien-helper.md) · [New Home](../02-new-home/README.md) →
+
 *Your rocket is on the shore and mended. Its screen shows one big button.*
 
 - **SCREEN:** LEAVE PROVISIONAL PLANET · Repair the rocket first *(the rocket is still broken)*
@@ -25,3 +27,7 @@
 - The scanner can't draw on this device
 - Could not launch
 - Your rocket is stuck in the water · build a boat and push it ashore first *(you want to climb in while it lies in the water)*
+
+---
+
+[Index](../README.md) › [Provisional Home](README.md) · ← [The alien helper](04-the-alien-helper.md) · [New Home](../02-new-home/README.md) →

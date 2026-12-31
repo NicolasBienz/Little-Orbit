@@ -1,5 +1,7 @@
 # The seventeen machines
 
+[Index](../README.md) › [Atlantis](README.md) · ← [Commodore Blubb](02-commodore-blubb.md) · [The Great Gate and the star whale](04-star-whale.md) →
+
 *Each part of the city has a machine that has been asleep for thousands of years. Start one and its lamps burn and it hums. Commodore Blubb gives you a riddle for each: the first line, and the second when you ask again. The words on the screen come when you are close to it.*
 
 ## The Grand Stair
@@ -153,3 +155,7 @@
 *You try for a long time and don't get on. A small glowing fish comes and knocks on the right thing:*
 
 - **SCREEN:** A pilot fish! She knows the way
+
+---
+
+[Index](../README.md) › [Atlantis](README.md) · ← [Commodore Blubb](02-commodore-blubb.md) · [The Great Gate and the star whale](04-star-whale.md) →

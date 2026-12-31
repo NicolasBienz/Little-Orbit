@@ -1,5 +1,7 @@
 # The four towers and their keepers
 
+[Index](../README.md) › [Lumbra](README.md) · ← [Ambrosio](03-ambrosio.md) · [The candle people](05-candle-people.md) →
+
 *Four towers, four flames. You climb each one and light the flame at its brass door. Somebody lives at each of them. After a flame is lit you see [a short film](../00-cutscenes/07-lumbra-the-lamplighter.md).*
 
 ## Musgo, at the Garden Tower
@@ -144,3 +146,7 @@
 *On his star map, beside an empty place:*
 
 - **SIGN:** THE LITTLE SHEPHERD STAR — last seen 100 years ago
+
+---
+
+[Index](../README.md) › [Lumbra](README.md) · ← [Ambrosio](03-ambrosio.md) · [The candle people](05-candle-people.md) →

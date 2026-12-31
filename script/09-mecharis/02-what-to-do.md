@@ -1,5 +1,7 @@
 # What to do on Mecharis
 
+[Index](../README.md) › [Mecharis](README.md) · ← [Arriving on Mecharis](01-arriving.md) · [Mr. Rivett](03-mr-rivett.md) →
+
 *These lines stand in the list at the edge of the screen, one after the other. The small line under it says how.*
 
 | What to do | How |
@@ -64,3 +66,7 @@
 | Fill a cargo ship | The next one lands in [time] |
 | Fill a cargo ship | [name of the captain] is at the dock |
 | Win a race at the Wind-up Derby | In the town square |
+
+---
+
+[Index](../README.md) › [Mecharis](README.md) · ← [Arriving on Mecharis](01-arriving.md) · [Mr. Rivett](03-mr-rivett.md) →

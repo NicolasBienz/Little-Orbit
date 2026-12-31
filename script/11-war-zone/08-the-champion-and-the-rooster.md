@@ -1,5 +1,7 @@
 # The Champion and the Bronze Rooster
 
+[Index](../README.md) › [War Zone](README.md) · ← [The front](07-the-front.md) · [The enemy's generals](09-the-enemys-generals.md) →
+
 ## The Spartan Champion
 
 *A giant with a shield, in his ring behind the front.*
@@ -54,3 +56,7 @@
 - **SOLDIER:** Your aim is terrible. Cheers!
 
 *General Nap sleeps. When you tell him so, a new campaign begins, and the other side has a new general: [The enemy's generals](09-the-enemys-generals.md).*
+
+---
+
+[Index](../README.md) › [War Zone](README.md) · ← [The front](07-the-front.md) · [The enemy's generals](09-the-enemys-generals.md) →

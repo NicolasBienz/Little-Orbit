@@ -1,5 +1,7 @@
 # The market shops
 
+[Index](../README.md) › [Intergalactic Corner Store](README.md) · ← [The city's signs and screens](01-the-city.md) · [Buying a lot](03-your-own-lot.md) →
+
 *Eight shop counters stand on the squares. Behind each one is an alien. When you right click, his shop opens and he says:*
 
 | Shop | What the alien says |
@@ -34,3 +36,7 @@
 - Your bag has nothing to sell.
 - · price is down
 - Nothing to swap here.
+
+---
+
+[Index](../README.md) › [Intergalactic Corner Store](README.md) · ← [The city's signs and screens](01-the-city.md) · [Buying a lot](03-your-own-lot.md) →

@@ -1,5 +1,7 @@
 # Lumbra: the lamplighter
 
+[Index](../README.md) › [Cutscenes](README.md) · ← [Lumbra: the book](06-lumbra-the-book.md) · [Lumbra: the night that went home](08-lumbra-the-night-that-went-home.md) →
+
 *The films from the first step to the last tower. The one before: [the book](06-lumbra-the-book.md).*
 
 ## You arrive
@@ -51,3 +53,7 @@
 **LILA:** It's HIM! He wants to put her out! Do something… lamplightery!
 
 *Then the fight begins: [The Snuffer](../08-lumbra/07-the-snuffer.md).*
+
+---
+
+[Index](../README.md) › [Cutscenes](README.md) · ← [Lumbra: the book](06-lumbra-the-book.md) · [Lumbra: the night that went home](08-lumbra-the-night-that-went-home.md) →

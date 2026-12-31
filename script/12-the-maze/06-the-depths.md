@@ -1,5 +1,7 @@
 # The Depths under the Hatch
 
+[Index](../README.md) › [The Maze](README.md) · ← [The lost explorers and Pfennig](05-the-lost-explorers.md) · [The rooms of the Maze](07-the-rooms.md) →
+
 *Floor after floor, each a small maze of its own. After every floor you can go home with your bag, or go deeper. When you faint down there the bag is gone.*
 
 ## Going down
@@ -104,3 +106,7 @@
 *A thing you carry saves you when you would faint:*
 
 - **SCREEN:** Spare life
+
+---
+
+[Index](../README.md) › [The Maze](README.md) · ← [The lost explorers and Pfennig](05-the-lost-explorers.md) · [The rooms of the Maze](07-the-rooms.md) →

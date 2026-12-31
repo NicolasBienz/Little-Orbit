@@ -1,5 +1,7 @@
 # Television
 
+[Index](../README.md) › [Everywhere](README.md) · ← [Books and papers](02-books-and-papers.md) · [Arcade machines](04-arcade.md) →
+
 *A television on the floor or on the wall. Right click switches it on, then to the next channel, then off. Nobody speaks: you hear rain, wind, a pan, a fiddle. What you can read on it:*
 
 ## 1 · Weather
@@ -68,3 +70,7 @@
 | *Coloured stripes and a cat asleep on the button* | BACK IN A MOMENT | the cat is on the button |
 | *On the tall screen: a goldfish, all day* | FISH | |
 | *On the tall screen: morning exercise. A green alien counts to four* | AND ONE MORE! | |
+
+---
+
+[Index](../README.md) › [Everywhere](README.md) · ← [Books and papers](02-books-and-papers.md) · [Arcade machines](04-arcade.md) →

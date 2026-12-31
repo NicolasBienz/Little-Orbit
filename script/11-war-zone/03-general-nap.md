@@ -1,5 +1,7 @@
 # General Nap
 
+[Index](../README.md) › [War Zone](README.md) · ← [What to do in the War Zone](02-what-to-do.md) · [The people on the plaza](04-people-on-the-plaza.md) →
+
 *He leads your side, mostly asleep on his feet. You find him on the plaza. He wakes up when you come near. His first words are on the page [Arriving in the War Zone](01-arriving.md).*
 
 ## When you talk to him
@@ -50,3 +52,7 @@
 - **YOU:** Start campaign [number]
   - *The war begins again, stronger.*
 - **YOU:** Contracts
+
+---
+
+[Index](../README.md) › [War Zone](README.md) · ← [What to do in the War Zone](02-what-to-do.md) · [The people on the plaza](04-people-on-the-plaza.md) →

@@ -1,5 +1,7 @@
 # Busy times, groups and goals
 
+[Index](../README.md) › [Your own business](README.md) · ← [The regulars of your restaurant](02-the-regulars.md) · [Your store, hotel, zoo and theme park](04-store-hotel-zoo-and-theme-park.md) →
+
 *Now and then something special happens. A card says what is coming, and how it was.*
 
 ## At the restaurant
@@ -103,3 +105,7 @@ Guests served · Stars: 3.5 · A regular’s story · Stars: 4 · Served in one 
 | Workers | |
 | Open a third business | |
 | Serve 500 guests | |
+
+---
+
+[Index](../README.md) › [Your own business](README.md) · ← [The regulars of your restaurant](02-the-regulars.md) · [Your store, hotel, zoo and theme park](04-store-hotel-zoo-and-theme-park.md) →

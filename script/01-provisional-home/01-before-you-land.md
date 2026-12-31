@@ -1,5 +1,7 @@
 # Before the first landing
 
+[Index](../README.md) › [Provisional Home](README.md) · [The first steps](02-first-steps.md) →
+
 *You press Play for the first time. While the game loads:*
 
 - Getting the rocket ready…
@@ -29,3 +31,7 @@
 - Profession not changed: pick one
 
 *Back to the first time. Then the [opening story](../00-cutscenes/01-opening-story.md) begins.*
+
+---
+
+[Index](../README.md) › [Provisional Home](README.md) · [The first steps](02-first-steps.md) →

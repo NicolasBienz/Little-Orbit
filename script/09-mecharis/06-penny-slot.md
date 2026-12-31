@@ -1,5 +1,7 @@
 # Penny Slot
 
+[Index](../README.md) › [Mecharis](README.md) · ← [Captain Hawser](05-captain-hawser.md) · [Mr. Perk](07-mr-perk.md) →
+
 *She has the shop Nuts & Bolts in Cogtown. She is a cash register.*
 
 ## The first time you talk
@@ -46,3 +48,7 @@
 | *8:* The bridge of gears | Umbrellas against smoke rings. Useless. Sold out. |
 | *9:* The heart | Hearts on a chain. I kept the first one myself. |
 | *10:* Good morning | Nobody bought anything today. Everybody was outside looking up. Best day I ever had. |
+
+---
+
+[Index](../README.md) › [Mecharis](README.md) · ← [Captain Hawser](05-captain-hawser.md) · [Mr. Perk](07-mr-perk.md) →

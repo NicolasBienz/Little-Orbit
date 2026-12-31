@@ -1,5 +1,7 @@
 # Lumbra: the book
 
+[Index](../README.md) › [Cutscenes](README.md) · ← [The films on Pip's planet](05-pips-planet-films.md) · [Lumbra: the lamplighter](07-lumbra-the-lamplighter.md) →
+
 *You see this the first time you fly to Lumbra. A pop-up book lies on a table in candlelight. The pages open, and things made of paper stand up. A voice tells the story; the words are written below.*
 
 *On the cover:*
@@ -38,3 +40,7 @@
 **NARRATOR:** That was a hundred years ago.
 
 - **BOOK:** That was · a hundred years ago.
+
+---
+
+[Index](../README.md) › [Cutscenes](README.md) · ← [The films on Pip's planet](05-pips-planet-films.md) · [Lumbra: the lamplighter](07-lumbra-the-lamplighter.md) →

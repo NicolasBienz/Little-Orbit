@@ -1,5 +1,7 @@
 # Old Grumbold
 
+[Index](../README.md) › [Mecharis](README.md) · ← [Maestro Tick](09-maestro-tick.md) · [Grandpa Sprocket](11-grandpa-sprocket.md) →
+
 *An old stove who stands at the Great Clockwork and watches.*
 
 ## The first time you talk
@@ -37,3 +39,7 @@
 | *8:* The bridge of gears | I may have been wrong. About the weather, I mean. |
 | *9:* The heart | I put my hand on the ground. Only to see if it was level. …It’s got a heart, hasn’t it. |
 | *10:* Good morning | I always said you could do it. — You never said. — I said it QUIETLY. |
+
+---
+
+[Index](../README.md) › [Mecharis](README.md) · ← [Maestro Tick](09-maestro-tick.md) · [Grandpa Sprocket](11-grandpa-sprocket.md) →

@@ -1,5 +1,7 @@
 # The building menu
 
+[Index](../README.md) › [Everywhere](README.md) · ← [The rocket](15-the-rocket.md) · [Building: the line at the bottom](17-building-hints.md) →
+
 *What the menu says besides the names and prices of things. The names of things are not part of this script.*
 
 ## Nothing to show
@@ -71,3 +73,7 @@
 | | Third person · behind |
 | | Third person · front |
 | *in your car* | Third person |
+
+---
+
+[Index](../README.md) › [Everywhere](README.md) · ← [The rocket](15-the-rocket.md) · [Building: the line at the bottom](17-building-hints.md) →

@@ -1,5 +1,7 @@
 # On the road between the places
 
+[Index](../README.md) › [War Zone](README.md) · ← [The enemy's generals](09-the-enemys-generals.md) · [Night raids](11-night-raids.md) →
+
 *Every few minutes something happens while you walk along the front. You may walk past it.*
 
 ## The supply balloon
@@ -134,3 +136,7 @@
 - **SCREEN:** [how many] : [how many] · A draw · Back to the war, then
 - **SCREEN:** [how many] : [how many] · They win · Back to the war, then
 - **CAPTAIN HALFTIME:** Good game! See you at the front. / Same time tomorrow? / Best war ever!
+
+---
+
+[Index](../README.md) › [War Zone](README.md) · ← [The enemy's generals](09-the-enemys-generals.md) · [Night raids](11-night-raids.md) →

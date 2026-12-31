@@ -1,5 +1,7 @@
 # Contracts and ranks
 
+[Index](../README.md) › [The Maze](README.md) · ← [The Red Monster](08-the-red-monster.md) · [Your own business](../13-your-own-business/README.md) →
+
 ## Mungo's contracts
 
 - Chase off [how many] purple ones
@@ -21,3 +23,7 @@
 *Ten ranks, from the first to the last:*
 
 Lost Tourist · Corner Peeker · Lamp Bearer · Trap Dodger · Wall Breaker · Night Walker · Relic Hunter · Guardian Breaker · Deep Diver · Maze Runner
+
+---
+
+[Index](../README.md) › [The Maze](README.md) · ← [The Red Monster](08-the-red-monster.md) · [Your own business](../13-your-own-business/README.md) →

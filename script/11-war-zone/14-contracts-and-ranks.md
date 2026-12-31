@@ -1,5 +1,7 @@
 # Contracts and ranks
 
+[Index](../README.md) › [War Zone](README.md) · ← [The arena and the shooting ranges](13-the-arena-and-the-ranges.md) · [Your class and your weapon room](15-your-class.md) →
+
 ## The contracts
 
 *General Nap has them.*
@@ -32,3 +34,7 @@ Private · Corporal · Sergeant · Staff Sergeant · Lieutenant · Captain · Ma
 *You have no recruits yet:*
 
 - Free the prisoners of the Pits
+
+---
+
+[Index](../README.md) › [War Zone](README.md) · ← [The arena and the shooting ranges](13-the-arena-and-the-ranges.md) · [Your class and your weapon room](15-your-class.md) →

@@ -1,5 +1,7 @@
 # Visitors
 
+[Index](../README.md) › [New Home](README.md) · ← [Sleep, bath and the newspaper](06-at-home.md) · [Pip's planet](../03-pips-planet/README.md) →
+
 ## Pip
 *From three hearts on, Pip comes to see you at home, about once a day. He looks for you, waters what grows there, and talks to you.*
 
@@ -56,3 +58,7 @@
 - **PIP:** That was FAST! Thank you!
 - **PIP:** Best seat I ever sat on! And I've sat on a cow!
 - **PIP:** Same time next... whenever!
+
+---
+
+[Index](../README.md) › [New Home](README.md) · ← [Sleep, bath and the newspaper](06-at-home.md) · [Pip's planet](../03-pips-planet/README.md) →

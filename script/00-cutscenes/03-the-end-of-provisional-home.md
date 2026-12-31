@@ -1,5 +1,7 @@
 # The end of Provisional Home
 
+[Index](../README.md) › [Cutscenes](README.md) · ← [The alien asks to come with you](02-the-alien-asks.md) · [The rescue of the alien](04-the-rescue.md) →
+
 *When: the first time you fly to the new planet you found. The rocket stops, and you see your first planet through the window.*
 
 *The planet shakes. Cracks with light in them run over it.*
@@ -13,3 +15,7 @@
 *You fly on.*
 
 **SCREEN:** Flying to [your new planet's name]…
+
+---
+
+[Index](../README.md) › [Cutscenes](README.md) · ← [The alien asks to come with you](02-the-alien-asks.md) · [The rescue of the alien](04-the-rescue.md) →

@@ -1,6 +1,8 @@
 # The Diary
 
-*Your Diary (J) fills up by itself with everything you find. The pages about people stand with their planet: every planet has a page "In the Diary" or a part of one.*
+[Index](../README.md) › [Everywhere](README.md) · ← [Skills](11-skills.md) · [Achievements](13-achievements.md) →
+
+*Your Diary (J) fills up by itself with everything you find. What it says about the people of Lumbra stands on* [Lumbra in your Diary](../08-lumbra/14-in-the-diary.md)*, about the animals of the sea on* [Your field journal](../06-atlantis/09-field-journal.md)*, and Pip's own book on* [Ten hearts](../03-pips-planet/04-ten-hearts.md)*.*
 
 ## Worlds
 
@@ -44,3 +46,7 @@
 - *Under a page you have found:* First found [when]
 - *A message, when something new goes in:* 📔 A new page in your Diary · press J
 - *The same for several pages:* 📔 [how many] new pages in your Diary · press J
+
+---
+
+[Index](../README.md) › [Everywhere](README.md) · ← [Skills](11-skills.md) · [Achievements](13-achievements.md) →

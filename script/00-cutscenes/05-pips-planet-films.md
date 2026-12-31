@@ -1,5 +1,7 @@
 # The films on Pip's planet
 
+[Index](../README.md) › [Cutscenes](README.md) · ← [The rescue of the alien](04-the-rescue.md) · [Lumbra: the book](06-lumbra-the-book.md) →
+
 ## The stars on the hill
 *When: you have five hearts from Pip. The two of you sit on the hill at night, Pip on the left.*
 
@@ -59,3 +61,7 @@
 *Everybody lifts a glass.*
 
 **PIP:** To the harvest! To the hens! To mud on both boots!
+
+---
+
+[Index](../README.md) › [Cutscenes](README.md) · ← [The rescue of the alien](04-the-rescue.md) · [Lumbra: the book](06-lumbra-the-book.md) →

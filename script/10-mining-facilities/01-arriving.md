@@ -1,5 +1,7 @@
 # Arriving at the Mining facilities
 
+[Index](../README.md) › [Mining facilities](README.md) · [What to do at the mine](02-what-to-do.md) →
+
 *A rocky planet with a big open pit. Beside the pit lies Nugget Hollow, the camp of the moles. Under it the old mine goes down, level by level, to the Heart of the planet. Over the pit stands the Great Drill, which has slept for thirty years.*
 
 ## Mortimer Digby, the foreman
@@ -22,7 +24,7 @@
 
 - **YOU:** Take the pickaxe
 
-*What else he and the others say is on the page [The people of Nugget Hollow](03-the-people-of-nugget-hollow.md).*
+*What else he and the others say is on the pages [The people of Nugget Hollow](03-the-people-of-nugget-hollow.md) and [More people of Nugget Hollow](04-more-people-of-nugget-hollow.md).*
 
 ## The crate by the landing place
 
@@ -40,3 +42,7 @@
 *The lift stops at a level where you have never been:*
 
 - **TITLE:** Level 1 / Level 2 / Level 3 / The Heart
+
+---
+
+[Index](../README.md) › [Mining facilities](README.md) · [What to do at the mine](02-what-to-do.md) →

@@ -1,5 +1,7 @@
 # Your class and your weapon room
 
+[Index](../README.md) › [War Zone](README.md) · ← [Contracts and ranks](14-contracts-and-ranks.md) · [The Maze](../12-the-maze/README.md) →
+
 *For the War Zone and [the Maze](../12-the-maze/01-arriving.md) you choose a class before you fly: three weapons, some things and a suit of armour. They come out of the weapon room, which you build at home.*
 
 ## Before the flight
@@ -44,3 +46,7 @@
 - **SCREEN:** Everything from the weapon room is in your bag
 - **SCREEN:** Nothing in here yet
 - **SCREEN:** No weapons, potions or healing items in your bag
+
+---
+
+[Index](../README.md) › [War Zone](README.md) · ← [Contracts and ranks](14-contracts-and-ranks.md) · [The Maze](../12-the-maze/README.md) →

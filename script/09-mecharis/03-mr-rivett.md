@@ -1,5 +1,7 @@
 # Mr. Rivett
 
+[Index](../README.md) › [Mecharis](README.md) · ← [What to do on Mecharis](02-what-to-do.md) · [Tilda Torque](04-tilda-torque.md) →
+
 *The works manager of Mecharis, a robot with a hat and a form for everything. He stands at the Great Clockwork and has the orders. How you meet him is on the page [Arriving on Mecharis](01-arriving.md).*
 
 ## The first time you talk
@@ -39,3 +41,7 @@
 | *8:* The bridge of gears | I counted the wheels that stand still. It took no time at all. |
 | *9:* The heart | The ground has a pulse. That isn’t in the manual. I wrote the manual. |
 | *10:* Good morning | Three hundred years I asked who we work for. It said “thank you”. I’ve filed it under T. |
+
+---
+
+[Index](../README.md) › [Mecharis](README.md) · ← [What to do on Mecharis](02-what-to-do.md) · [Tilda Torque](04-tilda-torque.md) →

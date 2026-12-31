@@ -1,5 +1,7 @@
 # Books and papers
 
+[Index](../README.md) › [Everywhere](README.md) · ← [Letters](01-letters.md) · [Television](03-television.md) →
+
 *Things you can build and read. The first page is picked by chance, every right click shows the next one. The page closes when you walk away. Each page has a title, one line and a small drawing.*
 
 ## Overdue pile
@@ -59,4 +61,8 @@
 
 ## The newspaper at home
 
-*He reads it in the morning:* [Sleep, bath and the newspaper](../02-new-home/06-at-home.md)*. Inkwell's own papers stand on* [Reporter](../05-inkwell/09-reporter.md)*.*
+*He reads it in the morning:* [Sleep, bath and the newspaper](../02-new-home/06-at-home.md)*. Inkwell's own papers stand on* [Reporter](../05-inkwell/11-reporter.md)*.*
+
+---
+
+[Index](../README.md) › [Everywhere](README.md) · ← [Letters](01-letters.md) · [Television](03-television.md) →

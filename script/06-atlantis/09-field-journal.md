@@ -1,5 +1,7 @@
 # Your field journal
 
+[Index](../README.md) › [Atlantis](README.md) · ← [Treasure](08-treasure.md) · [Water gear](10-water-gear.md) →
+
 *You look at an animal or a plant and stay with it, and your pencil writes. The first line comes from watching it, the second from close by. Of a plant there is a third, at night or in the dark.*
 
 - **SCREEN:** [name] · note [how many] of 3 · [the line, or: A fine picture]
@@ -60,3 +62,7 @@
 | Starfish | Walks on hundreds of little feet. | An eye at the end of every arm. | Out for dinner. Give it an hour a metre. |
 | Sea urchin | A ball of needles that minds its own business. | Five teeth, underneath. They sharpen themselves. | Goes for a walk at night, and comes home again. |
 | Giant clam | Sunbathes with its mouth open. | Feels your shadow. Come slowly. | Shut till morning. |
+
+---
+
+[Index](../README.md) › [Atlantis](README.md) · ← [Treasure](08-treasure.md) · [Water gear](10-water-gear.md) →

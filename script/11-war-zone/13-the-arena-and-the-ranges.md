@@ -1,5 +1,7 @@
 # The arena and the shooting ranges
 
+[Index](../README.md) › [War Zone](README.md) · ← [Bounties](12-bounties.md) · [Contracts and ranks](14-contracts-and-ranks.md) →
+
 ## The arena
 
 *Beside the plaza. You ring the gong and one wave after the other comes. After every third wave you choose one of three things that last until you are out.*
@@ -39,3 +41,7 @@
 - **SCREEN:** Take a gun off the wall first
 - **SCREEN:** Head!
 - **SCREEN:** Next star: [how many points]
+
+---
+
+[Index](../README.md) › [War Zone](README.md) · ← [Bounties](12-bounties.md) · [Contracts and ranks](14-contracts-and-ranks.md) →

@@ -1,5 +1,7 @@
 # Arriving on Atlantis
 
+[Index](../README.md) › [Atlantis](README.md) · [Commodore Blubb](02-commodore-blubb.md) →
+
 *One small island, and under the waves around it a whole drowned city. You land on the beach. On a jetty stands a hut, and in a hammock beside it lies Commodore Blubb, a walrus who tells you everything about the sea and never goes in.*
 
 - **SCREEN:** Touchdown · Atlantis
@@ -64,3 +66,7 @@
 | Ring the bell at the Great Gate |  |
 | Hold on to the star whale |  |
 | Chart the whole sea |  |
+
+---
+
+[Index](../README.md) › [Atlantis](README.md) · [Commodore Blubb](02-commodore-blubb.md) →

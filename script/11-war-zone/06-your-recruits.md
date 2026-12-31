@@ -1,5 +1,7 @@
 # Your recruits
 
+[Index](../README.md) › [War Zone](README.md) · ← [The Spartans](05-the-spartans.md) · [The front](07-the-front.md) →
+
 *You free prisoners at the Pits. They come with you, up to two at a time, and wear a helmet of their own. Of every list one, by chance.*
 
 ## Freeing them
@@ -59,3 +61,7 @@
 
 - **RECRUIT:** Not today, boss! / Drink! Quick! / Up you get!
 - **SCREEN:** Your recruit · Not today, boss! · Back on your feet
+
+---
+
+[Index](../README.md) › [War Zone](README.md) · ← [The Spartans](05-the-spartans.md) · [The front](07-the-front.md) →

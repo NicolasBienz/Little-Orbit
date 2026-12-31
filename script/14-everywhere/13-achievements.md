@@ -1,5 +1,7 @@
 # Achievements
 
+[Index](../README.md) › [Everywhere](README.md) · ← [The Diary](12-the-diary.md) · [Starting and saving](14-starting-and-saving.md) →
+
 *When you earn one, its name slides in at the top of the screen. The list of all of them stands in the menu.*
 
 - *Over the name when it slides in:* Achievement unlocked
@@ -164,3 +166,7 @@
 | *250* | Walking Encyclopedia | Planet mobile |
 | *400* | Completionist | Brass globe / Starry mobile |
 | *all of them* | Has Everything, Wants More | Golden cabinet / Golden globe / Golden mobile |
+
+---
+
+[Index](../README.md) › [Everywhere](README.md) · ← [The Diary](12-the-diary.md) · [Starting and saving](14-starting-and-saving.md) →

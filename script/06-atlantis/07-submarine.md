@@ -1,5 +1,7 @@
 # The Commodore's submarine
 
+[Index](../README.md) › [Atlantis](README.md) · ← [Granny Moss, the old turtle](06-granny-moss.md) · [Treasure](08-treasure.md) →
+
 *By the jetty, ten metres down, something red rusts on the sea floor.*
 
 *You swim up to it:*
@@ -90,3 +92,7 @@
 
 - **SCREEN:** Batteries empty: only a crawl. They fill at the jetty and beside a running machine
 - **SCREEN:** Periscope: at the surface
+
+---
+
+[Index](../README.md) › [Atlantis](README.md) · ← [Granny Moss, the old turtle](06-granny-moss.md) · [Treasure](08-treasure.md) →

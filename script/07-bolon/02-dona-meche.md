@@ -1,5 +1,7 @@
 # Doña Meche
 
+[Index](../README.md) › [Bolon](README.md) · ← [Arriving on Bolon](01-hello.md) · [Don Ernesto](03-don-ernesto.md) →
+
 *She is as round as her bolones, calls everybody “mijo” and owns the restaurant El Bolón de Oro. Her errands: carry three guests their food.*
 
 ## The first time you talk to her
@@ -70,4 +72,8 @@
 
 **DOÑA MECHE:** The hotel feeds you biscuits. Biscuits! Come back to my kitchen.
 
-*More of what she says: [the kitchen](09-restaurant-kitchen.md), when she asks for the dish of the day, and [the festival](07-a-job-on-bolon.md).*
+*More of what she says: [the shift leader](10-restaurant-shift-leader.md), when she asks for the dish of the day, and [the festival](07-a-job-on-bolon.md).*
+
+---
+
+[Index](../README.md) › [Bolon](README.md) · ← [Arriving on Bolon](01-hello.md) · [Don Ernesto](03-don-ernesto.md) →

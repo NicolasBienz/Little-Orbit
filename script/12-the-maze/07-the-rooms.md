@@ -1,5 +1,7 @@
 # The rooms of the Maze
 
+[Index](../README.md) › [The Maze](README.md) · ← [The Depths under the Hatch](06-the-depths.md) · [The Red Monster](08-the-red-monster.md) →
+
 *Above the ground, between the walls, there are rooms where something special happens.*
 
 ## The dancing floor
@@ -105,3 +107,7 @@
 | *One-Two* | POW / THREE |
 | *A chest that bites* | CHOMP / SLURP / STAB / PTOOEY |
 | *Any of them, when they fall or run into a wall* | BAM / THUD / WHAM |
+
+---
+
+[Index](../README.md) › [The Maze](README.md) · ← [The Depths under the Hatch](06-the-depths.md) · [The Red Monster](08-the-red-monster.md) →

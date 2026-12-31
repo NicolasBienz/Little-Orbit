@@ -1,5 +1,7 @@
 # Clients and what they want built
 
+[Index](../README.md) › [Intergalactic Corner Store](README.md) · ← [The people of the quarter](05-the-people.md) · [Things that happen in the street](07-things-that-happen.md) →
+
 *City hall has a list of people who want something built. Take one, build it on the lot they lend you, and talk to the client on the pavement.*
 
 | Client | What it is | What he says |
@@ -70,3 +72,7 @@
 - Collect ₵[how many] of rent
 - [how many] grand openings / A grand opening
 - Build for ₵[how many]
+
+---
+
+[Index](../README.md) › [Intergalactic Corner Store](README.md) · ← [The people of the quarter](05-the-people.md) · [Things that happen in the street](07-things-that-happen.md) →

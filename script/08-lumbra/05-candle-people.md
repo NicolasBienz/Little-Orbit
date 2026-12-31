@@ -1,5 +1,7 @@
 # The candle people
 
+[Index](../README.md) › [Lumbra](README.md) · ← [The four towers and their keepers](04-the-four-towers.md) · [Madame Zarza and her potions](06-madame-zarza.md) →
+
 *They are made of wax, each with a flame on the head and a front door. Their names: Pabilo, Cerita, Vela, Don Sebo, Mechero, Chispa, Candela, Pavesa, Tizon, Llamita, Cirio, Lumbre, Fosforito, Doña Estearina.*
 
 ## In the village
@@ -77,3 +79,7 @@
 - **SIGN:** SOMBRERÍA · hats for heads of every flame
 - **SIGN:** LA TETERA · tea, soup and a warm wick
 - **SIGN:** BEWARE · EL APAGADOR · he snuffs out flames *(a warning, with a drawing of him)*
+
+---
+
+[Index](../README.md) › [Lumbra](README.md) · ← [The four towers and their keepers](04-the-four-towers.md) · [Madame Zarza and her potions](06-madame-zarza.md) →

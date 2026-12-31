@@ -1,5 +1,7 @@
 # The captains of the cargo ships
 
+[Index](../README.md) › [Mecharis](README.md) · ← [What the robots wish for](14-wishes.md) · [Orders and ranks](16-orders-and-ranks.md) →
+
 *Cargo ships land at the dock all day. Each captain wants a few goods and pays only for a full hold.*
 
 *Every captain says this after the greeting:*
@@ -47,3 +49,7 @@
 - *The first time:* Bea. The barnacles are family.
 - *When you know each other:* The barnacles asked after you. Every one of them, by name.
 - *The hold is full:* Full! The barnacles are clapping. You can’t hear it. I can.
+
+---
+
+[Index](../README.md) › [Mecharis](README.md) · ← [What the robots wish for](14-wishes.md) · [Orders and ranks](16-orders-and-ranks.md) →

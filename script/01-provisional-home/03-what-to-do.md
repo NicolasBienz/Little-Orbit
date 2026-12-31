@@ -1,5 +1,7 @@
 # What to do on your first planet
 
+[Index](../README.md) › [Provisional Home](README.md) · ← [The first steps](02-first-steps.md) · [The alien helper](04-the-alien-helper.md) →
+
 *These stand under the map, one after the other, until you leave the planet.*
 
 - Make an axe · 1 stick, 1 small rock, 1 rope (3 leaves) · E to craft
@@ -11,3 +13,7 @@
 ## Your rocket on the shore
 
 - Rocket pushed ashore · level 1
+
+---
+
+[Index](../README.md) › [Provisional Home](README.md) · ← [The first steps](02-first-steps.md) · [The alien helper](04-the-alien-helper.md) →

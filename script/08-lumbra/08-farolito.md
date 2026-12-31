@@ -1,5 +1,7 @@
 # Farolito, the lamplighter's dragon
 
+[Index](../README.md) › [Lumbra](README.md) · ← [The Snuffer](07-the-snuffer.md) · [The candle wand and what animals say](09-the-candle-wand.md) →
+
 *Eighteen metres of paper lantern. He sleeps beside the road to the Library and looks like a hill. He doesn't talk: he snores, sneezes and barks.*
 
 ## A hill that snores
@@ -43,3 +45,7 @@
 *You have flown right round the planet:*
 
 - **SCREEN:** Once round the world
+
+---
+
+[Index](../README.md) › [Lumbra](README.md) · ← [The Snuffer](07-the-snuffer.md) · [The candle wand and what animals say](09-the-candle-wand.md) →

@@ -1,5 +1,7 @@
 # Don Ernesto
 
+[Index](../README.md) › [Bolon](README.md) · ← [Doña Meche](02-dona-meche.md) · [Señorita Pilar](04-senorita-pilar.md) →
+
 *Tall, stiff and proud of a hotel by an ocean that isn't there. His errands: three suitcases to the lifts.*
 
 ## The first time you talk to him
@@ -65,4 +67,8 @@
 
 **DON ERNESTO:** I hear you carry plates now. Would sir or madam prefer a suitcase?
 
-*More of what he says: [the hotel's shifts](11-hotel-shifts.md), with the news of the day, and [the exam](12-hotel-surprises.md), and [the festival](07-a-job-on-bolon.md).*
+*More of what he says: [the hotel's shifts](12-hotel-shifts.md), with the news of the day, and [the exam](13-hotel-surprises.md), and [the festival](07-a-job-on-bolon.md).*
+
+---
+
+[Index](../README.md) › [Bolon](README.md) · ← [Doña Meche](02-dona-meche.md) · [Señorita Pilar](04-senorita-pilar.md) →

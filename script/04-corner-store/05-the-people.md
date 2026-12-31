@@ -1,5 +1,7 @@
 # The people of the quarter
 
+[Index](../README.md) › [Intergalactic Corner Store](README.md) · ← [Mo Mortar and the dark triangle](04-the-foreman.md) · [Clients and what they want built](06-clients.md) →
+
 *They move into the homes you build, run the shops and bars, and walk the streets. Right click one of them.*
 
 ## People who live there
@@ -76,3 +78,7 @@
 - **DRIVER:** Looking for a parking spot since Tuesday.
 - **DRIVER:** Is this the way to the noodles?
 - **DRIVER:** The light likes me. It is red every time.
+
+---
+
+[Index](../README.md) › [Intergalactic Corner Store](README.md) · ← [Mo Mortar and the dark triangle](04-the-foreman.md) · [Clients and what they want built](06-clients.md) →

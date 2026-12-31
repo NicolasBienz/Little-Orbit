@@ -1,5 +1,7 @@
 # The candle wand and what animals say
 
+[Index](../README.md) › [Lumbra](README.md) · ← [Farolito, the lamplighter's dragon](08-farolito.md) · [Orders for a wizard](10-orders.md) →
+
 *With the wand you draw signs in the air. Every sign is a spell.*
 
 ## On the screen
@@ -71,3 +73,7 @@
 | Water your field with a spell | Draw [Rain] over it · it grows faster |
 | Put up a cauldron at home | B to build · Magic · ₵900 |
 | Brew a potion at home | Right click the cauldron |
+
+---
+
+[Index](../README.md) › [Lumbra](README.md) · ← [Farolito, the lamplighter's dragon](08-farolito.md) · [Orders for a wizard](10-orders.md) →

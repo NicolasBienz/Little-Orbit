@@ -1,5 +1,7 @@
 # Your restaurant
 
+[Index](../README.md) › [Your own business](README.md) · [The regulars of your restaurant](02-the-regulars.md) →
+
 *On New Home (or on Provisional Home) you give a lot the label Restaurant and put a kitchen, tables and chairs on it. Then guests come with the chiva, the flying bus of Bolon. They don't talk: they show in little pictures what they want. Only your regulars talk ([here](02-the-regulars.md)).*
 
 ## How it starts
@@ -151,3 +153,7 @@
 *For somebody of these:*
 
 - the hotel / the store / the zoo keepers / the park / a wedding / the football team / the chiva driver / a birthday / the fire brigade / a village fair
+
+---
+
+[Index](../README.md) › [Your own business](README.md) · [The regulars of your restaurant](02-the-regulars.md) →

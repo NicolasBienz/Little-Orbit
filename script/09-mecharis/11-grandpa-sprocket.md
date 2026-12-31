@@ -1,5 +1,7 @@
 # Grandpa Sprocket
 
+[Index](../README.md) › [Mecharis](README.md) · ← [Old Grumbold](10-old-grumbold.md) · [Nutmeg](12-nutmeg.md) →
+
 *The oldest robot of Cogtown. He stands still until you wind him up with the key in his back, and after half an hour his spring has run down again. He remembers how it all was.*
 
 ## The first time you talk
@@ -23,3 +25,7 @@
 | *8:* The bridge of gears | The key. I was there. The last one to turn it was so tired. That was me, I think. |
 | *9:* The heart | Put your ear on the ground, dear. …Hello, old friend. Not long now. |
 | *10:* Good morning | It remembered my name. All that time asleep, and it remembered ALL our names. |
+
+---
+
+[Index](../README.md) › [Mecharis](README.md) · ← [Old Grumbold](10-old-grumbold.md) · [Nutmeg](12-nutmeg.md) →

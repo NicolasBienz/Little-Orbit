@@ -1,5 +1,7 @@
 # Madame Zarza and her potions
 
+[Index](../README.md) › [Lumbra](README.md) · ← [The candle people](05-candle-people.md) · [The Snuffer](07-the-snuffer.md) →
+
 *A toad in a big hat. She cooks in La Marmita, the house shaped like a cauldron, on the village square.*
 
 ## The first time
@@ -89,3 +91,7 @@
 
 - Lasts [how many]% longer
 - *or, stirred badly:* A plain bottle
+
+---
+
+[Index](../README.md) › [Lumbra](README.md) · ← [The candle people](05-candle-people.md) · [The Snuffer](07-the-snuffer.md) →

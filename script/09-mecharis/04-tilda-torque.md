@@ -1,5 +1,7 @@
 # Tilda Torque
 
+[Index](../README.md) › [Mecharis](README.md) · ← [Mr. Rivett](03-mr-rivett.md) · [Captain Hawser](05-captain-hawser.md) →
+
 *The welder who looks after the Great Clockwork.*
 
 ## The first time you talk
@@ -39,3 +41,7 @@
 | *8:* The bridge of gears | The gears made a stair by themselves. There’s a key up there. A key! It’s a wind-up! |
 | *9:* The heart | It isn’t an engine. It’s an ALARM CLOCK. Whose? |
 | *10:* Good morning | Now I know who. It was under my feet the whole time. |
+
+---
+
+[Index](../README.md) › [Mecharis](README.md) · ← [Mr. Rivett](03-mr-rivett.md) · [Captain Hawser](05-captain-hawser.md) →

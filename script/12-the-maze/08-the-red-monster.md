@@ -1,5 +1,7 @@
 # The Red Monster
 
+[Index](../README.md) › [The Maze](README.md) · ← [The rooms of the Maze](07-the-rooms.md) · [Contracts and ranks](09-contracts-and-ranks.md) →
+
 *He lives in a round hall behind the highest walls of the Maze: a red head with eight eyes on a heap of clouds, and big red hands that float in the air. He can't sleep, that is why he is so angry (his story is on the page [The mural](04-the-mural.md)). He roars, he doesn't speak.*
 
 *You walk into his hall:*
@@ -51,3 +53,7 @@
 
 - **SCREEN:** 👁️ The last eye shuts! The Red Monster is beaten
 - **SCREEN:** You beat the Red Monster!
+
+---
+
+[Index](../README.md) › [The Maze](README.md) · ← [The rooms of the Maze](07-the-rooms.md) · [Contracts and ranks](09-contracts-and-ranks.md) →

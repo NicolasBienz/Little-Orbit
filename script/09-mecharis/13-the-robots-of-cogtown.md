@@ -1,5 +1,7 @@
 # The robots of Cogtown
 
+[Index](../README.md) › [Mecharis](README.md) · ← [Nutmeg](12-nutmeg.md) · [What the robots wish for](14-wishes.md) →
+
 *Cogtown is the town of Mecharis. Forty-eight robots live there, and each has a name. They work until the whistle blows, eat, dance and charge.*
 
 *When you talk to one of them, it is one of these, by chance. What it can be depends on the time of the day, on the work, and on how far the Great Clockwork is.*
@@ -79,3 +81,7 @@ Spanner Sam · Lug · Tin Tom · Vee Valve · Cam · Flange · Sprig · Otto Oil
 Chip · Rivet Rita · Crank Carl · Wendy Weld · Toggle · Pulley Paul · Socket Sue · Gizmo · Mabel Mainspring · Sparky · Thimble · Buster Bolt · Lottie Latch · Hank Hasp · Pearl Pin · Button
 
 *A robot who likes you comes home with you: [Robots who come home with you](../02-new-home/04-robots-at-home.md).*
+
+---
+
+[Index](../README.md) › [Mecharis](README.md) · ← [Nutmeg](12-nutmeg.md) · [What the robots wish for](14-wishes.md) →

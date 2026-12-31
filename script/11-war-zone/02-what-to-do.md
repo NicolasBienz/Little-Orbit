@@ -1,5 +1,7 @@
 # What to do in the War Zone
 
+[Index](../README.md) › [War Zone](README.md) · ← [Arriving in the War Zone](01-arriving.md) · [General Nap](03-general-nap.md) →
+
 *These lines stand in the list at the edge of the screen, one after the other. The small line under it says how.*
 
 | What to do | How |
@@ -24,3 +26,7 @@
 | Make a pistol: [name of the weapon] | *what is missing, or:* E: craft it |
 | Make [ammunition] | *what is missing, or:* E: craft them |
 | Build a weapon room at home | B, House / K, War Zone |
+
+---
+
+[Index](../README.md) › [War Zone](README.md) · ← [Arriving in the War Zone](01-arriving.md) · [General Nap](03-general-nap.md) →

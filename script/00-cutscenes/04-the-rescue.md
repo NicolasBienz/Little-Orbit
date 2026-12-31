@@ -1,5 +1,7 @@
 # The rescue of the alien
 
+[Index](../README.md) › [Cutscenes](README.md) · ← [The end of Provisional Home](03-the-end-of-provisional-home.md) · [The films on Pip's planet](05-pips-planet-films.md) →
+
 *When: you fly to what is left of Provisional Home, with a rocket of level 3 or higher.*
 
 **SCREEN:** Flying to the remains of Provisional Home…
@@ -47,3 +49,7 @@
 - **SCREEN:** Heading back…
 
 **SCREEN:** Back on [the planet you are on]
+
+---
+
+[Index](../README.md) › [Cutscenes](README.md) · ← [The end of Provisional Home](03-the-end-of-provisional-home.md) · [The films on Pip's planet](05-pips-planet-films.md) →

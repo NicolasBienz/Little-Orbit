@@ -1,5 +1,7 @@
 # Signs in Cogtown, the bar and the wireless
 
+[Index](../README.md) › [Mecharis](README.md) · ← [The Wind-up Derby](18-the-wind-up-derby.md) · [Mining facilities](../10-mining-facilities/README.md) →
+
 ## Signs
 
 - **AT THE DOCK:** MECHARIS
@@ -39,3 +41,7 @@
 - Static. Then, very far away, snoring
 - A march, played by one tuba
 - “...and now the weather: drizzle, then oil”
+
+---
+
+[Index](../README.md) › [Mecharis](README.md) · ← [The Wind-up Derby](18-the-wind-up-derby.md) · [Mining facilities](../10-mining-facilities/README.md) →

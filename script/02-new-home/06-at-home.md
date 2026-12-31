@@ -1,5 +1,7 @@
 # Sleep, bath and the newspaper
 
+[Index](../README.md) › [New Home](README.md) · ← [The mailbox](05-the-mailbox.md) · [Visitors](07-visitors.md) →
+
 *What stands on the screen when Little looks after himself. This works in every house.*
 
 ## Bed
@@ -39,3 +41,7 @@
 ## Sitting
 
 - Sitting · right click or walk to get up
+
+---
+
+[Index](../README.md) › [New Home](README.md) · ← [The mailbox](05-the-mailbox.md) · [Visitors](07-visitors.md) →

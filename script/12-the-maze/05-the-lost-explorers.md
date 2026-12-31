@@ -1,5 +1,7 @@
 # The lost explorers and Pfennig
 
+[Index](../README.md) › [The Maze](README.md) · ← [The mural](04-the-mural.md) · [The Depths under the Hatch](06-the-depths.md) →
+
 ## The lost explorers
 
 *Twelve people got lost in the Depths. Now and then one of them sits in a dead end. Each of them has one sentence:*
@@ -38,3 +40,7 @@
 - **PFENNIG:** Shh. Prices are lower when you whisper.
 - **PFENNIG:** No refunds. No returns. Mostly nobody returns.
 - **PFENNIG:** They leave me alone. I sold them the bells.
+
+---
+
+[Index](../README.md) › [The Maze](README.md) · ← [The mural](04-the-mural.md) · [The Depths under the Hatch](06-the-depths.md) →

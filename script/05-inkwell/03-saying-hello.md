@@ -1,5 +1,7 @@
 # How the people of Inkwell say hello
 
+[Index](../README.md) › [Inkwell](README.md) · ← [The people of Inkwell](02-the-people.md) · [The detective](04-detective.md) →
+
 *Later in the evening, one of four, by how they speak and what they think of you.*
 
 ### They don't like you
@@ -110,3 +112,7 @@
 - **SWEET:** *(smiling)* Oh, a [the new hat] now! Your mother must be so confused, dear.
 - **SCOOP:** *(laughing)* You were a [the old hat]! Now you’re a [the new hat]! What’s next, an ostrich?
 - **YOU:** “It suits me.”
+
+---
+
+[Index](../README.md) › [Inkwell](README.md) · ← [The people of Inkwell](02-the-people.md) · [The detective](04-detective.md) →

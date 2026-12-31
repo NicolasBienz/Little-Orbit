@@ -1,5 +1,7 @@
 # What the robots wish for
 
+[Index](../README.md) › [Mecharis](README.md) · ← [The robots of Cogtown](13-the-robots-of-cogtown.md) · [The captains of the cargo ships](15-the-captains.md) →
+
 *Now and then a robot has a wish. A sign over his head shows what it is about.*
 
 ## He needs something you make
@@ -89,3 +91,7 @@
 - **SCREEN:** Cogtown thanks you · What’s under the sheet
 - **SCREEN:** Cogtown thanks you · A party
 - **SCREEN:** Party in the square
+
+---
+
+[Index](../README.md) › [Mecharis](README.md) · ← [The robots of Cogtown](13-the-robots-of-cogtown.md) · [The captains of the cargo ships](15-the-captains.md) →

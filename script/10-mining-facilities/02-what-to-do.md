@@ -1,5 +1,7 @@
 # What to do at the mine
 
+[Index](../README.md) › [Mining facilities](README.md) · ← [Arriving at the Mining facilities](01-arriving.md) · [The people of Nugget Hollow](03-the-people-of-nugget-hollow.md) →
+
 *These lines stand in the list at the edge of the screen, one after the other. The small line under it says how.*
 
 | What to do | How |
@@ -25,3 +27,7 @@
 | Use dynamite | On a rockfall or one giant lump of ore |
 | Drill down to the Heart | Ten repairs |
 | Dig up a starstone | In the Heart |
+
+---
+
+[Index](../README.md) › [Mining facilities](README.md) · ← [Arriving at the Mining facilities](01-arriving.md) · [The people of Nugget Hollow](03-the-people-of-nugget-hollow.md) →

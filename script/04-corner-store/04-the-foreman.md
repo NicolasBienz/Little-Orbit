@@ -1,5 +1,7 @@
 # Mo Mortar and the dark triangle
 
+[Index](../README.md) › [Intergalactic Corner Store](README.md) · ← [Buying a lot](03-your-own-lot.md) · [The people of the quarter](05-the-people.md) →
+
 *Between three avenues lies a dark piece of the city behind a fence. Mo Mortar, the foreman, stands at the site hut there. Here you build a quarter of your own.*
 
 ## Talking to Mo Mortar
@@ -95,3 +97,7 @@
 - Not enough credits · this costs ₵[how many]
 - Storey [number] is up
 - Nothing in it yet
+
+---
+
+[Index](../README.md) › [Intergalactic Corner Store](README.md) · ← [Buying a lot](03-your-own-lot.md) · [The people of the quarter](05-the-people.md) →

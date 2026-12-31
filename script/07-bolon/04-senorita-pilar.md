@@ -1,5 +1,7 @@
 # Señorita Pilar
 
+[Index](../README.md) › [Bolon](README.md) · ← [Don Ernesto](03-don-ernesto.md) · [Profe Tito](05-profe-tito.md) →
+
 *Young, quick and always in a sale. She owns the store La Crocante. Her errands: three crates for the shelves.*
 
 ## The first time you talk to her
@@ -65,4 +67,8 @@
 
 **PILAR:** My shelves are asking for you. I told them you're busy. They're sulking.
 
-*More of what she says: [the store's shifts](13-store-shifts.md), with the news of the day, and [the store's surprises](14-store-surprises.md), and [the festival](07-a-job-on-bolon.md).*
+*More of what she says: [the store's shifts](14-store-shifts.md), with the news of the day, and [the store's surprises](15-store-surprises.md), and [the festival](07-a-job-on-bolon.md).*
+
+---
+
+[Index](../README.md) › [Bolon](README.md) · ← [Don Ernesto](03-don-ernesto.md) · [Profe Tito](05-profe-tito.md) →

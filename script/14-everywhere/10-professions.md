@@ -1,5 +1,7 @@
 # Professions
 
+[Index](../README.md) › [Everywhere](README.md) · ← [The planets](09-the-planets.md) · [Skills](11-skills.md) →
+
 *You choose one or two at the start (see* [Before you land](../01-provisional-home/01-before-you-land.md)*) and can change them later. The short text stands on the card when you choose, the long one on the page of a planet that goes with it.*
 
 | Profession | On the card | The long text |
@@ -35,3 +37,7 @@
 | Explorer | Diving gear, hoverboard, jetpack, scanner, grappling hook, car |
 | Manager | Food, kitchen, farm, shops, businesses, floors, doors, windows, stairs, furniture, plants, axe, hammer |
 | Roleplayer | Ink and paper things, paintings, statues, music, television |
+
+---
+
+[Index](../README.md) › [Everywhere](README.md) · ← [The planets](09-the-planets.md) · [Skills](11-skills.md) →

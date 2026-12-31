@@ -1,5 +1,7 @@
 # Pico the dolphin
 
+[Index](../README.md) › [Atlantis](README.md) · ← [The Great Gate and the star whale](04-star-whale.md) · [Granny Moss, the old turtle](06-granny-moss.md) →
+
 *In the water near the harbour a dolphin hangs in a net. He squeaks. Three pulls at the ropes and he is free.*
 
 - **SCREEN:** A friend for life · Pico
@@ -27,3 +29,7 @@
 *You let go of him:*
 
 - **PICO:** Eek!
+
+---
+
+[Index](../README.md) › [Atlantis](README.md) · ← [The Great Gate and the star whale](04-star-whale.md) · [Granny Moss, the old turtle](06-granny-moss.md) →

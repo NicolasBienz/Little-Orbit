@@ -1,5 +1,7 @@
 # Letters
 
+[Index](../README.md) › [Everywhere](README.md) · [Books and papers](02-books-and-papers.md) →
+
 *Letters lie in the mailbox that stands beside your first lot. A small letter with a number shows at the edge of the screen while one waits. How the mailbox works stands on [The mailbox](../02-new-home/05-the-mailbox.md).*
 
 ## The first letter
@@ -19,5 +21,9 @@ Speaking of which: I can dance. I am not good at it, but I can. If you ever put 
 
 ## The other letters
 
-- *Pip writes when you send a parcel, when a crop is ripe, or when Pip has something to tell:* [Letters from Pip](../03-pips-planet/09-letters.md)
-- *Guest books of your parties, invitations and tickets:* [Your party](../13-your-own-business/05-your-party.md) *and* [Other people's parties](../13-your-own-business/06-other-peoples-parties.md)
+- *Pip writes when you send a parcel, when a crop is ripe, or when Pip has something to tell:* [Letters from Pip](../03-pips-planet/11-letters.md)
+- *Guest books of your parties, invitations and tickets:* [Your party](../13-your-own-business/06-your-party-later.md) *and* [Other people's parties](../13-your-own-business/07-other-peoples-parties.md)
+
+---
+
+[Index](../README.md) › [Everywhere](README.md) · [Books and papers](02-books-and-papers.md) →

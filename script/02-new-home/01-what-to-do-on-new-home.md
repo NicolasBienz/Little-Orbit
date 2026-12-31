@@ -1,5 +1,7 @@
 # What to do on New Home
 
+[Index](../README.md) › [New Home](README.md) · [The marmot](02-the-marmot.md) →
+
 *You land on the planet you made with the scanner. These stand under the map, a few at a time.*
 
 **SCREEN:** Welcome to [your planet's name] · your new home!
@@ -88,3 +90,7 @@
 - Quests you switch off don't show under the map.
 - No open quests right now
 - Skill points to spend · The yellow reminder under the quests
+
+---
+
+[Index](../README.md) › [New Home](README.md) · [The marmot](02-the-marmot.md) →

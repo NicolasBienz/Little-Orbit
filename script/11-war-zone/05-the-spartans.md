@@ -1,5 +1,7 @@
 # The Spartans
 
+[Index](../README.md) › [War Zone](README.md) · ← [The people on the plaza](04-people-on-the-plaza.md) · [Your recruits](06-your-recruits.md) →
+
 *The soldiers of the other side shout all the time. Their words stand in a speech bubble over their heads. Of every list one, by chance.*
 
 ## Before the fight
@@ -109,3 +111,7 @@
 | *18* | Tidal wave |
 | *26* | Tsunami |
 | *40* | The seven seas |
+
+---
+
+[Index](../README.md) › [War Zone](README.md) · ← [The people on the plaza](04-people-on-the-plaza.md) · [Your recruits](06-your-recruits.md) →

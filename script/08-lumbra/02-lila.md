@@ -1,5 +1,7 @@
 # Lila
 
+[Index](../README.md) › [Lumbra](README.md) · ← [Arriving on Lumbra](01-arriving.md) · [Ambrosio](03-ambrosio.md) →
+
 *Lila is the apprentice to the apprentice of the lamplighter. She has moth wings, talks a lot and never leaves your side. You can right click her at any time.*
 
 ## You haven't talked to Ambrosio yet
@@ -113,3 +115,7 @@
 - **LILA:** Master Ambrosio slept for two whole days. He says he dreamed about a wheelbarrow.
 
 - **YOU:** See you, Lila
+
+---
+
+[Index](../README.md) › [Lumbra](README.md) · ← [Arriving on Lumbra](01-arriving.md) · [Ambrosio](03-ambrosio.md) →

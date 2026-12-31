@@ -48,4 +48,10 @@ export const isText=e=>{const t=norm(show(e,()=>'\u0001'));if(!/[A-Za-zÀ-ÿ]{2}
  const w=t.replace(/\u0001/g,' ').match(/[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'-]*/g)||[];
  if(w.length>=2){if(/^[a-z0-9_$ .,:|/()*+>~\u0001-]+$/.test(t)&&w.filter(x=>/^[a-z]{2,}$/.test(x)).length<2)return false;return true;}
  return w.length===1&&(/^\W*[A-ZÀ-Ý¡¿][a-zà-ÿ']+[!?.]+"?$/.test(t)||/^"?[A-Za-z' ]+[!?]"?$/.test(t));};
+/* the pages: what's written with a stroke before it or as &lt; */
+export const un=t=>t.replace(/\\([\\*_`~+#>.|-])/g,'$1').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&');
+/* the quotes of one page: [line number, text] */
+export function quotes(t){const out=[],L=t.split('\n');const ital=s=>s.replace(/\\\*/g,'\u0003').replace(/\*\*[^*]+\*\*/g,m=>/^\*\*[^*]*:\*\*$/.test(m)?'':m).replace(/\*[^*]+\*/g,'\u0004').replace(/\u0003/g,'\\*');
+ L.forEach((s,i)=>{if(!s.trim()||/^#|^<|^\|?\s*:?-{3}/.test(s.trim())||s.includes('[Index](../README.md)')/* the line of links that index.mjs writes */)return;const cell=x=>{x=ital(x.replace(/^\s*((- )+|\d+\. )/,'')).replace(/^[\s\u0004]+|[\s\u0004]+$/g,'');if(!x)return;out.push([i+1,un(x)]);};
+  if(s.trim().startsWith('|')){if(/^\s*\|[\s:|-]+\|\s*$/.test(L[i+1]||''))return;/* the table's head */s.trim().replace(/^\||\|$/g,'').split(/(?<!\\)\|/).forEach(cell);}else cell(s);});return out;}
 if(import.meta.url===pathToFileURL(process.argv[1]||'').href){const[,,f,q]=process.argv;for(const e of collect(SRC,f))if(isText(e)){const t=show(e);if(!q||t.toLowerCase().includes(q.toLowerCase()))console.log(`${e.f}:${e.l}.${e.n}  ${e.ctx.split('>').slice(-2).join('>')}  ${t.replace(/\s+/g,' ')}`);}}

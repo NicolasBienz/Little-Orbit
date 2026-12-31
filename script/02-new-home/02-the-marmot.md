@@ -1,5 +1,7 @@
 # The marmot
 
+[Index](../README.md) › [New Home](README.md) · ← [What to do on New Home](01-what-to-do-on-new-home.md) · [Companions](03-companions.md) →
+
 *A red first-aid kit can hang on a wall at home. Inside: a piece of cheese, a bar of chocolate, and a marmot in leather trousers and a hat. He doesn't speak. He yodels.*
 
 *You open the kit and point at things:*
@@ -21,3 +23,7 @@
 *You set him free. He jumps out, yodels, and lives on this planet from now on:*
 
 - 🐹 The marmot is free! [how to pick him up and how to make him stay]
+
+---
+
+[Index](../README.md) › [New Home](README.md) · ← [What to do on New Home](01-what-to-do-on-new-home.md) · [Companions](03-companions.md) →

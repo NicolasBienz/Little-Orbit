@@ -1,5 +1,7 @@
 # Things that happen in the street
 
+[Index](../README.md) › [Intergalactic Corner Store](README.md) · ← [Clients and what they want built](06-clients.md) · [The other players](08-the-other-players.md) →
+
 *While you walk through your quarter, something happens now and then.*
 
 ## Calls for help
@@ -44,3 +46,7 @@
 ## At the end of the evening
 
 - **SCREEN:** End of the evening · Next time · [who comes next and what he wants]
+
+---
+
+[Index](../README.md) › [Intergalactic Corner Store](README.md) · ← [Clients and what they want built](06-clients.md) · [The other players](08-the-other-players.md) →

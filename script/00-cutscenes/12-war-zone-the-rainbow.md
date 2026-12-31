@@ -1,5 +1,7 @@
 # War Zone: the rainbow
 
+[Index](../README.md) › [Cutscenes](README.md) · ← [Mining facilities: the Great Drill](11-the-great-drill.md) · [The other films](13-other-films.md) →
+
 *On the plaza you say to General Nap: "Look, a rainbow!" You stand on the left, in the clothes you wear, the General on the right, a rainbow behind you.*
 
 **YOU:** I'm sure you've seen a lot of suffering in this place,
@@ -21,3 +23,7 @@
 **YOU:** say that again?
 
 *Black.*
+
+---
+
+[Index](../README.md) › [Cutscenes](README.md) · ← [Mining facilities: the Great Drill](11-the-great-drill.md) · [The other films](13-other-films.md) →

@@ -1,5 +1,7 @@
 # Restaurant: the tables
 
+[Index](../README.md) › [Bolon](README.md) · ← [The job centre and the big pan](07-a-job-on-bolon.md) · [Restaurant: the kitchen and the till](09-restaurant-kitchen.md) →
+
 *You work in El Bolón de Oro as a dishwasher and as a waiter.*
 
 ## Regulars
@@ -140,3 +142,7 @@
 - Crash!
 - More for the cook
 - Still dirty
+
+---
+
+[Index](../README.md) › [Bolon](README.md) · ← [The job centre and the big pan](07-a-job-on-bolon.md) · [Restaurant: the kitchen and the till](09-restaurant-kitchen.md) →

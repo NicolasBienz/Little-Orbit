@@ -1,5 +1,7 @@
 # Arriving on Mecharis
 
+[Index](../README.md) › [Mecharis](README.md) · [What to do on Mecharis](02-what-to-do.md) →
+
 *Mecharis is a planet where everything is a machine, also the people. In its middle stands the Great Clockwork, a clock forty metres tall that has not ticked for three hundred years. Nobody knows what it is for.*
 
 *The first time you come, the camera looks round: the dock, the Great Clockwork, the town.*
@@ -48,3 +50,7 @@
 **MR. RIVETT:** Iron comes out of the ground over there. Make it into bars. Bars are what everything else is made of. When you have some, come and see me by the Great Clockwork.
 
 *What to do next is on the page [What to do on Mecharis](02-what-to-do.md).*
+
+---
+
+[Index](../README.md) › [Mecharis](README.md) · [What to do on Mecharis](02-what-to-do.md) →

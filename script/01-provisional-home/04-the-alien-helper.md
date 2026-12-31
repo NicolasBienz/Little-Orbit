@@ -1,5 +1,7 @@
 # The alien helper
 
+[Index](../README.md) › [Provisional Home](README.md) · ← [What to do on your first planet](03-what-to-do.md) · [Leaving the first planet](05-leaving.md) →
+
 *A small green alien. He walks and floats about, whistles a tune of his own, and nods his head to it. He has no mouth. When you talk to him he makes little sounds without words, and speaks in pictures over his head. You meet him on Provisional Home. [After the rescue](../00-cutscenes/04-the-rescue.md) he lives on New Home.*
 
 ## The first time you talk to him
@@ -70,3 +72,7 @@
 - **SCREEN:** 👽 The alien hops out of your arms · he stays with his planet
 
 *He is your companion on your trips. More about that on the page [Companions](../02-new-home/03-companions.md).*
+
+---
+
+[Index](../README.md) › [Provisional Home](README.md) · ← [What to do on your first planet](03-what-to-do.md) · [Leaving the first planet](05-leaving.md) →

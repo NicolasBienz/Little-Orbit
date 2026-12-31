@@ -1,5 +1,7 @@
 # Nutmeg
 
+[Index](../README.md) › [Mecharis](README.md) · ← [Grandpa Sprocket](11-grandpa-sprocket.md) · [The robots of Cogtown](13-the-robots-of-cogtown.md) →
+
 *A child of Cogtown who plays in the square.*
 
 ## The first time you talk
@@ -35,3 +37,7 @@
 | *8:* The bridge of gears | I blew a ring, too! It was small. But it was a RING. |
 | *9:* The heart | I sleep on the floor now. It tells me stories. Boom. Boom. That’s how they start. |
 | *10:* Good morning | It winked at me. ME! With an eye as big as the SQUARE! |
+
+---
+
+[Index](../README.md) › [Mecharis](README.md) · ← [Grandpa Sprocket](11-grandpa-sprocket.md) · [The robots of Cogtown](13-the-robots-of-cogtown.md) →

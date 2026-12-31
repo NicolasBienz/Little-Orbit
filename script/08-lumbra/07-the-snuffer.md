@@ -1,5 +1,7 @@
 # The Snuffer
 
+[Index](../README.md) › [Lumbra](README.md) · ← [Madame Zarza and her potions](06-madame-zarza.md) · [Farolito, the lamplighter's dragon](08-farolito.md) →
+
 *Twelve metres of cloak, with a candle-snuffer for a head. He put out the four flames a hundred years ago. He only whispers. How he comes, and how it ends: [the films](../00-cutscenes/08-lumbra-the-night-that-went-home.md).*
 
 ## The fight on top of the Great Candle
@@ -73,3 +75,7 @@
 - **THE SNUFFER:** …she visits… some nights… she still doesn't like to be told it's late…
 
 - **YOU:** (whisper) Good night
+
+---
+
+[Index](../README.md) › [Lumbra](README.md) · ← [Madame Zarza and her potions](06-madame-zarza.md) · [Farolito, the lamplighter's dragon](08-farolito.md) →

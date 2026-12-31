@@ -1,5 +1,7 @@
 # Treasure
 
+[Index](../README.md) › [Atlantis](README.md) · ← [The Commodore's submarine](07-submarine.md) · [Your field journal](09-field-journal.md) →
+
 *Bottles wash up on the beach, crates lie by the wrecks, and black pearls in the deepest trench.*
 
 *You open a bottle:*
@@ -27,3 +29,7 @@
 | The lost orchestra | Lyre with one string · Conch in B flat · Pocket thunder · Bell that says dong · Breakfast gong · Pipes for a small god |
 | The captain's cabin | Left wooden leg · Very patient hourglass · Spare hook · Returned cannonball · Lantern of the night watch · The other boot |
 | Tears of the trench | Black pearl |
+
+---
+
+[Index](../README.md) › [Atlantis](README.md) · ← [The Commodore's submarine](07-submarine.md) · [Your field journal](09-field-journal.md) →

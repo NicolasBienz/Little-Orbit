@@ -1,5 +1,7 @@
 # Lumbra: the night that went home
 
+[Index](../README.md) › [Cutscenes](README.md) · ← [Lumbra: the lamplighter](07-lumbra-the-lamplighter.md) · [Lumbra: the lost spell](09-lumbra-the-lost-spell.md) →
+
 *The end of Lumbra's story. You have beaten the Snuffer.*
 
 ## The truth
@@ -63,3 +65,7 @@
 
 - **TITLE:** The Night That Went Home · The end. (Go to bed.)
 - **SCREEN:** You gave Lumbra its morning back
+
+---
+
+[Index](../README.md) › [Cutscenes](README.md) · ← [Lumbra: the lamplighter](07-lumbra-the-lamplighter.md) · [Lumbra: the lost spell](09-lumbra-the-lost-spell.md) →
