@@ -47,7 +47,7 @@ function*evening(N,there){let up=there;
   const k=M.k;while(stay()&&M.k===k){if(M.want||atPiano()){yield*aside(N);continue;}yield*over(N,spec().by);if(stay()&&!M.want&&!atPiano())yield*sit(N);if(M.bow&&stay())yield*bow(N);M.bow=0;}
   M.ph='';hush(1);const V=RSL.V,q=V&&!lost()&&M.k===k&&stageOf(V);if(!V||V.dead&&!RSL.gone)break;/* down again: the stage may be gone from under him */
   if(q&&q.f){yield*over(N,spec().up);yield{hop:q.f.p.clone(),h:.22,T:.5};}else{const d=RSL.near(V,_a.copy(N.p).normalize(),3)||N.p.clone().normalize();yield{hop:d.clone().multiplyScalar(R+V.floor(d)),h:.2,T:.5};}
-  /* put somewhere else? The lot is thought through again first */let w=0;yield{pose:'look',until:dt=>(w+=dt)>4||rslSave().mus!==1||stay()&&w>.4};if(!stay())break;}
+  /* put somewhere else? The lot is thought through again first */let w=0;yield{pose:'look',until:dt=>(w+=dt)>4||RSL.gone||rslSave().mus!==1||stay()&&w>.4};if(!stay())break;}
  M.ph='';if(RSL.V&&!RSL.V.dead)yield{go:outside(RSL.V)};N.gone=1;}
 function*sit(N){const S={p:new V3(),f:new V3()};stool(S);M.ph='rest';M.w=M.first?pR_(2,4):pR_(12,20);M.first=0;try{sample('foley-wood-slide',{g:.16*hearK(M.at,12)});}catch(e){}
  yield{sit:S,wait:1e9,pose:'sit',each:dt=>{const c=N.cmd;if(!stay()||M.want||M.bow||atPiano()){if(M.ph==='song'&&!M.bow)hush(1);M.ph='up';c.wait=0;return;}if(objs.items.get(M.k)===M.o)stool(S);perform(N,c,dt);}};}
