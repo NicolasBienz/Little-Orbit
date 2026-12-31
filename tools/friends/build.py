@@ -51,7 +51,7 @@ def start(mode=2,build=True):
 def shot(which,n):
     r=urllib.request.urlopen(urllib.request.Request(f'http://localhost:{P}{which}/shot',data=b'',method='POST'),timeout=120).read();open(f'/tmp/co-{n}.png','wb').write(r)
 @case
-def first():
+def one():
     """the guest lays a lot, builds walls and a floor, puts a table there; the host sees it, his coins pay; the guest goes back to walking"""
     start();c0=int(a('bCr()'));L=b('bLot(5,5)');say('   lot',L);settle();ok(a(f"!!state.lots['{L}']")=='true','no lot at the host');c1=int(a('bCr()'));ok(c0-c1==625,f'a lot of 25 squares cost {c0-c1}')
     n=int(b(f"bRoom('{L}',0,0,4,4)"));settle();c2=int(a('bCr()'));ok(c1-c2==n*10,f'{n} log walls cost {c1-c2}');money()
@@ -193,7 +193,7 @@ if __name__=='__main__':
     if 'setup'in _n:setup();a('FRDlive(0)')
     if __import__('os').environ.get('SLOW'):both('Object.assign(LINE_WIRE,{ms:150,jit:90,loss:.08,bps:3e5});1');say('a slow line')
     a(H);b(H);live(1);bad=[];B0=None
-    if b('COV.on')!='true':B0=before();json.dump(B0,open('/tmp/co-before.json','w'))
+    if b('COV.on')!='true':B0=before();json.dump(B0,open('/tmp/co-before'+str(P)+'.json','w'))
     for n in NAMES or C:
         if n=='home':continue
         BAD.clear();say(n,'·',C[n].__doc__.split('\n')[0]);t=time.time()
@@ -203,5 +203,5 @@ if __name__=='__main__':
         if not errs()and'monkeyUpdate'not in post('/b/errs')+post('/errs'):BAD.append('page errors')
         say('  ',n,'OK'if not BAD else 'WRONG',f'({time.time()-t:.0f} s)');bad+=[n]*bool(BAD)
     if not NAMES or 'home'in NAMES:
-        B0=B0 or json.load(open('/tmp/co-before.json'));say('home');b('CO.home()');after(B0)or bad.append('home')
+        B0=B0 or json.load(open('/tmp/co-before'+str(P)+'.json'));say('home');b('CO.home()');after(B0)or bad.append('home')
     still();say('ALL OK'if not bad else'NOT: '+' '.join(bad))
