@@ -155,7 +155,7 @@ def built():
 @case
 def keys():
     """every key and both buttons at a friend's: nothing changes on his planet, no menu about his own things opens, and nothing breaks"""
-    B=before();ok=[visit()];out();b('FRDlive(0);STEP(4,.05);1');OPEN="JSON.stringify([MOUSE_PANELS.filter(i=>{const e=$(i);return e&&!e.hidden&&getComputedStyle(e).display!=='none'}),mapBig?'map':'',here(),fp?(fp.inRocket?'rocket':fp.sit?'sits':'feet'):'no feet',typeof tool==='string'?tool:'',TL.slice(-1)[0]||''])"
+    a('COB.mode(0);1');B=before();ok=[visit()];out();b('FRDlive(0);STEP(4,.05);1');OPEN="JSON.stringify([MOUSE_PANELS.filter(i=>{const e=$(i);return e&&!e.hidden&&getComputedStyle(e).display!=='none'}),mapBig?'map':'',here(),fp?(fp.inRocket?'rocket':fp.sit?'sits':'feet'):'no feet',typeof tool==='string'?tool:'',TL.slice(-1)[0]||''])"
     hand=lambda L:post('/b/hand',json.dumps(L));hand([['move',360,200],['step',2]]);seen={};allowed={'menuWrap','pins','friends'}
     for k in['1','2','3','4','5','6','q','w','e','r','t','y','u','i','o','p','a','s','d','f','g','h','j','k','l','z','x','c','v','b','n','m','Tab','Enter',' ','ShiftLeft','ControlLeft','AltLeft','Delete','Backspace','Home','End','PageUp','ArrowUp','[',']','-','=',',','.','/','Control+z','Control+c','Control+v','Escape','F3','F4']:
         b('TL.length=0;1');hand([['key',k],['step',4]]);o=json.loads(b(OPEN));new=[x for x in o[0]if x not in('inv',)]

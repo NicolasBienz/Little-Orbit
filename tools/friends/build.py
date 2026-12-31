@@ -166,23 +166,23 @@ def two():
     """two guests build at once: each on his lot, on one lot, the same sofa, the last coins, each his own undo, one may and the other not; one falls silent with something in his hands"""
     start();kim();ok(a('COB.see().who[g2.id]')=='1','the second may not build')
     # both at the same time, many times
-    a('g2.lot(6);1');L=b('bLot(5,5)');settle();ok(ans(1)=='0','his lot: '+ans(1));K=a('g2.k');ok(b(f"!!state.lots['{K}']")=='true','the first guest does not see the lot of the second')
+    b('window.TL=[];1');a("(()=>{const V=c=>new THREE.Vector3(...c),p=V(bSpot(5,5,0).c);let i=1;/* well away from where the first one lays his */while(i<20&&p.angleTo(V(bSpot(5,5,i).c))*R<25)i++;return g2.lot(i)})()");L=b('bLot(5,5)');settle();ok(b(f"!!state.lots['{L}']")=='true','the lot of the first: '+b('TL.join("|")'));ok(ans(1)=='0','his lot: '+ans(1));K=a('g2.k');ok(b(f"!!state.lots['{K}']")=='true','the first guest does not see the lot of the second')
     c0=int(a('bCr()'));B0=[]
     for i in range(5):
-        a(f"g2.table('{K if i%2 else L}',{i%4+.5},3.5,'stool');1");B0.append(b(f"bPut('{K if i%2 else L}','stool',{i%4+.5},.5)"))
-    settle();n=a("String(Object.values(state.items).filter(r=>r.type==='stool').length)");ok(n=='10','stools of both: '+n+' '+a('JSON.stringify(g2.ans)'));p=int(a('ITEM_BY.stool.price'));ok(c0-int(a('bCr()'))==10*p,f"ten stools cost {c0-int(a('bCr()'))}, not {10*p}");money()
+        a(f"g2.table('{K if i%2 else L}',{i+.5},3.5,'chair');1");B0.append(b(f"bPut('{K if i%2 else L}','chair',{i+.5},.5)"))
+    settle();n=a("String(Object.values(state.items).filter(r=>r.type==='chair').length)");ok(n=='10','stools of both: '+n+' '+a('JSON.stringify(g2.ans)'));p=int(a('ITEM_BY.chair.price'));ok(c0-int(a('bCr()'))==10*p,f"ten stools cost {c0-int(a('bCr()'))}, not {10*p}");money()
     # the same place at the same moment: one of them has it
     a(f"g2.table('{L}',2.5,2.5);1");k=b(f"bPut('{L}','table',2.5,2.5)");settle();n=a(f"String(Object.values(state.items).filter(r=>r.type==='table').length)");ok(n=='1','tables on one spot: '+n)
     # the same sofa
-    s=b(f"bPut('{L}','sofa2',1.5,1.5)");settle();a(f"g2.send('bh',['items\\n{s}']);1");ok(until(b,f"COB.hm.get('items\\n{s}')===undefined?0:1",'1',5)or 1,'');time.sleep(.6);b(f"window.TL=[];startMove('{s}');1");ok(b('!!moving')=='false','both guests hold the sofa');ok('hands'in b('TL.join("|")'),'no word: '+b('TL.join("|")'))
+    s=b(f"bPut('{L}','sofa2',1.5,1.5)");settle();a(f"g2.send('bh',['items\\n{s}']);1");ok(until(b,f"COB.hm.get('items\\n{s}')===undefined?0:1",'1',5)or 1,'');time.sleep(.6);b(f"window.TL=[];startMove('{s}');1");ok(b('!!moving')=='false','both guests hold the sofa');ok('Kim has that'in b('TL.join("|")'),'no word: '+b('TL.join("|")'))
     a("g2.send('bh',[]);1");time.sleep(.8);b(f"startMove('{s}');1");time.sleep(.8);ok(b('!!moving')=='true','he cannot take it when it is free');n=a(f"String(g2.w([['items','{s}',null,g2.h('items','{s}')]],-1))");ok(ans(n)=='taken','the second takes away what the first holds: '+ans(n));b('bUp();1');settle();ok(a(f"!!state.items['{s}']")=='true','the sofa is gone')
     # each his own undo
-    n=a(f"String(g2.table('{K}',2.5,1.5,'sofa2'))");ok(ans(n)=='0','his sofa: '+ans(n));q=a('g2.t');k=b(f"bPut('{K}','stool',4.5,4.5)");settle();b('undo();1');settle();ok(b(f"!!state.items['{q}']")=='true'and b(f"!!state.items['{k}']")=='false','undo of the first took something of the second')
+    n=a(f"String(g2.table('{K}',2.5,1.5,'sofa2'))");ok(ans(n)=='0','his sofa: '+ans(n));q=a('g2.t');k=b(f"bPut('{K}','chair',4.5,4.5)");settle();b('undo();1');settle();ok(b(f"!!state.items['{q}']")=='true'and b(f"!!state.items['{k}']")=='false','undo of the first took something of the second')
     x=a(f"String(g2.w([['items','{q}',null,g2.h('items','{q}')]],-ITEM_BY.sofa2.price,{{}},{n}))");ok(ans(x)=='0','undo of the second: '+ans(x));x=a(f"String(g2.w([['items','{s}',null,g2.h('items','{s}')]],-ITEM_BY.sofa2.price,{{}},{n}))");ok(ans(x)=='bad','he undoes what is not his: '+ans(x));settle();money()
     # the last coins
     p=int(a('ITEM_BY.sofa2.price'));a(f"state.credits={p+10};1");time.sleep(5);settle();x=a(f"String(g2.table('{K}',3.5,3.5,'sofa2'))");b(f"if(state.credits>={p})bPut('{L}','sofa2',3.5,3.5);1");settle();ok(int(a('bCr()'))==10,'the last coins: '+a('bCr()'));n=a("String(Object.values(state.items).filter(r=>r.type==='sofa2').length)");ok(n=='2','sofas for the last coins: '+n);money();a('state.credits=50000;1')
     # only one of them may
-    a("COB.mode(1);COB.allow('1',true);COB.allow(g2.id,false);1");time.sleep(.5);x=a(f"String(g2.table('{K}',1.5,4.5,'stool'))");ok(ans(x)=='no','the second builds without permission: '+ans(x));ok(b('COB.on')=='true','the menu of the first closed');b(f"bPut('{L}','stool',4.5,4.5);1");settle();money();a("COB.allow(g2.id,true);1")
+    a("COB.mode(1);COB.allow('1',true);COB.allow(g2.id,false);1");time.sleep(.5);x=a(f"String(g2.table('{K}',1.5,4.5,'chair'))");ok(ans(x)=='no','the second builds without permission: '+ans(x));ok(b('COB.on')=='true','the menu of the first closed');b(f"bPut('{L}','chair',4.5,4.5);1");settle();money();a("COB.allow(g2.id,true);1")
     # silent, with something in his hands
     a(f"g2.send('bo',1);g2.send('bh',['items\\n{s}']);1");time.sleep(.8);ok(a(f"COB.hm.has('items\\n{s}')")=='true','not in his hands');time.sleep(9);ok(a(f"COB.hm.has('items\\n{s}')")=='false','it stays in the hands of one who is gone');b(f"startMove('{s}');1");time.sleep(.4);ok(b('!!moving')=='true','not free again');b('bUp();1');kimgoes();settle()
 @case
@@ -278,7 +278,7 @@ if __name__=='__main__':
         try:C[n]();n=='closed'or settle()
         except Exception as e:ok(False,repr(e)[:400])
         if BAD:look()
-        if not errs()and'monkeyUpdate'not in post('/b/errs')+post('/errs'):BAD.append('page errors')
+        if not errs():BAD.append('page errors')
         say('  ',n,'OK'if not BAD else 'WRONG',f'({time.time()-t:.0f} s)');bad+=[n]*bool(BAD)
     if not NAMES or 'home'in NAMES:
         B0=B0 or json.load(open('/tmp/co-before'+str(P)+'.json'));say('home');b('CO.home()');after(B0)or bad.append('home')
