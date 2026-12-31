@@ -18,7 +18,7 @@ const soft=(p,fn,reach=16)=>{const h=p?hearK(p,reach):0,s0=sample,c0=cue,u0=useH
 /* === who may === */
 const near=(by,p,max=9)=>{const a=typeof COP!=='undefined'&&p&&COP.at(by);return!!a&&_a.copy(a.p).normalize().multiplyScalar(R+(a.y||0)+1).distanceTo(p)<=max;};
 /* so many a second for each guest */
-const BK=new Map(),may=(by,kind,n)=>{const k=by+kind,t=performance.now();let b=BK.get(k);if(!b)BK.set(k,b={n:n*1.5,t});b.n=Math.min(n*1.5,b.n+(t-b.t)/1000*n);b.t=t;if(b.n<1)return false;b.n--;return true;};
+const BK=new Map(),may=(by,kind,n)=>{const m=Math.max(1,n*1.5),k=by+kind,t=performance.now();let b=BK.get(k);if(!b)BK.set(k,b={n:m,t});b.n=Math.min(m,b.n+(t-b.t)/1000*n);b.t=t;if(b.n<1)return false;b.n--;return true;};
 /* === the table for everybody === */
 const NAME=/^[dsflmp]\|[\w|,.:;~+\-#@^ /]{0,110}$/,wait=new Map(),cut=q=>{const i=q.lastIndexOf('|');return[q.slice(0,i),q.slice(i+1)];};
 const put=(n,v)=>v?TT.set(n,v):TT.delete(n),act=(n,v,by)=>{if(!here1())return;try{H[n[0]].on(n.slice(2),v,by,n);}catch(e){console.error('friends use '+n,e);}};
@@ -28,7 +28,7 @@ CO.kind('us',{from:'any',clean:(d,by)=>CO.role==='host'&&Array.isArray(d)&&typeo
   /* no: he hears how it stands */if(r===undefined)CO.send('sh',{c:[[n,TT.get(n)||0,by]]},{to:by});else fix(n,r,by);}});
 CO.kind('us?',{from:'any',clean:(d,by)=>may(by,'ask',.5)?1:null,do:(d,by)=>{if(CO.role==='host')CO.send('sh',{a:1,c:[...TT].map(([n,v])=>[n,v,'h'])},{to:by});}});
 CO.kind('sh',{from:'host',clean:d=>{d=C.obj(d);if(!d||!Array.isArray(d.c))return null;const c=[];for(const q of d.c.slice(0,3000)){if(!Array.isArray(q)||typeof q[0]!=='string'||!NAME.test(q[0])||!ids.test(q[2]))continue;let v;try{v=H[q[0][0]].cl(q[1]);}catch(e){}if(v!==undefined)c.push([q[0],v,q[2]]);}return{a:d.a?1:0,c};},
-  do:d=>{if(!CO.at())return;if(d.a){TT.clear();wait.clear();}for(const[n,v,by]of d.c){const w=wait.get(n);if(w&&by===CO.id&&--w.c<=0)wait.delete(n);/* mine is on its way: what comes back for that one holds */if(w&&w.c>0&&performance.now()-w.t<4000)continue;put(n,v);act(n,v,by);}}});
+  do:d=>{if(!CO.at())return;if(d.a){TT.clear();wait.clear();}for(const[n,v,by]of d.c){const w=wait.get(n);if(w&&by===CO.id&&--w.c<=0)wait.delete(n);/* mine is on its way */if(w&&w.c>0&&performance.now()-w.t<4000)continue;put(n,v);act(n,v,by);}}});
 CO.when('there',()=>CO.send('us?',1));
 const H={
 /* ---- a door left open ---- */
@@ -48,7 +48,7 @@ m:{cl:v=>{if(v===0)return 0;v=C.obj(v);if(!v||typeof v.k!=='string')return undef
   on:(q,v)=>{if(!v){if(JB.play){IN=1;try{jbStop();}finally{IN=0;}}J0=null;return;}const r=it(v.k);if(!r||!PLAYS.has(r.type))return;if(v.c&&guest()&&r.tapes&&r.tapes[v.s-6])MUS.data().cas[r.tapes[v.s-6][0]]=v.c;if(r.song!==v.s){if(guest())COW.calm(v.k);r.song=v.s;screen(r);}const P=JB.play;if(P&&P.rec===r&&P.cs===v.s&&been(P)!=null){tune(P,v.t);return;}playAt(r,v);}},
 /* ---- a performance ---- */
 p:{cl:v=>{if(v===0)return 0;v=C.obj(v);const S=v&&PNET.song(v.S,0);return S?{S,t:C.num(v.t,0,1e14),w:(Array.isArray(v.w)?v.w:[]).slice(0,8).filter(q=>Array.isArray(q)&&typeof q[0]==='string'&&Array.isArray(q[1])).map(q=>[q[0].slice(0,110),q[1].slice(0,8).map(x=>C.int(x,0,7))])}:undefined;},
-  ok:(k,v,by)=>{if(TT.get('s|'+k+'|0')!==by)return undefined;if(v)v.t=Math.max(CO.now()-4000,Math.min(CO.now()+3000,v.t));return v;},on:(k,v,by)=>{if(TT.get('s|'+k+'|0')!==CO.id)show(k,v);}}};
+  ok:(k,v,by)=>{const w=TT.get('s|'+k+'|0');/* he's up already when he says it's over */if(w!==by&&(v||w))return undefined;if(v)v.t=Math.max(CO.now()-4000,Math.min(CO.now()+3000,v.t));return v;},on:(k,v,by)=>{if(TT.get('s|'+k+'|0')!==CO.id)show(k,v);}}};
 /* === where the others are, for the doors === */
 const seen=()=>{let n=0;if(here1()&&typeof COP!=='undefined')for(const id of CO.P.keys()){const a=COP.at(id);if(!a||!a.p)continue;const w=W[n]||(W[n]={p:new V3(),y:0});w.id=id;w.p.copy(a.p).normalize();w.y=a.y||0;w.sit=a.sit;n++;}W.length=n;};
 COU.lot=F=>{for(const w of W)if(F.c.distanceTo(w.p)*R<=Math.hypot(F.w,F.h)*T/2+15)return true;return false;};
@@ -104,7 +104,7 @@ CO.when('leave',id=>{if(CO.role==='host')for(const[n,v]of[...TT])if(n[0]==='s'&&
 /* === music === */
 let J0=null,JW=null;/* the one that was playing; one of mine whose first note hasn't sounded yet */
 const tape=v=>{if(v.s>5){const q=it(v.k)?.tapes?.[v.s-6],c=q&&MUS.data().cas[q[0]];if(c)return{...v,c:{n:c.n,c:c.c,p:c.p,by:c.by,song:c.song}};}return v;};
-/* seconds since its first note, how many it lasts */
+/* seconds since its first note; its length */
 const been=P=>{const A=P.A.currentTime;return P.cas?P.cas.wait?null:A-P.cas.t0:A-P.t0;},lasts=P=>P.cas?P.cas.len*P.cas.spb:P.end-.3-P.t0;
 /* a song that goes on where the others hear it: t = its first note, on the host's clock */
 const from=(t,fn)=>{const p0=MUS.play;let P=null;MUS.play=(S,w,o)=>{const spb=60/(MUS.find(S)?.bpm||120),x={...o,lead:0};Object.defineProperty(x,'from',{get(){const b=(CO.now()-t)/1000/spb;if(P)while(P.i<P.E.length&&P.E[P.i].b<b-.02)P.i++;return b;}});return P=p0(S,w,x);};JB.skip=(CO.now()-t)/1000+.12;try{return fn();}finally{MUS.play=p0;JB.skip=0;}};
@@ -157,6 +157,6 @@ const tidy=()=>{for(const n of[...TT.keys()]){const q=n.slice(2),t=n[0],k=t==='s
 CO.tick.push(dt=>{const h=here1();if(!h){if(home0){home0=0;clear();}if(CO.role==='host'&&seat0){fix(seat0,0,'h');seat0=null;}if(CO.role==='host'&&TT.has('m|'))fix('m|',0,'h');J0=JB.play;return;}
   if(!home0){home0=1;if(CO.role==='host'){J0=JB.play;for(const[n,v]of[...TT])if(v!=='h')act(n,v,'h');}}
   seen();const s=seat1();if(s!==seat0){const o=seat0;seat0=s;if(o&&TT.get(o)===CO.id)post(o,0);if(s){if(TT.has(s)&&TT.get(s)!==CO.id)act(s,TT.get(s),'h');else post(s,CO.id);}}
-  music();mine(dt);if(RP.size)others();if((fr-=dt)<=0){fr=.4;fronts();}if((slow+=dt)>1){slow=0;if(CO.role==='host')tidy();const v=TT.get('m|'),P=JB.play;if(v&&P&&P.rec===it(v.k)&&!JW&&CO.role==='guest')tune(P,v.t);}});
+  music();mine(dt);if(RP.size)others();if((fr-=dt)<=0){fr=.4;fronts();}if((slow+=dt)>1){slow=0;if(CO.role==='host')tidy();if(seat0&&!TT.has(seat0))post(seat0,CO.id);const v=TT.get('m|'),P=JB.play;if(v&&P&&P.rec===it(v.k)&&!JW&&CO.role==='guest')tune(P,v.t);}});
 COU.stat=()=>({T:[...TT].map(([n,v])=>n+'='+(n[0]==='p'?'song':J(v&&v.c?{...v,c:v.c.n}:v))),W:W.map(w=>w.id),wait:wait.size,RP:[...RP].map(([k,p])=>[k,p.i,p.n,p.on.size,p.P?+p.P.beat().toFixed(2):0]),seat0,jb:JB.play&&{s:JB.play.cs,at:been(JB.play)}});
 }

@@ -1,5 +1,5 @@
 """Everything of 13zy-co-5use with two pages: python3 tools/friends/use.py [PORT] [part ...]     (python3 -u tools/friends/serve.py WEB PORT runs already; DEV=0 python3 tools/test_build.py . /tmp/t before)
-Parts: join (both pages from the start; needed first; again: only the visit) · click (one of each thing, by the guest, then by the host) · doors · seats · music · play (instruments) · hostile · late (the guest goes and comes again) · bad (all of it with 150 ms and a third of the quick ones lost)"""
+Parts: join (both pages from the start; needed first; again: only the visit) · click (one of each thing, by the guest, then by the host) · doors · seats · music · play (instruments) · hostile · late (the guest goes and comes again) · bad (from now on 150 ms and a third of the quick ones lost), good again"""
 import sys,time,json,urllib.request,os
 A=sys.argv[1:];PORT=A.pop(0) if A and A[0].isdigit() else '8771';HERE=os.path.dirname(os.path.abspath(__file__))
 def post(w,p,b=''):return urllib.request.urlopen(urllib.request.Request('http://localhost:%s%s/%s'%(PORT,'/b' if w=='b' else '',p),b.encode() if isinstance(b,str) else b,method='POST'),timeout=120).read().decode()
@@ -35,30 +35,31 @@ ONLY=os.environ.get('THINGS','').split()
 THINGS=[('mlampf',2.4,7.2,.85,'sw'),('tvset',1.5,2.6,.5,'tv'),('robovac',7.9,7.8,.5,'off'),('xscreen',4.5,2.2,.6,'lk'),('nightstand',8.4,7.6,.75,'f'),('cupboard',8.3,3.6,.4,'f'),('lubells',4.5,7.4,.6,'poke'),('ftplaza',5,14.9,.3,'lk'),('jukebox',3.5,6.95,.5,'m'),('radio',5.5,7.2,.5,'m'),('fridge',3,2.1,.5,None)]
 def click():
     for me,ot in [('b','a'),('a','b')]:
+        ev(ot,'USEat(5,6,5,9)')
         for t,x,y,f,w in [q for q in THINGS if not ONLY or q[0] in ONLY]:
             if w is None and me=='a':continue
-            ev(me,'USEvac()' if t=='robovac' else 'USEo(K_.%s,%s,%s,%s)'%(t,x,y,f));time.sleep(.1 if t=='robovac' else .45);tip=ev(me,'USEtip()');b0=ev(ot,'JSON.stringify([state.items[K_.%s],COU.stat().T.length])'%t);ev(ot,'SND.length=0');A=ev(me,'USErc()');time.sleep(.9)
+            ev(me,'USEvac()' if t=='robovac' else 'USEo(K_.%s,%s,%s,%s)'%(t,x,y,f));time.sleep(.7);tip=ev(me,'USEtip()');b0=ev(ot,'JSON.stringify([state.items[K_.%s],COU.stat().T.length])'%t);ev(ot,'SND.length=0');A=ev(me,'USErc()');time.sleep(.9)
             b1=ev(ot,'JSON.stringify([state.items[K_.%s],COU.stat().T.length])'%t);s=ev(ot,'JSON.stringify(SND.filter(q=>q[1]>.001&&!/whirr|rattle|impact-light/.test(q[0])).map(q=>q[0]).slice(0,4))')
             if w is None:ok('%s by %s: no sign, nothing'%(t,me),not tip and b0==b1,tip+A)
             elif w=='poke':ok('%s by %s'%(t,me),bool(tip) and 'gb-bell' in s,tip+' '+s)
             else:ok('%s by %s'%(t,me),bool(tip) and (b0!=b1 or w=='m'),'%s · %s · heard %s'%(tip[:60],A,s))
         same('after the clicks of '+me)
 def doors():
-    n0={}
+    ev('a','USEat(5,8,5,9)');ev('b','USEat(5,8.6,5,9)');ev('a','USEshut()');time.sleep(1)
     for me in 'ba':
         for k,x,y in [('tst|0|2|5|0',2.5,6.3),('tst|0|8|10|0',8.6,8.2),('tst|0|6|5|0',6.5,6.3)]:
-            ev(me,'USEdoor("%s",%s,%s)'%(k,x,y));time.sleep(.4);a=ev('ab'.replace(me,''),'openDoors.has("%s")+""'%k);tip=ev(me,'USEtip()');ev(me,'USErc()');same('door %s clicked by %s'%(k,me),.6);b=ev('ab'.replace(me,''),'openDoors.has("%s")+""'%k);ok('   it changed at the other',a!=b,(a,b,tip))
+            ev(me,'USEdoor("%s",%s,%s)'%(k,x,y));time.sleep(.4);a=ev('ab'.replace(me,''),'USEopen("%s")'%k);tip=ev(me,'USEtip()');ev(me,'USErc()');same('door %s clicked by %s'%(k,me),.6);b=ev('ab'.replace(me,''),'USEopen("%s")'%k);ok('   it changed at the other',a!=b,(a,b,tip))
     k='tst|0|2|5|0';ev('a','USEdoor("%s",2.5,3.7)'%k);ev('b','USEdoor("%s",2.6,6.3)'%k);time.sleep(.5)
     for i in range(4):
         for w in 'ab':ev(w,'setTimeout(()=>clickDoor(doorObj("%s")),Math.max(0,%d-CO.now()));1'%(k,int(time.time()*1000)+250))
         same('both click it at once, %d'%i,.8)
     ev('a','USEat(5,8,5,9)');ev('b','USEat(5,8.6,5,9)');time.sleep(.5)
-    for w in 'ab':ev(w,'(()=>{for(const k of [...openDoors])if(!doorAuto.has(k)){post_=0;if(CO.role==="host")clickDoor(doorObj(k));}})()')
+    ev('a','USEshut()')
     time.sleep(1);k='tst|0|4|10|0';ev('b','USEat(4.5,9.6,4.5,12)');time.sleep(1);ok('one that opens by itself, for the guest, at the host',ev('a','openDoors.has("%s")+""'%k)=='true');ev('b','USEat(5,8,5,9)');time.sleep(1.2);ok('and shuts',ev('a','openDoors.has("%s")+""'%k)=='false')
     k='tst|1|0|7|0';ev('a','USEat(.7,7.5,-2,7.5)');time.sleep(1);ok('the glass one, for the host, at the guest',ev('b','openDoors.has("%s")+""'%k)=='true');ev('a','USEat(5,8,5,9)')
     ev('b','(()=>{const k=Object.keys(state.windows)[0];USEat(1.5,8.6,1.5,10,1.4);return 1})()');time.sleep(.5);tip=ev('b','USEtip()');ev('b','USErc()');time.sleep(1);ok('a window by the guest',ev('a','Object.values(state.windows).map(q=>q.op||0).join()')!='0,0',tip+' '+ev('a','Object.values(state.windows).map(q=>q.op||0).join()'));same('doors and windows')
 def seats():
-    ev('b','USEo(K_.sofa2,1.2,2.3,.6)');ev('a','USEo(K_.sofa2,1.2,2.3,.6)');time.sleep(.5);print('   ',ev('b','USEtip()'));ev('b','USErc()');time.sleep(.8);t=ev('a','COU.stat().T.filter(q=>q[0]=="s").join()');ok('the guest sits, the host knows',t.endswith('"1"'),t)
+    ev('b','USEo(K_.sofa2,1.2,2.3,.6)');ev('a','USEo(K_.sofa2,1.2,2.3,.6)');time.sleep(.5);print('   ',ev('b','USEtip()'));ev('b','USErc()');time.sleep(.8);t=ev('a','COU.stat().T.filter(q=>q[0]=="s").join()');ok('the guest sits, the host knows',t.endswith('"%s"'%ev('b','CO.id')),t)
     s=ev('a','(()=>{const s=sofaSeatAt();return s&&s.k!=null?s.key+"|"+s.k:""})()');ok('that seat is not offered to the host',s not in t or not s,s)
     ev('b','sofaStand();1');time.sleep(.7);ok('up again: free',ev('a','COU.stat().T.filter(q=>q[0]=="s").length+""')=='0')
     for w in 'ab':ev(w,'USEo(K_.chair,4.5,4.6,.6)')
@@ -80,7 +81,7 @@ def music():
 def play():
     for i,(t,x,y) in enumerate([('piano',7.5,3.3),('guitar',5,2.7)]):
         for me,ot in ('ba','ab'):
-            ev(me,'USEo(K_.%s,%s,%s,.6)'%(t,x,y));ev(ot,'USEat(6,3.6,6,1,1)');time.sleep(.5);tip=ev(me,'USEtip()');ev(me,'MPL.start(objs.items.get(K_.%s),K_.%s);1'%(t,t));time.sleep(1.6);ok('%s by %s: taken'%(t,me),ev(ot,'COU.taken(K_.%s,0)+""'%t)=='true',tip)
+            ev(me,'USEo(K_.%s,%s,%s,.6)'%(t,x,y));ev(ot,'USEat(6,3.6,6,1,1)');time.sleep(.5);tip=ev(me,'USEtip()');ev(me,'MPL.start(objs.items.get(K_.%s),K_.%s);1'%(t,t));[time.sleep(.4) for q in range(12) if ev(me,'(!!MPL.on)+""')!='true'];time.sleep(1);ok('%s by %s: taken'%(t,me),ev(ot,'COU.taken(K_.%s,0)+""'%t)=='true',tip)
             ev(me,'(()=>{const n=[60,64,67,72,67,64,60,55];n.forEach((k,i)=>setTimeout(()=>{MPL.live(k,.8,"t"+i);setTimeout(()=>MPL.liveOff("t"+i),150);},i*180));setTimeout(()=>{MPL.live(0,.7,"c",{c:[0,"M"]});setTimeout(()=>MPL.liveOff("c"),500);},1600);return 1})()')
             ev(ot,'(()=>{window.HIT=[];const h0=MUS.h0||(MUS.h0=MUS.hit);MUS.hit=(i,s,k,o)=>{HIT.push([k,Math.round(CO.now())]);return h0(i,s,k,o);};return 1})()');time.sleep(2.6);h=json.loads(ev(ot,'MUS.hit=MUS.h0;JSON.stringify(HIT)'));ok('   its notes, in order',[q[0] for q in h][:8]==[60,64,67,72,67,64,60,55] and len(h)>10,h);ok('   drawn: keys or strings move',ev(ot,'COU.stat().RP.length+""')=='1',ev(ot,'USEmus()'))
             ev(me,'(()=>{const S={id:"q1",n:"Test",bpm:120,bars:4,sw:0,k:0,m:"maj",tr:[{i:MPL.on.i,s:MPL.on.s,v:.8,e:MUS.enc(MPL.on.i,[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15].map(j=>[j*MUS.TK,60+j%5,MUS.TK*.8,3]))}]};window.SO=S;return MUS.show(S)+""})()');time.sleep(2.6);a=float(ev(me,'(MPL.on&&MPL.on.show?MPL.on.show.P.beat():-9)+"|"+CO.now()').split('|')[0]);b=json.loads(ev(ot,'JSON.stringify(COU.stat().RP)'));ok('   a whole song, together',b and b[0][4] and abs(b[0][4]-a)<1.2,(a,b));print('    ',ev(me,'MUS.unshow();MPL.leave(true);1'));time.sleep(.9);ok('   he gets up: free',ev(ot,'COU.taken(K_.%s,0)+COU.stat().RP.length+""'%t) in('false0','0'),ev(ot,'USEmus()'))
@@ -93,17 +94,14 @@ def hostile():
     ev('b','window.HOSTILE=[L_(5,8).normalize().negate(),0];1');time.sleep(.6);ev('b','CO.send("use",{k:K_.mlampf,f:{sw:state.items[K_.mlampf].sw?0:1}});CO.send("us",["d|tst|0|2|5|0",[1,1]]);1');time.sleep(.7);ok('nothing from far away',ev('a','USEsum()')==s0);ev('b','window.HOSTILE=null;1');time.sleep(.6)
     n=ev('a','(()=>{window.NCH=0;const f=COW.on.mlampf;COW.on.mlampf=(...a)=>{NCH++;return f(...a);};return 1})()');ev('b','for(let i=0;i<400;i++)CO.send("use",{k:K_.mlampf,f:{sw:i%2}});1');time.sleep(1.2);c=int(ev('a','NCH+""'));ok('400 clicks at once: a few',0<c<32,c);same('afterwards')
 def late():
-    for t in ['jukebox']:ev('a','USEat(3.6,7.2,3.5,6.2,.6);jbPick(K_.jukebox);1')
-    ev('a','USEdoor("tst|0|2|5|0",2.5,6.3);if(!openDoors.has("tst|0|2|5|0")||doorAuto.has("tst|0|2|5|0"))clickDoor(doorObj("tst|0|2|5|0"));1');ev('a','USEo(K_.cupboard,8.3,3.6,.4);const q_=opnAt();if(q_)opnGo(q_);1');ev('b','COV.straight();1');time.sleep(1.5)
+    ev('a','USEshut();USEdoor("tst|0|2|5|0",2.5,6.3)+USErc()');ev('a','USEo(K_.cupboard,8.3,3.6,.4);const q_=opnAt();if(q_&&!COU.T.has("f|"+K_.cupboard+"|"+q_.i))opnGo(q_);1');time.sleep(.4);ev('a','USEat(3.5,6.95,3.5,6.2,.6);jbPick(K_.jukebox);1');time.sleep(1);print('   left:',ev('a','COU.stat().T.join()+!!JB.play'));ev('b','COV.straight();1');time.sleep(1.5)
     print('   home',ev('b','JSON.stringify([CO.role,here(),COU.T.size,COU.W.length])'));ok('the guest is gone: nobody in the table',ev('a','COU.stat().W.length+""')=='0');join(False);ev('b','USEat(7.5,3.6,9,3.6)');same('who comes later finds it as it is',1.2);music_late()
 def music_late():
     r=[json.loads(ev(w,'USEmus()')) for w in 'ab'];ok('and the song where it is',bool(r[0]['jb'] and r[1]['jb'] and abs((r[0]['clock']-r[0]['jb']['at']*1000)-(r[1]['clock']-r[1]['jb']['at']*1000))<320) or not r[0]['jb'] and not r[1]['jb'],r)
-def bad_():
-    for w in 'ab':ev(w,'LINE_WIRE.ms=150;LINE_WIRE.jit=60;LINE_WIRE.loss=.33;1')
-    click();doors();seats();play()
-    for w in 'ab':ev(w,'LINE_WIRE.ms=30;LINE_WIRE.jit=10;LINE_WIRE.loss=0;1')
+def line(ms,jit,loss):
+    for w in 'ab':ev(w,'LINE_WIRE.ms=%s;LINE_WIRE.jit=%s;LINE_WIRE.loss=%s;1'%(ms,jit,loss))
 if __name__=='__main__':
-    P=dict(join=join,again=lambda:join(False),click=click,doors=doors,seats=seats,music=music,play=play,hostile=hostile,late=late,bad=bad_)
-    for p in A or ['join','click','doors','seats','music','play','hostile','late','bad']:t=time.time();print('==',p,flush=True);P[p]();print('   %.0f s'%(time.time()-t),flush=True)
+    P=dict(join=join,again=lambda:join(False),click=click,doors=doors,seats=seats,music=music,play=play,hostile=hostile,late=late,bad=lambda:line(150,60,.33),good=lambda:line(30,10,0))
+    for p in A or ['join','click','doors','seats','music','play','hostile','late','bad','click','doors','seats','music','play','good']:t=time.time();print('==',p,flush=True);P[p]();print('   %.0f s'%(time.time()-t),flush=True)
     for w in 'ab':print(w,[e for e in post(w,'errs').split('\n') if '404' not in e],ev(w,'JSON.stringify(COW.stat())')[:260])
     print('ALL WELL' if not bad else '%d WRONG'%bad)
