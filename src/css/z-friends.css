@@ -21,7 +21,7 @@
 .coTag.none::after{content:"";position:absolute;left:calc(30*var(--u));right:calc(76*var(--u));bottom:calc(22*var(--u));border-bottom:calc(3*var(--u)) dashed #a89a78}.coTag.none:focus-within::after{border-color:#d8382e}
 .coTwo{display:grid;grid-template-columns:1fr 1fr;gap:calc(20*var(--u));margin-top:calc(2*var(--u))}
 #emPage #menuCo .coPick{position:relative;display:block;align-self:start;padding:0;background:none;color:var(--cr);text-align:center;font:500 max(calc(40*var(--u)),20px)/1.1 var(--hand)}
-.coPick svg{width:100%;height:calc(312*var(--u))}.few .coPick svg{height:calc(400*var(--u))}.few .coTwo{margin-top:calc(50*var(--u))}
+.coPick svg{width:100%;height:calc(312*var(--u))}/* room for "Copy report" */.rep .coPick svg{height:calc(272*var(--u))}.few .coPick svg{height:calc(400*var(--u))}.few .coTwo{margin-top:calc(50*var(--u))}
 .coPick b{position:relative;display:inline-block;padding:0 calc(6*var(--u)) calc(10*var(--u));transition:color .1s}
 .coPick b::after{content:"";position:absolute;left:-2%;right:-4%;bottom:calc(-5*var(--u));height:calc(14*var(--u));background:var(--em-under) center/100% 100% no-repeat;transform:scaleX(0);transform-origin:0 50%;transition:transform .16s cubic-bezier(.2,.8,.3,1)}
 #emPage #menuCo .coPick:is(:hover,:focus-visible,:focus-within):not(:disabled,.off) b{color:var(--yel)}.coPick:is(:hover,:focus-visible,:focus-within):not(:disabled,.off) b::after{transform:none}
