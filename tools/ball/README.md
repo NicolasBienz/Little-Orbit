@@ -4,3 +4,4 @@ Basketball (13zy-ball-*) in the test browser of `tools/items` (`up.sh reload`, t
 - `shots.js`: how many shots fall, by distance and timing. Green (0, .03) must be 8/8 everywhere.
 - `strip.js`, then `pic.sh "STRIP((H,W,me)=>{…},TT(0,1.3,12),[camera x,y,z, looks at x,y,z],fov)" out.jpg`: a film strip of a move. `window.PRE=(t,W,me)=>{…}` runs before every step.
 After many pictures the browser gets slow: `r.sh reload 1280,720`.
+- `moves.sh "cross spin"`, `dunks.sh "two rev" "x,z" camera-x`: strips of the moves and dunks into /tmp/mv_*.jpg, /tmp/dk_*.jpg (after strip.js).

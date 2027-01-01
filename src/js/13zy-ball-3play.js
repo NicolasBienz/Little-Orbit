@@ -51,10 +51,12 @@ const run=(W,A,dt)=>{const w=A.want,a=A.act,S=W.S,sh=a&&(a.k==='shot'||a.k==='la
  A.prot=ez(A.prot||0,w.prot&&A.has?1:0,10,dt);A.guard=ez(A.guard,A.guardOn&&!A.run?1:A.guardOn?.35:0,9,dt);A.hup=ez(A.hup||0,w.hup?1:0,12,dt);A.low=ez(A.low,A.has&&(w.prot||A.tight)?1:A.has&&A.run?.0:0,7,dt);
  /* what he looks at */const B=W.B;A.look=A.lookAt||(A.has?(H?[H.x,H.y,H.z]:null):[B.p.x,B.p.y,B.p.z]);if(a&&(a.k==='shot'&&a.rel))A.look=[B.p.x,B.p.y,B.p.z];};
 /* ================= shooting ================= */
+/* may something new begin while he does this? a catch: at once; a move: near its end */
+BPL.soft=A=>{const a=A.act,D=a&&BALP.ACT[a.k];return !a||!!D&&(D.soft||['cross','back','legs','hesi','stepb','spin'].includes(a.k)&&a.t>D.T*.72);};
 BPL.dist=(A,H)=>hyp(A.x-H.x,A.z-H.z);
 /* how wide the green piece is, in seconds to both sides */
 BPL.win=(W,A,a)=>{const d=a.d,c=W.contest(A,a.H),e=W.m&&W.m.ease!=null&&!A.brain?W.m.ease:1;let w=.046*(1-.55*c)*(d>5?.80:d>3.4?.92:1.1)*(d>6.4?cl(1-(d-6.4)*.16,.2,1):1)*(A.sta<.2?.7:1)*(1-.35*(a.mv||0))*(a.bonus||1)*e;if(a.k==='lay')w*=1.35;return cl(w,.010,.085);};
-BPL.shoot=(W,A)=>{const H=W.hoopFor(A);if(!A.has||!H||A.act&&!(BALP.ACT[A.act.k]&&BALP.ACT[A.act.k].soft))return false;const d=BPL.dist(A,H),v=hyp(A.vx,A.vz),to=(A.vx*(H.x-A.x)+A.vz*(H.z-A.z))/(d||1),bonus=A.bonT>W.t?1.35:1;A.hold=0;A.ry=0;
+BPL.shoot=(W,A)=>{const H=W.hoopFor(A);if(!A.has||!H||A.act&&!BPL.soft(A))return false;const d=BPL.dist(A,H),v=hyp(A.vx,A.vz),to=(A.vx*(H.x-A.x)+A.vz*(H.z-A.z))/(d||1),bonus=A.bonT>W.t?1.35:1;A.hold=0;A.ry=0;
  if(BPL.dunk&&BPL.dunk(W,A,H,d,v,to))return true;
  const back=(A.z-H.z)*H.f<-.15;/* behind the board nobody shoots straight */
  if(d<3.1&&d>.35&&(to>1.2||d<1.5&&to>-.5)&&!back){/* two steps and up */const fl=(()=>{const q=W.near(A,o=>o.team!==A.team);return d>1.9&&q&&q[1]<2&&(q[0].x-A.x)*(H.x-A.x)+(q[0].z-A.z)*(H.z-A.z)>0;})(),side=Math.abs(A.x-H.x)>.28?Math.sign(A.x-H.x):0;/* he lays it off the board from his side */A.hand=side?(H.f>0?(side>0?1:0):(side>0?0:1)):A.hand;
@@ -81,7 +83,7 @@ const release=(W,A,a,e)=>{const H=a.H,B=W.B,w=BPL.win(W,A,a),con=W.contest(A,H),
 BPL.three=(S,x,z,H)=>{const d=hyp(x-H.x,z-H.z),C=BAL.C,al=(z-H.z)*H.f;return Math.abs(x-H.x)>C.c3&&al<Math.sqrt(C.r3**2-C.c3**2)||d>C.r3;};
 const scored=(W,H)=>{const B=W.B,q=B.shot;if(B.inT&&W.t-B.inT<.5)return;B.inT=W.t;const A=q?q.A:B.last;W.on('in',A,{pts:q&&q.ft?1:q&&q.three?3:2,clean:!B.rim&&!B.brd,bank:B.brd&&!B.rim,q:q||{},H});B.shot=null;};
 /* ================= throwing it to somebody ================= */
-BPL.pass=(W,A,T,kind)=>{if(!A.has||A.act&&!(BALP.ACT[A.act.k]&&BALP.ACT[A.act.k].soft)||!T)return false;const d=hyp(T.x-A.x,T.z-A.z);A.ry=0;A.act={k:'pass',t:0,T,kind:kind||(d>6?'over':'chest'),face:Math.atan2(T.x-A.x,T.z-A.z),turn:30};A.hold=0;return true;};
+BPL.pass=(W,A,T,kind)=>{if(!A.has||A.act&&!BPL.soft(A)||!T)return false;const d=hyp(T.x-A.x,T.z-A.z);A.ry=0;A.act={k:'pass',t:0,T,kind:kind||(d>6?'over':'chest'),face:Math.atan2(T.x-A.x,T.z-A.z),turn:30};A.hold=0;return true;};
 const toss=(W,A)=>{const a=A.act;if(a.out||a.t<.16||!A.has)return;a.out=1;const T=a.T,B=W.B;BALP.ballAt(A,_a);const d=hyp(T.x-_a.x,T.z-_a.z),sp=cl(6.5+d*.55,7,11),t=d/sp,tx=T.x+(T.vx||0)*t*.9,tz=T.z+(T.vz||0)*t*.9,ty=.95,tt=Math.max(.12,hyp(tx-_a.x,tz-_a.z)/sp);_b.set((tx-_a.x)/tt,(ty-_a.y)/tt+BAL.G*tt/2,(tz-_a.z)/tt);W.free(_b,_c.set(0,0,0));B.by=A;B.pass={to:T,from:A};W.on('pass',A,T);say_(W,'ballHand',A,1.2);say_(W,'ballWhoosh',A,.7);};
 /* the ball comes to him by itself (alone, or when it has rolled off) */
 BPL.fetch=(W,A)=>{const B=W.B;if(B.held)return;const d=hyp(A.x-B.p.x,A.z-B.p.z),t=cl(d/8,.45,1.1);if(B.p.y<r)B.p.y=r;B.v.set((A.x-B.p.x)/t,(.95-B.p.y)/t+BAL.G*t/2,(A.z-B.p.z)/t);B.shot=null;B.by=null;B.pass={to:A};B.thru=null;BAL.say(W.S,'ballWhoosh',B.p,.8);};
