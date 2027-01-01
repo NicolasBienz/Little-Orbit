@@ -127,7 +127,7 @@ def more():
     ev('b','USEo(K_.mlampf,2.4,7.2,.85)');time.sleep(.7);r=json.loads(ev('b','(()=>{const h=CO.P.get("h"),x=h.here,a=J1_();h.here=0;USErc();h.here=x;return JSON.stringify([a,J1_(),TOASTS.slice(-1)[0]])})()'.replace('J1_()','JSON.stringify(state.items[K_.mlampf])')));ok('the host is away: nothing changes, he is told',r[0]==r[1] and 'is away' in (r[2] or ''),r)
     ok('the fountain asks a guest for no coin','Coin' not in ev('b','USEo(K_.ftplaza,5,14.9,.3);USEtip()'));same('more')
 # every one alone, clicked by the guest with the real right button; what it must do: r the record changes at the host's, t f the table (seat, bath, front...), k a poke is seen, a only at his own, - no sign and nothing
-EACH=dict(r='tvwall ledstrip mlampt xwscreen',t='drums rqstage sink toilet shower bathtub fgate gfarm garch giron piano',k='luclock campfire',a='telescope arcade painting bzview',f='wardrobe',n='bed dglobe phone dnalab wpnstand gcabinet shtill fsolar kcounter swisskit')
+EACH=dict(r='devsmk devcam devcamc devspk devspw devspc tvwall ledstrip mlampt xwscreen',t='drums rqstage sink toilet shower bathtub fgate gfarm garch giron piano',k='luclock campfire',a='telescope arcade painting bzview',f='wardrobe',n='bed dglobe phone dnalab wpnstand gcabinet shtill fsolar kcounter swisskit')
 def one(t,want,o=0):
     lock();ev('a','for(const k of[...openDoors])if(k.startsWith("tst|")&&doorObj(k))clickDoor(doorObj(k));1');time.sleep(.8);k=ev('a','USEone("%s",%d)'%(t,2 if t=='ledstrip' else 1))
     for i in range(20):

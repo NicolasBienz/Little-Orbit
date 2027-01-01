@@ -1,17 +1,17 @@
 /* ---------- smoke alarm ('devsmk', on a ceiling) and security cameras ('devcam' on a wall, 'devcamc' on a ceiling) (13zy-dev-3safety; House → Living room) ----------
-   SMOKE ALARM  SMK.smoke(p, lot, secs, show): there is smoke at p (world): every alarm within SMK.FAR metres of it on that lot goes off, and with it all others of the lot. rec.al = when (s since 1970): it beeps and blinks for SMK.T s, so a friend hears it too.
-     Who calls it: a dish off the stove (one in SMK.ODDS, never with an extractor hood that's on above it: SMK.hood), a dish burnt in the restaurant's kitchen (13n5i), the smoke bomb. Right click: stops it, else a short test. The beep is a recording (alarm-smoke).
+   SMOKE ALARM  SMKA.smoke(p, lot, secs, show): there is smoke at p (world): every alarm within SMKA.FAR metres of it on that lot goes off, and with it all others of the lot. rec.al = when (s since 1970): it beeps and blinks for SMKA.T s, so a friend hears it too.
+     Who calls it: a dish off the stove (one in SMKA.ODDS, never with an extractor hood that's on above it: SMKA.hood), a dish burnt in the restaurant's kitchen (13n5i), the smoke bomb. Right click: stops it, else a short test. The beep is a recording (alarm-smoke).
    CAMERAS      each has a number, rec.cn (1 … SCAM.MAX, the lowest that's free, given by SCAM.tick), and is channel 20 + cn of every television (TVC.list, 13zy-phouse-tv). rec.co = 1: switched off (the picture is snow).
      The picture: the world drawn from the camera's place into a small texture SCAM.FPS times a second, one camera a frame, only while a television showing it can be seen. Where it looks: look(r, o, t), the same numbers that turn the drawn head (sweep), so nothing has to be asked of the model.
      While he's more than SCAM.AWAY m off, or asleep, it notes who walks past (rec.lg = [[name, minutes since 1970], …], the newest first, 5): friends, guests, animals. It stands in its hint. */
-var SMK={FAR:9,T:32,ODDS:6,on:new Map(),nt:0,puffs:[]},SCAM={MAX:6,FPS:5,FAR:60,AWAY:14,W:352,H:230,S:[],now:0,sh:0};
+var SMKA={FAR:9,T:32,ODDS:6,on:new Map(),nt:0,puffs:[]},SCAM={MAX:6,FPS:5,FAR:60,AWAY:14,W:352,H:230,S:[],now:0,sh:0};
 {const PI=Math.PI,TAU=PI*2,V3=THREE.Vector3,{rr}=SHP,C=WALL_H-.02,MM='MET,MEX',two=f=>{f(-1);f(1);};
 for(const[id,name,price,more]of[['devsmk','Smoke alarm',160,{over:1,ceil:1}],['devcam','Security camera',900,{wall:1}],['devcamc','Ceiling camera',940,{over:1,ceil:1}]]){const it={id,name,cat:'home',th:'earth',price,make:LATER,...more};ITEMS.push(it);ITEM_BY[id]=it;const b=BROOMS.house.find(r=>r[0]==='living');if(b)b[2].push(id);}
 RAD.devsmk=RAD.devcamc=.2;HULL_NO.add('devsmk');HULL_NO.add('devcamc');
 const sty=(id,name,fins,build,o={})=>({id,name,fins,build,...o}),down=(Z,y,f)=>Z.at(0,y,0,0,f,PI/2);/* in f, +z looks down */
 const secs=()=>Date.now()/1000;
 /* ================= the alarm ================= */
-const ringing=r=>!!r&&r.al!=null&&Math.abs(secs()-r.al)<SMK.T;SMK.rings=ringing;
+const ringing=r=>!!r&&r.al!=null&&Math.abs(secs()-r.al)<SMKA.T;SMKA.rings=ringing;
 /* its little light: a wink every few seconds, quick while it rings */
 const wink=(P,rec)=>{const a=P.led,b=P.ham;return t=>{const on=ringing(rec);if(a)a.visible=on?(t*5)%1<.6:(t*.25)%1<.03;if(b)b.rotation.z=on?.22*Math.sin(t*70):0;};};
 const led=(Z,x,y,z,r=.007)=>Z.part('led',x,y,z,()=>{Z.sp(r*1.15,Z.e(0xff3a2a),0,0,0,null,{n:12});});
@@ -26,17 +26,17 @@ zxStyled('devsmk',{near:12,ink:.006,ceil:1,anim:wink,sz:[.7,1.5,{w:.3}],styles:[
  sty('hex','Hex cell',[['a','Body','MEX,ENA,P','gunm'],['b','Ring','NEO,LED','necya'],['h','Metal',MM,'chrome']],(K,L,rec,Z)=>{const H=r=>[...Array(6)].map((_,i)=>[Math.cos(i*PI/3)*r,Math.sin(i*PI/3)*r]);down(Z,C,()=>{K.put(Z.G,K.plate(H(.100),.022,[],.005),K.a,0,0,.012);K.put(Z.G,SHP.swp(H(.080),[[0,0],[0,.006],[.008,.006],[.008,0]],{f:null}),K.b,0,0,.022,{gr:'r'});K.put(Z.G,K.plate(H(.060),.022,[],.006),K.a,0,0,.032);for(let i=0;i<6;i++){const q=i*PI/3+PI/6;Z.at(Math.cos(q)*.036,Math.sin(q)*.036,.0435,0,()=>Z.b(.020,.005,.003,Z.dk,0,0,0,{b:0}),0,q);}Z.cy(.013,.010,K.h,0,0,.046,{d:'z',n:6});});led(Z,0,C-.053,.0,.006);})]});
 const alarms=()=>kindOf('smoke',r=>r.type==='devsmk'&&!r.bp);
 const _p=new V3(),_q=new V3(),_e=new V3();
-SMK.ring=(lot,only)=>{let n=0;const s=Math.floor(secs());for(const[k,r]of alarms())if(only?k===only:r.lot===lot){r.al=s;n++;}if(n)try{save();}catch(e){}return n;};
+SMKA.ring=(lot,only)=>{let n=0;const s=Math.floor(secs());for(const[k,r]of alarms())if(only?k===only:r.lot===lot){r.al=s;n++;}if(n)try{save();}catch(e){}return n;};
 /* smoke at p. secs = how long it's seen to rise there (0: whoever calls it draws his own) */
-SMK.smoke=(p,lot,secs_=8,show=1)=>{if(show&&secs_){const G=new THREE.Group();G.position.copy(p);G.quaternion.setFromUnitVectors(new V3(0,1,0),_q.copy(p).normalize());scene.add(G);SMK.puffs.push({G,f:zxSmoke(G,0,0,0,{h:1.1,r:.17,n:16,c:0xb4aca2,v:.34}),t:0,T:secs_});}
- if(typeof CO!=='undefined'&&CO.role==='guest')return 0;for(const[k,r]of alarms()){const o=objs.items.get(k);if(!o||lot!=null&&r.lot!==lot)continue;if(o.getWorldPosition(_p).setLength(p.length()).distanceTo(p)<SMK.FAR)return SMK.ring(r.lot,r.lot==null?k:null);}return 0;};
+SMKA.smoke=(p,lot,secs_=8,show=1)=>{if(show&&secs_){const G=new THREE.Group();G.position.copy(p);G.quaternion.setFromUnitVectors(new V3(0,1,0),_q.copy(p).normalize());scene.add(G);SMKA.puffs.push({G,f:zxSmoke(G,0,0,0,{h:1.1,r:.17,n:16,c:0xb4aca2,v:.34}),t:0,T:secs_});}
+ if(typeof CO!=='undefined'&&CO.role==='guest')return 0;for(const[k,r]of alarms()){const o=objs.items.get(k);if(!o||lot!=null&&r.lot!==lot)continue;if(o.getWorldPosition(_p).setLength(p.length()).distanceTo(p)<SMKA.FAR)return SMKA.ring(r.lot,r.lot==null?k:null);}return 0;};
 /* an extractor hood on that lot within 2.5 m, switched on */
-SMK.hood=(p,lot)=>{for(const[k,r]of kindOf('hoods',r=>/hood/.test(r.type))){const o=objs.items.get(k);if(o&&r.lot===lot&&!r.off&&!r.co&&o.getWorldPosition(_p).setLength(p.length()).distanceTo(p)<2.5)return true;}return false;};
-SMK.tick=dt=>{for(let i=SMK.puffs.length;i--;){const P=SMK.puffs[i];P.t+=dt;if(P.t>P.T+1.5){P.G.traverse(o=>{if(o.isInstancedMesh)o.dispose();});P.G.removeFromParent();SMK.puffs.splice(i,1);continue;}P.f(clock.elapsedTime,Math.min(1,P.t*1.5,Math.max(0,(P.T+1.5-P.t)/1.5)));}
+SMKA.hood=(p,lot)=>{for(const[k,r]of kindOf('hoods',r=>/hood/.test(r.type))){const o=objs.items.get(k);if(o&&r.lot===lot&&!r.off&&!r.co&&o.getWorldPosition(_p).setLength(p.length()).distanceTo(p)<2.5)return true;}return false;};
+SMKA.tick=dt=>{for(let i=SMKA.puffs.length;i--;){const P=SMKA.puffs[i];P.t+=dt;if(P.t>P.T+1.5){P.G.traverse(o=>{if(o.isInstancedMesh)o.dispose();});P.G.removeFromParent();SMKA.puffs.splice(i,1);continue;}P.f(clock.elapsedTime,Math.min(1,P.t*1.5,Math.max(0,(P.T+1.5-P.t)/1.5)));}
  if(!fp||fp.inRocket)return;const L=alarms();if(!L.length)return;let d=99;camera.getWorldPosition(_e);for(const[k,r]of L)if(ringing(r)){const o=objs.items.get(k);if(o)d=Math.min(d,o.getWorldPosition(_p).distanceTo(_e)*(r.lot===fp.lot?1:1.15));}
- const t=performance.now()/1000;if(d>24){if(SMK.nt){SMK.nt=0;}return;}if(t<SMK.nt)return;/* three and a rest, as they do */SMK.nt=t+2.9;const g=.20*Math.pow(1-d/24,1.6)+.004;for(let i=0;i<3;i++)try{sample('alarm-smoke',{g,rate:1.45,at:i*.66});}catch(e){}};
+ const t=performance.now()/1000;if(d>24){if(SMKA.nt){SMKA.nt=0;}return;}if(t<SMKA.nt)return;/* three and a rest, as they do */SMKA.nt=t+2.9;const g=.20*Math.pow(1-d/24,1.6)+.004;for(let i=0;i<3;i++)try{sample('alarm-smoke',{g,rate:1.45,at:i*.66});}catch(e){}};
 /* the stove smokes now and then once a dish is done */
-{const e0=kcEnd;kcEnd=function(H,ok){const paid=KCK&&KCK.paid,rec=KCK&&KCK.rec,o=H&&H.o,hob=H&&H.rc&&KC_OF[H.rc.id]==='oven';const q=e0.apply(this,arguments);try{if(ok&&paid&&hob&&o&&rec&&Math.random()*SMK.ODDS<1){const p=o.localToWorld(new V3(.12,.95,.02));if(!SMK.hood(p,rec.lot))SMK.smoke(p,rec.lot,7);}}catch(x){console.error('smoke',x);}return q;};}
+{const e0=kcEnd;kcEnd=function(H,ok){const paid=KCK&&KCK.paid,rec=KCK&&KCK.rec,o=H&&H.o,hob=H&&H.rc&&KC_OF[H.rc.id]==='oven';const q=e0.apply(this,arguments);try{if(ok&&paid&&hob&&o&&rec&&Math.random()*SMKA.ODDS<1){const p=o.localToWorld(new V3(.12,.95,.02));if(!SMKA.hood(p,rec.lot))SMKA.smoke(p,rec.lot,7);}}catch(x){console.error('smoke',x);}return q;};}
 
 /* ================= the cameras ================= */
 const cams=()=>kindOf('cams',r=>(r.type==='devcam'||r.type==='devcamc')&&!r.bp);SCAM.list=()=>cams().filter(([,r])=>r.cn>0);
@@ -110,7 +110,7 @@ SCAM.watch=()=>{const L=cams();if(!L.length||!fp)return;const me=_e.copy(fp.p).m
 let wt=0;SCAM.tick=dt=>{if((wt-=dt)>0)return;wt=1.5;const L=cams();if(!L.length||typeof CO!=='undefined'&&CO.role==='guest')return;const S=new Set();let ch=0;for(const[,r]of L)if(r.cn>0){if(S.has(r.cn)){delete r.cn;delete r.lg;}else S.add(r.cn);}for(const[,r]of L)if(!r.cn)for(let n=1;n<=SCAM.MAX;n++)if(!S.has(n)){r.cn=n;S.add(n);ch=1;break;}if(ch)try{save();}catch(e){}SCAM.watch();};
 /* ================= use ================= */
 const ago=m=>{const d=Math.max(0,Math.floor(Date.now()/60000)-m);return d<1?'now':d<60?d+' min ago':d<1440?Math.floor(d/60)+' h ago':Math.floor(d/1440)+' d ago';},esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
-queueMicrotask(()=>{POKE.devsmk=[q=>ringing(q.r)?'Stop':'Test','',[],q=>{const r=q.r;try{sample('mechanical-switch-heavy',{g:.2,rate:1.3});}catch(e){}if(ringing(r)){for(const[,o]of alarms())if(o.lot===r.lot)delete o.al;SMK.nt=0;}else{r.al=Math.floor(secs()-SMK.T+4);SMK.nt=0;}try{save();}catch(e){}return false;}];
+queueMicrotask(()=>{POKE.devsmk=[q=>ringing(q.r)?'Stop':'Test','',[],q=>{const r=q.r;try{sample('mechanical-switch-heavy',{g:.2,rate:1.3});}catch(e){}if(ringing(r)){for(const[,o]of alarms())if(o.lot===r.lot)delete o.al;SMKA.nt=0;}else{r.al=Math.floor(secs()-SMKA.T+4);SMKA.nt=0;}try{save();}catch(e){}return false;}];
  const say=q=>{const r=q.r,L=r.lg||[];return`${r.cn?'Camera '+r.cn+' · ':''}${r.co?'Switch on':'Switch off'}</span></div>${L.length?`<small>${L.slice(0,4).map(([n,m])=>esc(n)+' '+ago(m)).join(' · ')}</small>`:''}<div><span>`;};
  for(const t of['devcam','devcamc'])POKE[t]=[say,'',[],q=>{const r=q.r;if(r.co)delete r.co;else r.co=1;try{sample('mechanical-switch-heavy',{g:.24,rate:r.co?.9:1.2});}catch(e){}try{save();}catch(e){}return false;}];});
 }
