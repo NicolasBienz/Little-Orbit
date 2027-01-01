@@ -676,6 +676,17 @@
  ],
  "lines": {
   "names of things, places, plans and buildings": [
+   "Basketball hoop",
+   "Half court",
+   "Full court",
+   "Old leather",
+   "Two colours",
+   "Garage wall",
+   "School yard",
+   "White rope",
+   "Red rope",
+   "Metal parts",
+   "Indoor hall",
    "Pip's farm",
    "Duck pond",
    "Market stall",
@@ -824,6 +835,13 @@
    "Small lake"
   ],
   "words on buttons": [
+   "Play a game",
+   "Whole court",
+   "One basket",
+   "Play again",
+   "Start over",
+   "Shoot around",
+   "Against you",
    "Bring it",
    "Go there",
    "Throw it all in",
@@ -983,6 +1001,12 @@
    "Item sorter[]Undo[]✕ Nothing found Sort my bagTidy up the storagesBy itself"
   ],
   "what a click does (the words beside the crosshair) and names of buttons": [
+   "Left mouse",
+   "Right mouse",
+   "Behind the back",
+   "Between the legs",
+   "Step back",
+   "Ball to me",
    "Follow me",
    "Stay here",
    "Go to bed",

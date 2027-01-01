@@ -1,6 +1,6 @@
 # The script of Little Orbit
 
-Everything that anybody says in the game, and everything there is to read in it: 8,574 lines on 200 pages. Click a folder, then a page. Every page has links at its top and bottom: back to this index, and to the page before and after.
+Everything that anybody says in the game, and everything there is to read in it: 8,597 lines on 201 pages. Click a folder, then a page. Every page has links at its top and bottom: back to this index, and to the page before and after.
 
 - [Where it happens](#where-it-happens)
 - [Find a line](#find-a-line)
@@ -28,7 +28,7 @@ Everything that anybody says in the game, and everything there is to read in it:
 | [War Zone](11-war-zone/README.md) | A war with water pistols against the Spartans | 15 | 404 |
 | [The Maze](12-the-maze/README.md) | Stone corridors, purple monsters, the Depths and the Red Monster | 9 | 210 |
 | [Your own business](13-your-own-business/README.md) | Restaurant, store, hotel, zoo, theme park and parties on your own lots | 7 | 406 |
-| [Everywhere](14-everywhere/README.md) | Letters, books, television, songs, signs, the Diary, messages on the screen | 30 | 1,817 |
+| [Everywhere](14-everywhere/README.md) | Letters, books, television, songs, signs, the Diary, messages on the screen | 31 | 1,840 |
 
 ## Find a line
 

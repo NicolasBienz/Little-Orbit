@@ -223,3 +223,11 @@ Diner with 17 people 1.4 KB/s for a guest, factory with two robots .5 KB/s. The 
 - Testing the Maze and the Red Monster together: with `VIT.inv` over 1.2 every monster ignores him (no mini boss wakes); a beaten lair stays empty for a while; the host refuses a blow at an eye from more than 11.6 m (a real super jump is at most 5.6 m behind, a teleport in the test is not); the pages stand still once out.py has ended (`FRDlive(2)` starts them).
 - A monster that gets tougher by a second player (grow) tells the guests its new `k` with its next state (4maze, fourth number of a row in `mn.s`).
 - **Down** = he lies there: from the fall until he's set on his feet again (`VIT.down&&!VIT.down.moved`), not until his picture is open again 1.3 s later (`VIT.down` alone). That goes to the host in 'zi' (q.dn). "All of you are down" (7red `COMR.mode`, 6deep `over`) counts only after half a second of it: somebody's "up again" may still be on the line. Until 1 January 2027 a friend who was just getting up counted as lying there: the run ended, or eyes opened again. Tests: `redup`, `mzup`.
+
+## 13zy-co-ball.js (basketball together; header = manual)
+It is called 13zy-co-* because it needs `CO.kind` at the top level, and that stands in 13zy-co-1core.
+- **Who decides**: whoever came to the court first runs it (`N.run`: computer players, score, clock). That isn't always the host. He leaves = the lowest id takes over, the host before all others.
+- **The ball** belongs to whoever holds it or threw it last: he flies it himself, so his own shot never waits for the line. Every change of hands has a number; the higher one wins.
+- **Messages**: `bb` (quick, 20 a second: bodies, ball, sounds), `be` (sure: shot, pass, steal, block, move), `bm` (sure: the game's state, from the one who runs it), `bx` (left the court). The others are drawn 80 to 260 ms late. 10 s without a word = gone; after `bx` late rows of his are ignored for 1.5 s.
+- **A guest's game** is a mirror (`BPL.match(H,{...,ros,mir:1})`): it draws, the runner counts. Who only stands beside the court sees ball and computer players as well.
+- **Test**: `python3 -u tools/friends/serve.py 8765 8773`, then `python3 tools/ball/net.py 8773 join`, `both`, `match 1` to `3`, `look`, `leave`; `bad` = a bad line (130 ms, a quarter lost), `good` ends it. Score must be the same on both pages.
