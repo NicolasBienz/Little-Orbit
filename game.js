@@ -75887,7 +75887,7 @@ function mzBend(E,on){const L=E.lf;if(!L)return;const M=E.mdl;if(!M.sp){M.sp=[];
   to('bs',L.BS*w+cl(L.yr*.16,-.4,.4)-ws*1.4);to('bp',L.BP*w+(hunt&&sp>1?-.05:0)+.02*br);to('bt',L.BT*w);const x0=L.x,z0=L.z;L.x+=L.hx;L.z+=L.hz;L.rx=x0;L.rz=z0;
   if(!E.tail){const k=1-Math.exp(-dt*5);E.tu=(E.tu||0)+(L.TU*w-(E.tu||0))*k;E.ts=(E.ts||0)+(L.TS*w+.10*S(L.t*.37+L.s)-(E.ts||0))*k;E.tw=(E.tw??1)+((w>.3?L.TW:hunt?1.5:1)-(E.tw??1))*k;}
   /* the feet: held, let go, or one of them moved a little */
-  M.feet.forEach((F,i)=>{const g=L.g[i],on=g.on&&w>.35&&!air&&F.w;if(on){if(!F.tg)F.tg=new V3();M.root.localToWorld(F.tg.copy(g.v));F.g=1;F.gk=g.k*Math.min(1,w*1.2);}else if(F.g){F.g=0;F.t=0;F.from.copy(F.w);F.h=.05;F.d=.20;}g.on=0;if(F.o&&(sp>.8||air))F.o.multiplyScalar(Math.exp(-dt*5));if(i<4&&!lie&&(L.bk0>.04||Math.abs(L.bx0)>.03)){const o=F.o||(F.o=new V3()),z=i<2?-L.bk0*1.1:0,x=L.bx0*(Math.sign(F.rest.x)===-Math.sign(L.bx0)?1:.3);if(o.z>z&&z)o.z=z;if(Math.abs(o.x)<Math.abs(x))o.x=x;if(F.w&&F.t>=1&&!F.g&&still){_v.copy(F.rest).add(o);M.root.localToWorld(_v);if(_v.distanceTo(F.w)>.14&&L.fd>.12)L.fi=i,L.fd=.12;}}});
+  M.feet.forEach((F,i)=>{const g=L.g[i],on=g.on&&w>.35&&!air&&F.w;if(on){if(!F.tg)F.tg=new V3();M.root.localToWorld(F.tg.copy(g.v));F.g=1;F.gk=g.k*Math.min(1,w*1.2);}else if(F.g){F.g=0;if(F.w){/* none while it's in the air or on its way up a wall */F.t=0;F.from.copy(F.w);F.h=.05;F.d=.20;}}g.on=0;if(F.o&&(sp>.8||air))F.o.multiplyScalar(Math.exp(-dt*5));if(i<4&&!lie&&(L.bk0>.04||Math.abs(L.bx0)>.03)){const o=F.o||(F.o=new V3()),z=i<2?-L.bk0*1.1:0,x=L.bx0*(Math.sign(F.rest.x)===-Math.sign(L.bx0)?1:.3);if(o.z>z&&z)o.z=z;if(Math.abs(o.x)<Math.abs(x))o.x=x;if(F.w&&F.t>=1&&!F.g&&still){_v.copy(F.rest).add(o);M.root.localToWorld(_v);if(_v.distanceTo(F.w)>.14&&L.fd>.12)L.fi=i,L.fd=.12;}}});
   if(still&&!lie&&M.feet[0].w&&(L.fd-=dt)<=0){L.fd=hunt?rnd(.35,1.1):rnd(.8,2.6);const f0=L.fi,i=f0!=null?f0:Math.floor(Math.random()*6),F=M.feet[i];L.fi=null;if(leg(E,i)&&F.t>=1&&!F.g){if(f0==null)(F.o||(F.o=new V3())).set(rnd(-.10,.10),0,rnd(-.15,.13));if(i===5)F.o.x*=2;F.t=0;F.from.copy(F.w);F.h=rnd(.06,.15);F.d=rnd(.20,.32);b.vy-=.18;L.X+=0;}}
   L.Jw=(L.J||0)*w;L.J=0;L.X=L.Y=L.Z=L.YW=L.BS=L.BP=L.BT=L.TU=L.TS=0;L.TW=1;L.gwn=L.gw;L.gw=1;L.hu=Math.max(0,L.hu-dt*2.6);};
  /* where it looks, after everything else */
@@ -97674,7 +97674,7 @@ if(fn(globalThis.LINE_WIRE))globalThis.LINE_WIRE(LINE);
    CO.tick = functions(dt) for every frame while a line is open, CO.pulse = functions for four times a second, also in a covered window (a worker's clock: a hidden window draws nothing). CO.when(event, fn): 'start' (role) 'join' (id) 'leave' (id, why) 'look' (id, look) 'rk' (id, rocket) 'say' (id, text) 'there' (he has landed) 'end' (why, role).
    CO.see() = what the screens show (13zy-co-7screen), CO.watch(fn) is told when it changed. CO.now() = the host's clock. CO.C = cleaners. CO.V = this version of the game (build.py writes it): only equal ones play together.
    Kept (CO.S): the code of one's own planet (the same every day, so friends can come back), one's name, the planets visited. Only in the Windows app; elsewhere nothing of this shows (CO.test = 1 before the start: everywhere, for tests). */
-var CO={role:null,id:'h',st:null,why:null,k:0,V:'faec0224d79a',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
+var CO={role:null,id:'h',st:null,why:null,k:0,V:'5014cfe199dd',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
 {
 const KEY='neon-orbit-friends-settings',MAX=8;
 /* ================= cleaners ================= */

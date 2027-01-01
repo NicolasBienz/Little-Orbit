@@ -168,6 +168,7 @@ def mzsee():
     """what he sees stands where it stands at the host's"""
     mready();c=js(a('JSON.stringify(M9.lane(60,4))'));a(f'profile.hp=hpMax();VIT.inv=99;M9.at({c[0]});1');b(f'profile.hp=hpMax();VIT.inv=99;M9.at({c[1]});1');time.sleep(3);ok=[]
     for i in range(4):w=mzworlds();say('   seen, middle, farthest m, other mode, only his:',w);ok+=[w[0]>4,w[1]<.6,w[4]<2];time.sleep(1)
+    for f in(a,b):f('VIT.inv=0;1')# shielded, nobody wakes a mini boss (playerIgnored)
     return all(ok)
 HP="M9.by(%s)?M9.by(%s).part.map(x=>+x.toFixed(2)).join(' '):'gone'"
 @case
@@ -183,7 +184,9 @@ def mzfight():
         time.sleep(.5)
     X=a('M9.xp()'),b('M9.xp()');b(f"M9.hit(M9.by({i}),'head',99);1");time.sleep(1);Y=a('M9.xp()'),b('M9.xp()');say('   far from the host:',i,X,Y,a(f'!M9.by({i})||!!M9.by({i}).dead'));ok+=[Y[0]==X[0],float(Y[1])>float(X[1])]
     b('window.BTT=[];if(!window.BTT0){window.BTT0=mzBonk;mzBonk=function(E,k){const h=profile.hp;BTT0(E,k);BTT.push(k+" "+Math.round(h-profile.hp));};}profile.hp=hpMax();1');a('profile.hp=hpMax();window.BTA=[];if(!window.BTA0){window.BTA0=mzBonk;mzBonk=function(E,k){BTA.push([k,E.co,+(E.p.angleTo(fp.p)*R).toFixed(1),+(E.near||0).toFixed(1),E.mode,E.mad||0,E.hall?1:0]);return BTA0(E,k);};}1');c=js(b('JSON.stringify(M9.lane(110,4))'));b(f'M9.at({c[2]},mzCellDir({c[4]},new V3()));1');time.sleep(.6)
-    a(f'for(const c of [{c[0]},{c[4]}]){{const E=M9.put(c,"chase");E.mad=30;}}1');ok.append(until(b,'profile.hp<hpMax()-20','true',30));say('   at the host by',a('JSON.stringify(BTA)'));say('   bitten:',b('BTT.join()'),b('Math.round(profile.hp)'),'the host',a('Math.round(profile.hp-hpMax())'),'after him:',a("MZ.mons.filter(E=>E.co==='1'&&E.mode!=='wander'&&E.mode!=='idle').length"));ok.append(float(a('profile.hp-hpMax()'))>-1)
+    a(f'for(const c of [{c[0]},{c[4]}]){{const E=M9.put(c,"chase");E.mad=30;(window.PUT||(window.PUT=[])).push(E);}}PUT.length');ok.append(until(b,'profile.hp<hpMax()-20','true',30));say('   at the host by',a('JSON.stringify(BTA)'));
+    if not ok[-1]:say('   why not:',a("(()=>{const q=COF.PL.get('1');return JSON.stringify([PUT.slice(-2).map(E=>E?E.coId+' '+E.dead+' '+MZ.mons.includes(E):0),q.ig,q.dn,q.y,q.lay,q.inv,q.mz&&[q.mz.ign,q.mz.safe,q.mz.hold,q.mz.hn,q.mz.hc],playerIgnored(),MZ.hold,MZ.mons.filter(E=>PUT.slice(-2).includes(E)||E.co==='1'&&!E.dead&&E.p.angleTo(q.p)*R<30).map(E=>[E.coId,E.mode,+(E.p.angleTo(q.p)*R).toFixed(1),E.wl?1:0,+(E.mad||0).toFixed(0),mzSees(E)?1:0,+(E.idleT||0).toFixed(1),+(E.atkT||0).toFixed(1),E.za?E.za.id:0,E.cell===mzCellOf(q.p)?1:0])])})()"),b('JSON.stringify([playerIgnored(),VIT.inv,HID.on,fp.y,NEED.trip?1:0,MZ.safe.has(mzCellOf(fp.p)),fp.p.toArray()])'),a("JSON.stringify(COF.PL.get('1').p.toArray())"))
+    say('   bitten:',b('BTT.join()'),b('Math.round(profile.hp)'),'the host',a('Math.round(profile.hp-hpMax())'),'after him:',a("MZ.mons.filter(E=>E.co==='1'&&E.mode!=='wander'&&E.mode!=='idle').length"));ok.append(float(a('profile.hp-hpMax()'))>-1)
     b('window.DW=0;{const t=setInterval(()=>{if(VIT.down){DW=1;clearInterval(t);}},30);}profile.hp=1;1');ok.append(until(b,'DW','1',30));ok.append(until(b,'!VIT.down&&profile.hp>10','true',25));time.sleep(1);say('   down and up:',ok[-2:],b('mzWild().toFixed(2)'));return all(ok)
 @case
 def mzpics():
@@ -445,14 +448,15 @@ def rwatch(q,t,f='RM3.pack()'):
     L=[];e=time.time()+t
     while time.time()<e:L.append(js(q(f)));time.sleep(.3)
     return L
+def beye(js_):
+    # the host must have him up there first: a blow from the floor is refused (a real jump is under 6 m behind, 11.6 m are allowed)
+    b('RM3.to(0);1');time.sleep(.3);return b(js_)
 @case
 def redeyes():
     """blows of both count for the same eye; the one who shuts it is thrown, the other sees it; dizzy, a wave out of the walls, the same monsters"""
     ok=[rready()];time.sleep(1);p0=js(a('RM3.pack()'));say('   blows for an eye',p0['need'])
-    both('RM3.to(0)');time.sleep(.6);a('RM3.to(0);RM3.hit(0);1');time.sleep(.2)
-    b('RM3.to(0);1');time.sleep(.3)# he has fallen from the eye by now: the host must see him up there before the blow
-    b('RM3.to(0);RM3.hit(0);1');time.sleep(.6);x,y=[js(q)for q in both('RM3.pack()')];say('   took',x['took'],y['took'],b("$('toast').innerText"));ok+=[x['took'][0]==2,y['took'][0]==2]
-    for i in range(p0['need']-2):b('RM3.to(0);RM3.hit(0);1');time.sleep(.5)
+    both('RM3.to(0)');time.sleep(.6);h=[a('RM3.to(0);RM3.hit(0)')];time.sleep(.5);h+=[a('JSON.stringify([BOSS.eyes[0].took||0,BOSS.mode,BOSS.dizzy||0,BOSS.eyes[0].shut,VIT.down||0,bossInRoom(),COMR.stat().m])'),beye('RM3.to(0);RM3.hit(0)')];time.sleep(.6);say('   the two blows',h,a('JSON.stringify([BOSS.eyes[0].took||0,BOSS.mode,BOSS.dizzy||0,BOSS.eyes[0].shut,VIT.down||0,bossInRoom(),COMR.stat().m])'),b('JSON.stringify([BOSS.eyes[0].took||0,BOSS.mode,BOSS.dizzy||0,BOSS.eyes[0].shut,VIT.down||0,bossInRoom(),COMR.stat().m])'));x,y=[js(q)for q in both('RM3.pack()')];say('   took',x['took'],y['took'],b("$('toast').innerText"));ok+=[x['took'][0]==2,y['took'][0]==2]
+    for i in range(p0['need']-2):beye('RM3.to(0);RM3.hit(0);1');time.sleep(.5)
     L=[];e=time.time()+7
     while time.time()<e:L.append([js(q)for q in both('RM3.pack()')]+[a('RM3.near()'),b("[+(fp.y).toFixed(1),document.body.classList.contains('grabbed')].join()")]);time.sleep(.35)
     say('   the guest in the fist: at his',[q[3]for q in L][:16]);say('      at the host',[(q[0]['film'],q[2])for q in L][:16]);x,y=L[-1][:2];say('   eyes',x['eyes'],y['eyes'],'film',x['film'],'grab',y['grab'])
