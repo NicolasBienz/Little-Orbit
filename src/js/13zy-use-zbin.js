@@ -28,5 +28,5 @@ binSwing:'foley-plastic-slide .35 r1.1',                                        
 binToss:'whoosh-medium-soft .25 r1.3',
 binIn:'foley-paper-slide .45 r.8 + impact-light-soft .5 r.8 @.02',                 /* something lands in it */
 /*end*/});
-POKE.rubbishbin={get 0(){const k=heldItem();return k&&!BIN.KEEP.has(k)?'Throw away':'Open';},1:'',2:[],3:q=>{if(BIN.ask)return false;const far=COW&&COW.far&&COW.far(),k=far?null:heldItem();if(k&&BIN.KEEP.has(k)){toast('This one stays with you');open(q);return;}if(!far)useHand(q.o,mouth(q),.5);const X=open(q,!!k);if(k)ask(q,k,X);}};
+POKE.rubbishbin=[()=>{const k=heldItem();return k&&!BIN.KEEP.has(k)?'Throw away':'Open';},'',[],q=>{if(BIN.ask)return false;const far=COW&&COW.far&&COW.far(),k=far?null:heldItem();if(k&&BIN.KEEP.has(k)){toast('This one stays with you');open(q);return;}if(!far)useHand(q.o,mouth(q),.5);const X=open(q,!!k);if(k)ask(q,k,X);}];
 }
