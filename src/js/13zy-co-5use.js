@@ -65,7 +65,9 @@ let ready=0;const rows=()=>{if(ready)return;ready=1;wraps();const lamps=[...LAMP
   row(lamps,{sw:v=>v===0?0:one(v)},{sw:(k,r)=>{ROOM.lampT=0;if(r.sw!=null)click(k);}});
   row(['devbench'],{gpl:v=>v===null||Number.isInteger(v)&&v>0&&v<=6?v:undefined},{gpl:()=>{}});
   row(['devspk','devspw','devspc'],{spo:v=>v===null||v===1?v:undefined},{spo:(k,r)=>click(k,r.spo?.9:1.2)});
-  row(['tvset','tvwall'],{tv:v=>v===null||Number.isInteger(v)&&v>0&&v<=TVC.ch.length?v:undefined},{tv:(k,r)=>click(k,r.tv?1.1:.85)});
+  row(['devsmk'],{al:v=>v===null||Number.isInteger(v)&&Math.abs(v-Date.now()/1000)<60?v:undefined},{al:(k,r)=>click(k,1.3)});
+  row(['devcam','devcamc'],{co:v=>v===null||v===1?v:undefined},{co:(k,r)=>click(k,r.co?.9:1.2)});
+  row(['tvset','tvwall'],{tv:v=>v===null||Number.isInteger(v)&&v>0&&(v<=TVC.ch.length||v>20&&v<=20+SCAM.MAX)?v:undefined},{tv:(k,r)=>click(k,r.tv?1.1:.85)});
   row(['robovac'],{off:one},{off:(k,r)=>{const S=VAC.m.get(k);if(S&&!r.off)S.go=1;click(k,1.3);}});
   row([...PLAYS],{song:(v,r)=>Number.isInteger(v)&&v>=0&&v<=5+(r.tapes||[]).length?v:undefined},{song:(k,r)=>screen(r)});
   row(['xscreen','xwscreen'],{lk:(v,r)=>{const L=progs(r),p=C.obj(v)&&v.p;return L.includes(p)?{...(r.lk||{}),s:MPL.styleOf(r),p}:undefined;}},{lk:(k,r,old)=>{if(lkBut(r,'p')!==lkBut(old,'p'))return false;const L=progs(r),p=styLook(ITEM_BY[r.type],r).p,b=styLook(ITEM_BY[r.type],old).p,o=ob(k);if(L[(L.indexOf(b)+1)%L.length]!==p)return false;const lk=r.lk;if(old.lk)r.lk=old.lk;else delete r.lk;soft(wpos('items',k),()=>POKE[r.type][3]({o,k,r}));r.lk=lk;}});
