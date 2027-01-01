@@ -1997,7 +1997,7 @@ body.visiting :is(.pinTop,#pinMail,#pinTabs :is([data-p=quest],[data-p=career],[
 @media (prefers-reduced-motion:reduce){#menuCo *,#coHud *{animation:none!important;transition:none!important}}
 /* darts, pool, table tennis (13zy-game-*) */
 #gamH{position:fixed;inset:0;z-index:23;pointer-events:none;font:700 16px/1.1 Fredoka,system-ui,sans-serif;color:#14112b;user-select:none;-webkit-user-select:none}#gamH[hidden],#gamH [hidden]{display:none!important}
-body.gameOn #hotbar,body.gameOn #fpbar,body.gameOn #quests,body.gameOn #luxH,body.gameOn #lotB,body.gameOn #mailChip,body.gameOn #cross{display:none!important}
+body.gameOn #hotbar,body.gameOn #fpbar,body.gameOn #quests,body.gameOn #luxH,body.gameOn #lotB,body.gameOn #mailChip,body.gameOn #hpB,body.gameOn #cross{display:none!important}
 #gamH .w{position:absolute;left:50%;top:17%;transform:translateX(-50%);font-size:clamp(34px,6.2vh,64px);color:#ffd23f;-webkit-text-stroke:10px #14112b;paint-order:stroke fill;white-space:nowrap;opacity:0}#gamH .w.on{animation:gaW 1.25s cubic-bezier(.2,1.6,.4,1) both}#gamH .w.g{color:#8df08a}#gamH .w.r{color:#ff8a6a}
 @keyframes gaW{0%{opacity:0;transform:translateX(-50%) scale(.3) rotate(-7deg)}16%{opacity:1;transform:translateX(-50%) scale(1.06) rotate(-3deg)}24%,78%{opacity:1;transform:translateX(-50%) scale(1) rotate(-3deg)}100%{opacity:0;transform:translateX(-50%) translateY(-22px) rotate(-3deg)}}
 @media(prefers-reduced-motion:reduce){#gamH .w.on{animation:gaW2 1.25s both}@keyframes gaW2{0%,85%{opacity:1}100%{opacity:0}}}
@@ -2014,6 +2014,11 @@ body.gameOn #hotbar,body.gameOn #fpbar,body.gameOn #quests,body.gameOn #luxH,bod
 /* darts: where his hand points, and how still it is */
 #gamH .da{position:absolute;left:0;top:0;width:0;height:0}#gamH .da i{position:absolute;left:0;top:0;border:4px solid #fff7e4;border-radius:50%;box-shadow:0 0 0 2.5px #14112b,inset 0 0 0 2.5px #14112b;transform:translate(-50%,-50%);box-sizing:border-box}#gamH .da b{position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:50%;background:#ff5a3a;box-shadow:0 0 0 2.5px #14112b}#gamH .da.ok i{border-color:#8df08a}#gamH .da.no i{border-color:#ff8a6a}
 @media(max-height:620px),(max-width:900px){#gamH .k{font-size:12px;gap:4px 8px;padding:6px 10px}#gamH kbd{font-size:11px;padding:2px 5px}#gamH .s .t b{font-size:25px}#gamH .s .t{padding:5px 11px;min-width:96px}}
+/* pool: how far the cue is drawn, where its tip meets the ball, the balls that are left */
+#gamH .po{position:absolute;right:24px;bottom:84px;display:flex;align-items:flex-end;gap:14px}#gamH .po .pw{width:26px;height:190px;border:4px solid #14112b;border-radius:15px;background:#fff7e4;overflow:hidden;box-shadow:0 4px 0 #14112b}#gamH .po .pw i{display:block;width:100%;height:100%;transform-origin:50% 100%;transform:scaleY(0);background:linear-gradient(0deg,#3fb85a,#ffd23f 55%,#e8452e)}
+#gamH .po .sp{position:relative;width:92px;height:92px;border:4px solid #14112b;border-radius:50%;background:radial-gradient(circle at 36% 30%,#fff,#fbf3dc 45%,#e0d2ac);box-shadow:0 4px 0 #14112b}#gamH .po .sp.on{background:#ffe9a0}#gamH .po .sp i{position:absolute;left:50%;top:50%;width:16px;height:16px;margin:-8px;border-radius:50%;background:#3f6fb0;border:3px solid #14112b;box-sizing:border-box}
+#gamH .pb{display:inline-flex;gap:3px;flex-wrap:wrap;justify-content:center}#gamH .s .c .pb{max-width:260px}#gamH .pb .b{width:15px;height:15px;border-radius:50%;border:2px solid #14112b;box-sizing:border-box;background:var(--c)}#gamH .pb .b.s{background:linear-gradient(180deg,#fbf3dc 26%,var(--c) 26% 74%,#fbf3dc 74%)}
+@media(max-height:620px),(max-width:900px){#gamH .po{right:12px;bottom:70px}#gamH .po .pw{height:120px;width:20px}#gamH .po .sp{width:68px;height:68px}}
 /* the card under the picture while he trains (13zy-dev-2gym) */
 #gymBar{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:60;width:min(600px,calc(100vw - 24px));box-sizing:border-box;padding:9px 16px 8px;background:#fff2d6;border:3px solid #14112b;border-radius:18px;box-shadow:0 5px 0 #14112b;color:#14112b;font:600 14px Fredoka,system-ui,sans-serif;user-select:none}
 #gymBar[hidden]{display:none}

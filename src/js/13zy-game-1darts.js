@@ -27,7 +27,7 @@ const BO=['o','Board',NAMES,'classic'],bo=d=>['o','Board',NAMES,d],sty=(id,name,
 for(const[id,name,price,more]of[['gamdart','Dartboard',260,{wall:1}],['gamdarts','Dartboard stand',420,{}]]){const it={id,name,cat:'home',th:'earth',price,make:LATER,...more};ITEMS.push(it);ITEM_BY[id]=it;const b=BROOMS.house.find(r=>r[0]==='sports');if(b)b[2].push(id);}RAD.gamdarts=.55;
 const post={near:16,ink:.006,after(g,rec,L){const s=ITEM_BY[rec.type||'gamdart'].sty.by[L.s],z=s.fz;hang(g,L.o||'classic',0,Y,z+.0008);}};
 /* ================= on a wall ================= fz = where its face is */
-zxStyled('gamdart',{...post,sz:[.7,1.4,{h:.6}],styles:[
+zxStyled('gamdart',{...post,styles:[
  sty('cabinet','Cabinet',[['a','Wood',WP,'mahog'],['b','Inside','FAB,VEL,P','vgrn'],['h','Metal',MM,'brass'],BO],(K,L,rec,Z)=>{const a=K.a,w=.64,h=.70,d=.075;Z.b(w,h,.014,a,0,Y,.008,{gr:'v',b:.003});Z.b(w-.05,h-.05,.008,K.b,0,Y,.018,{b:.002});two(e=>{Z.b(.022,h,d,a,e*(w/2-.011),Y,d/2,{gr:'v',b:.004});Z.b(w,.022,d,a,0,Y+e*(h/2-.011),d/2,{gr:'h',b:.004});});
    Z.b(w+.06,.026,d+.03,a,0,Y+h/2+.012,(d+.03)/2,{gr:'h',b:.008});Z.pl([[-.30,0],[.30,0],[.24,.05],[.10,.07],[0,.10],[-.10,.07],[-.24,.05]],.030,a,0,Y+h/2+.024,.018,{b:.004});lat(Z,[[0,0],[.022,0],[.020,.007],[0,.011]],K.h,Y+h/2+.066,.033,24);
    /* both doors stand open: slates and two rows of darts */two(e=>Z.at(e*w/2,Y,d,e*.42,()=>{Z.b(w/2,h,.018,a,e*w/4,0,0,{gr:'v',b:.004});Z.b(.006,.07,.022,K.h,0,.22,.004,{b:.002});Z.b(.006,.07,.022,K.h,0,-.22,.004,{b:.002});slate(Z,K,.24,.38,e*w/4,.10,.014,0,a);spare(Z,a,e*w/4,-.245,.008,4);Z.sp(.010,K.h,e*(w/2-.03),0,.018);}));drum(Z,Y,.022,null);},{fz:.067}),

@@ -66,7 +66,7 @@ GAM.over=(W,w)=>{const H=GAM.on;if(!H||H.W!==W)return;const me=w===W.me,solo=!W.
 const tick=dt=>{const H=GAM.on,T=hsAv();if(!H)return;dt=Math.min(dt,.05);HS.film=1;const o=objs.items.get(H.key),r=state.items[H.key];if(!T||VIT.down||flight||fp.inRocket||!r||!o){GAM.leave(1);return;}const{W}=H,S=W.S,A=W.A[W.me];if(o!==W.o){W.o=o;H.o=o;}H.t+=dt;H.tt+=dt;hsShow();
  if(GAM.net)GAM.net.pre(H,dt);if(GAM.on!==H)return;W.pause=H.menu&&!(GAM.net&&GAM.net.mate(H));if(!(W.pause&&H.menuT>.6&&W.live&&!H.over&&W.g&&W.g.done<0))W.step(dt);H.menuT=H.menu?(H.menuT||0)+dt:0;if(H.over&&W.t>H.over&&!H.menu){H.over=0;GAM.menu(H);}
  const own=H.view==='fp';A.P.own=own;BALP.draw(A,S,T,avatar,dt);W.draw(dt);S.W(A.x,0,A.z,_a);const l=_a.length();fp.p.copy(_a).divideScalar(l);fp.y=l-R;S.W(A.x+Math.sin(A.yaw),0,A.z+Math.cos(A.yaw),_b).sub(_a);_b.addScaledVector(fp.p,-_b.dot(fp.p)).normalize();fp.f.copy(_b);lastP.copy(fp.p);
- selfNoHead(own);view(H,dt);GAM.frame(H,dt);};
+ selfNoHead(own||!!(W.K.noHead&&W.K.noHead(W,H)));view(H,dt);GAM.frame(H,dt);};
 GAM.tick=tick;
 /* ================= the picture ================= K.cam puts it (in the thing's metres), here it gets there softly and not through a wall */
 const RY=new THREE.Raycaster(),pos=V(),look=V();

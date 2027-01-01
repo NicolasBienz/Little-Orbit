@@ -236,4 +236,4 @@ It is called 13zy-co-* because it needs `CO.kind` at the top level, and that sta
 ## 13zy-game-0net.js (darts, pool, table tennis together; header = manual)
 - Seat 0 runs the game and sends how it stands (`gs`, every 2 s and at a start); what counts goes as an event (`ge`) from whoever did it; aim and bat quick (`gq`). Nobody waits for the line: an event that comes early waits till the bodies are there (`K.ready`).
 - A right click on a thing where somebody plays alone or against the computer = sitting down with him, a new game begins. The bodies are moved by the events at everybody's, no poses are sent (`X.bal`).
-- Test: `python3 tools/games/net.py PORT gamdart join play auto 60 look host leave` (friends/serve.py runs).
+- Test: `python3 tools/games/net.py PORT gamdart join play auto 60 look leave play host leave` (friends/serve.py runs).
