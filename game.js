@@ -97674,7 +97674,7 @@ if(fn(globalThis.LINE_WIRE))globalThis.LINE_WIRE(LINE);
    CO.tick = functions(dt) for every frame while a line is open, CO.pulse = functions for four times a second, also in a covered window (a worker's clock: a hidden window draws nothing). CO.when(event, fn): 'start' (role) 'join' (id) 'leave' (id, why) 'look' (id, look) 'rk' (id, rocket) 'say' (id, text) 'there' (he has landed) 'end' (why, role).
    CO.see() = what the screens show (13zy-co-7screen), CO.watch(fn) is told when it changed. CO.now() = the host's clock. CO.C = cleaners. CO.V = this version of the game (build.py writes it): only equal ones play together.
    Kept (CO.S): the code of one's own planet (the same every day, so friends can come back), one's name, the planets visited. Only in the Windows app; elsewhere nothing of this shows (CO.test = 1 before the start: everywhere, for tests). */
-var CO={role:null,id:'h',st:null,why:null,k:0,V:'c15bb3be781c',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
+var CO={role:null,id:'h',st:null,why:null,k:0,V:'df1a0e890916',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
 {
 const KEY='neon-orbit-friends-settings',MAX=8;
 /* ================= cleaners ================= */
@@ -100323,7 +100323,7 @@ const inside=p=>{let b=null,bd=-1e9;const m=p?{x:p.dot(B.X)*R,z:p.dot(B.F)*R}:{x
 /* the way in while the gates are shut */
 let TH=null;const gates=()=>{if(!COMR.on){if(TH){for(const h of TH.L)h.off();TH=null;}return;}if(TH&&TH.d===MZ.doors)return;if(TH)for(const h of TH.L)h.off();TH={d:MZ.doors,L:(MZ.doors||[]).map(D=>MZRN.add({p:mzCellDir(D.n,new V3()).clone().lerp(mzCellDir(D.c,new V3()),.25).normalize().multiplyScalar(R),r:3,t:()=>COMR.on&&COMR.fight()&&(B.shut||0)>.5&&fp&&!bossInRoom()&&!VIT.down?'Go in':null,use(){const p=mzCellDir(D.c,new V3()).clone();MZRN.stand(p.multiplyScalar(R),_c.copy(B.C).multiplyScalar(R));VIT.inv=Math.max(VIT.inv||0,1.5);}}))};};
 /* ================= every frame ================= */
-const off=()=>{for(const[id,G]of FILMS)filmOff(id,G);SL.clear();JOBS=[];later=[];ST=null;said='';ON=new Set();if(COMR.was==='g'&&BEAT.on&&!BEAT.src)BEAT.p0=performance.now()/1000-BEAT.t;if(BMUS.src&&rate!==1){BMUS.src.playbackRate.value=1;rate=1;}for(const h of B.hands||[])if(h.a)h.a.co=undefined;};
+const off=()=>{for(const[id,G]of FILMS)filmOff(id,G);SL.clear();JOBS=[];later=[];ST=null;fresh=0;said='';ON=new Set();if(COMR.was==='g'&&BEAT.on&&!BEAT.src)BEAT.p0=performance.now()/1000-BEAT.t;if(BMUS.src&&rate!==1){BMUS.src.playbackRate.value=1;rate=1;}for(const h of B.hands||[])if(h.a)h.a.co=undefined;};
 {const t0=bossTick;bossTick=function(dt){const on=COMZ.on&&!MZRD.on&&!!B.live&&!!B.g&&!B.gone;if(on!==COMR.on||COMR.g!==(on&&COMZ.g)){safely(off);COMR.on=on;COMR.g=on&&COMZ.g;COMR.was=COMR.g?'g':'h';if(on)part=-1;if(on&&!COMZ.g)N=Math.max(N,1);safely(gates);}
   if(!on)return t0(dt);COMR.co=null;safely(count,dt);const T=B.t;if(COMZ.g){if(fresh)safely(take);if(B.mode==='fight'||B.dead)safely(jobs);}else HOME={on:B.standOn,st:BHST.stood,t:BHST.stoodT};
   t0(dt);if(B.gone)return;if(B.t===T)B.t+=dt;if(COMZ.g&&ST){const d=ST.t/1000+(CO.now()-ST.T)/1000-B.t;if(Math.abs(d)>2)B.t+=d;else B.t+=Math.max(-dt*.5,Math.min(dt*.5,d));}
