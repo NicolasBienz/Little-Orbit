@@ -278,6 +278,8 @@ def mzrooms():
     say('  ',a('window.PE||0'),b('window.PE||0'),ok);return all(ok)
 def deep(d,by=b):
     """both on floor d of a new run (above ground before): one asks at the hatch, the other says yes"""
+    if a('MZRD.on')=='true' or b('MZRD.on')=='true':# another case ended down there
+        for f in(a,b):f('MZRN.shut();MZRN.home();1')
     until(a,"!MZRD.on&&!MZRD.tr",'true',20);until(b,"!MZRD.on&&!MZRD.tr",'true',20)
     for f in(a,b):f('M9.safe=1;VIT.inv=0;MZRN.shut();1')
     by(f"MZRN.start({{d:{d}}});1");time.sleep(.8);r=a("$('coDeep')?.innerText"),b("$('coDeep')?.innerText");(a if by==b else b)(f"MZRN.start({{d:{d}}});1")
@@ -290,14 +292,22 @@ def mzsame():
         deep(d);time.sleep(.6);x,y=[js(q)for q in both('M9.kids()')];w=[(i,p,q)for i,(p,q)in enumerate(zip(x,y))if p!=q];f=both('M9.floor()');say('  ',d,len(x),len(y),'differ',w[:6],'· doors',f[0].split(' ')[3]==f[1].split(' ')[3],f[0].split(' ')[4:]==f[1].split(' ')[4:]);ok+=[len(x)==len(y),len(w)<4]
         for f in(a,b):f("MZRN.home();1")
     return all(ok)
-def monsters(n=12,gap=.5):
-    """how far apart the same ones are, how many there are, how often they do the same"""
-    D=[];S=N=0;L=[]
-    for i in range(n):
-        x,y=[js(q)for q in both('M9.mon()')];k=set(x)&set(y);L.append((len(x),len(y)))
-        for i in k:D.append(_m.dist(x[i][1:4],y[i][1:4]));N+=1;S+=x[i][0]==y[i][0]
-        time.sleep(gap)
-    D.sort();return dict(host=L[-1][0],guest=L[-1][1],middle=round(D[len(D)//2],2)if D else None,far95=round(D[int(len(D)*.95)],2)if D else None,far=round(D[-1],2)if D else None,jobs=f'{S}/{N}')
+def monsters(secs=6):
+    """how far apart the same ones are, how many there are, how often they do the same. They run, and a friend sees them a moment later: both pages write down every 50 ms where they are, and the shift in time that fits best is looked for ('later', ms; .2 s is right)"""
+    both("window.TK_=[];window.TI_&&clearInterval(TI_);window.TI_=setInterval(()=>{TK_.push([Date.now(),JSON.parse(M9.mon())]);if(TK_.length>%d)clearInterval(TI_);},50);1"%int(secs*20));time.sleep(secs+.6);A,B=[js(q)for q in both('JSON.stringify(TK_)')];best=None
+    def at(k,t):
+        for(t0,x),(t1,y)in zip(A,A[1:]):
+            if t0<=t<=t1 and k in x and k in y:f=(t-t0)/max(1,t1-t0);return[x[k][0]]+[p+(q-p)*f for p,q in zip(x[k][1:4],y[k][1:4])]
+    for lag in range(50,451,50):
+        D=[];S=0
+        for t,m in B[::2]:
+            for k in m:
+                p=at(k,t-lag)
+                if p:D.append(_m.dist(p[1:4],m[k][1:4]));S+=p[0]==m[k][0]
+        D.sort()
+        if D and(best is None or D[len(D)//2]+D[int(len(D)*.95)]<best[0]):best=(D[len(D)//2]+D[int(len(D)*.95)],lag,D,S)
+    if not best:return dict(host=len(A[-1][1]),guest=len(B[-1][1]),middle=None,far95=None,far=None,jobs='0/0',later=None)
+    _,lag,D,S=best;return dict(host=len(A[-1][1]),guest=len(B[-1][1]),middle=round(D[len(D)//2],2),far95=round(D[int(len(D)*.95)],2),far=round(D[-1],2),jobs=f'{S}/{len(D)}',later=lag)
 @case
 def mzdeep():
     """the Depths: a vote at the hatch, the same floor, doors and key for both, monsters with a job, own bags, one falls, deeper, home"""
@@ -324,11 +334,11 @@ def mzhall(L=os.environ.get('D','3,4,6,9,12,15')):
             for p,q in B:seen.add(p[5].split(' ')[0]+('=' if p[5].split(' ')[0]==q[5].split(' ')[0] else '~'))
             if i%6==0:say('     ',B or(len(x),len(y)))
             time.sleep(.4)
-        m=monsters(8);say('      apart',m,'did',sorted(seen));o+=[abs(m['guest']-m['host'])<3,(m['middle']or 0)<.6]
+        m=monsters(4);say('      apart',m,'did',sorted(seen));o+=[abs(m['guest']-m['host'])<3,(m['middle']or 0)<.6]
         for f in(a,b):f('M9.safe=0;VIT.inv=0;HL.length=0;1')
         t0=time.time()
         while time.time()-t0<40 and'0'in(a('HL.length'),b('HL.length')):
-            for f in(a,b):f('profile.hp=hpMax();MZRD.run.rel.ghost=0;if(!HL.length&&performance.now()-(window.HT||0)>5000){HT=performance.now();const E=M9.role("boss");E?M9.to(E,2.2):M9.hall(1);}1')
+            for f in(a,b):f('profile.hp=hpMax();MZRD.run.rel.ghost=0;if(HL.length)VIT.inv=3;/* had his: nobody goes for him now, so it must turn to the other */if(!HL.length&&performance.now()-(window.HT||0)>5000){HT=performance.now();const E=M9.role("boss");E?M9.to(E,2.2):M9.hall(1);}1')
             time.sleep(.25)
         say('      hit me: host',a('HL.join()'),'· guest',b('HL.join()'),round(time.time()-t0),'s',a('JSON.stringify([VIT.inv,playerIgnored(),HID.on,+(fp.y||0).toFixed(2),M9.role("boss")?+(M9.role("boss").p.angleTo(fp.p)*R).toFixed(1):0,profile.hp])'),b('JSON.stringify([MZRN.shown(),VIT.inv,playerIgnored(),HID.on,+(fp.y||0).toFixed(2),M9.role("boss")?+(M9.role("boss").p.angleTo(fp.p)*R).toFixed(1):0,mousePanel(),profile.hp,hpMax()])'))
         if g:o.append('0'not in(a('HL.length'),b('HL.length')))
@@ -359,8 +369,8 @@ def mzcut2():
     """how fast the monsters are in their places again after a broken line"""
     mready();ok=[]
     for d in(5,6):
-        deep(d);time.sleep(2);say('   before',monsters(5));b('LINE_WIRE.cut(5000);1');until(b,'CO.st','lost',12);until(b,'CO.st','out',25)
-        for i in range(8):m=monsters(3,.4);say('     ',m,b('JSON.stringify([CO.now()-performance.now()|0])'),b('JSON.stringify(COMZ.stat())')[:200])
+        deep(d);time.sleep(2);say('   before',monsters(3));b('LINE_WIRE.cut(5000);1');until(b,'CO.st','lost',12);until(b,'CO.st','out',25)
+        for i in range(8):m=monsters(1.2);say('     ',m,b('JSON.stringify([CO.now()-performance.now()|0])'),b('JSON.stringify(COMZ.stat())')[:200])
         ok.append(m['middle']<.6)
         for f in(a,b):f("MZRN.home();1")
     return all(ok)
@@ -381,7 +391,13 @@ def mzfour():
     for f in(c,d_):f("(()=>{const D=MZRD.F.hall.doors.find(d=>d.k==='grate');MZRN.stand(mzCellDir(D.n,new V3()),D.W.o);const q=MZRN.things.find(q=>typeof q.t==='function'&&q.t()==='Go in');if(q)q.use();return 1})()")
     IN="MZRD.F.hall.cells.includes(mzCellOf(fp.p))";time.sleep(.6);x=ALL(IN);say('   inside:',x);ok.append(x==['true']*4);h=a("(()=>{const E=M9.role('boss');return E?[E.hp,E.hp0]:MZ.mons.length})()");say('   guardian',h)
     M=[js(f('M9.mon()'))for f in A];say('   how many each sees',[len(m)for m in M])
-    d_("M9.safe=0;VIT.inv=0;profile.hp=1;hurt(50);1");ok.append(until(d_,'!!VIT.down','true',4));ok.append(until(d_,'!VIT.down','true',20));time.sleep(.6);x=d_(IN);say('   up again, inside:',x,d_('MZRN.hall().st'));ok.append(x=='true'or d_('MZRN.hall().st')!='1');d_('M9.safe=1;1')
+    # a relic of his may take one blow (block, ghost), and while he still picks relics he can't be hit
+    d_("M9.safe=0;1")
+    for i in range(8):
+        x=d_("(()=>{VIT.inv=0;profile.hp=1;const q=[MZRN.shown(),playerIgnored(),HID.on,!!VIT.down],r=hurt(50);return JSON.stringify([...q,r,profile.hp,!!VIT.down])})()")
+        if js(x)[6]:break
+        time.sleep(.3)
+    say('   the blow:',i+1,x);ok.append(until(d_,'!!VIT.down','true',4));ok.append(until(d_,'!VIT.down','true',20));time.sleep(.6);x=d_(IN);say('   up again, inside:',x,d_('MZRN.hall().st'));ok.append(x=='true'or d_('MZRN.hall().st')!='1');d_('M9.safe=1;1')
     X=ALL('M9.xp()')
     for i in range(200):
         for f in(b,c,d_,a):f("(()=>{for(const E of MZ.mons)if(E.hall||E.role==='boss'){const i=E.part.findIndex(v=>v>0);if(i>=0)mzHitPart(E,i,{dmg:30,dir:E.h.clone().negate()});}return 1})()")
