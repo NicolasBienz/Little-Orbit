@@ -71,7 +71,7 @@ COB.go=()=>{if(!COB.may()){const g=COB.G;if(g&&g.ok&&g.aw||!CO.P.get('h')?.here)
   COB.on=true;dress();money();CO.send('bo',1);I.fresh();return true;};
 COB.off=()=>{if(!COB.on&&!D0)return;COB.on=false;hold([]);try{CO.send('bo',0);}catch(e){}undress();undoStack.length=redoStack.length=0;};
 /* it closes in the middle of something: what he holds goes back first, he stands where he was */
-const let_go=()=>{try{if(PULL.on)PULL.stop();if(drag){if(drag.type==='path')pathCancel();if(drag.type==='resize'||drag.type==='lotmove'||drag.type==='lotturn'){clearGhost();if(drag.orig)state.lots[drag.lot]=drag.orig;}drag=null;pending=null;}if(fillEdit)closeFillPanel();SKE.id&&closePop();setTool('look');closePop();deselectLot();deselectWall();clearGhost();canvas.style.cursor='';}catch(e){console.error('friends',e);}};COB.letGo=let_go;
+const let_go=()=>{try{if(PULL.on)PULL.stop();if(GRIP.on){GRIP.cancel();drag=null;}if(drag){if(drag.type==='path')pathCancel();if(drag.type==='resize'||drag.type==='lotmove'||drag.type==='lotturn'){clearGhost();if(drag.orig)state.lots[drag.lot]=drag.orig;}drag=null;pending=null;}if(fillEdit)closeFillPanel();SKE.id&&closePop();setTool('look');closePop();deselectLot();deselectWall();clearGhost();canvas.style.cursor='';}catch(e){console.error('friends',e);}};COB.letGo=let_go;
 COB.close=()=>{if(!COB.on)return;let_go();try{if(!fp&&there())backHere();}catch(e){console.error('friends',e);}COB.off();if(there()&&!fp)enterFP();/* wishes still on their way get their answers all the same */};
 {const f0=enterFP;enterFP=function(){const r=f0.apply(this,arguments);if(COB.on&&fp)COB.off();return r;};}
 /* ================= the guest: what he built goes to the host ================= */

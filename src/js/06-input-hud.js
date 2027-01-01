@@ -16,6 +16,7 @@ canvas.addEventListener('pointerdown',e=>{
   if(fp&&LOTCAM.on&&!fp.inRocket){lotCamDown(e);return;}
   if(fp){fpDrag={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY};if(document.pointerLockElement!==canvas)lockPointer();else if(e.button===2)useClick();else if(e.button===0)leftUse();return;}
   /* the handles of a selected belt (12zt1e) */if((e.button===0||e.button===2)&&tool==='pick'&&BHN.key){const h=bhnPick(e,e.button===2?q=>q.k!=='+':null),d=h&&bhnStart(h,e,e.button===2?'turn':'move');if(d){closePop();canvas.focus();try{canvas.setPointerCapture(e.pointerId);}catch(x){}pointer={x:e.clientX,y:e.clientY};drag=d;hoverKey='~';return;}}
+  /* the handles of a roof, stairs, a wall, a room (13zy-grip) */{const d=GRIP.down(e);if(d){canvas.focus();try{canvas.setPointerCapture(e.pointerId);}catch(x){}pointer={x:e.clientX,y:e.clientY};drag=d;canvas.style.cursor='grabbing';hoverKey='~';return;}}
   /* grabbing a selected sofa's end arrow keeps it selected (its menu closes, its arrows stay) */
   if(e.button===0&&tool==='pick'&&SOFA.sel){aim({x:e.clientX,y:e.clientY});const s=pickSofaArrow();if(s){const k=SOFA.sel;closePop();SOFA.sel=k;sofaShowHandles();canvas.focus();canvas.setPointerCapture(e.pointerId);pointer={x:e.clientX,y:e.clientY};drag=sofaDragStart(s);if(drag){canvas.style.cursor='grabbing';hoverKey='~';return;}}}
   /* a sky bridge's bends (13zy-sky-edit) */if(e.button===0&&tool==='pick'&&SKE.id){const d=SKE.down(e);if(d){canvas.focus();try{canvas.setPointerCapture(e.pointerId);}catch(x){}pointer={x:e.clientX,y:e.clientY};drag=d;canvas.style.cursor='grabbing';hoverKey='~';return;}}
@@ -104,6 +105,7 @@ canvas.addEventListener('pointermove',e=>{
   if(drag?.type==='turn'){pointer={x:e.clientX,y:e.clientY};turnMove(drag,e);return;}
   if(drag?.type==='beltturn'){btTurnMove(drag,e);return;}
   if(drag?.type==='beltpt'){bhnMove(drag,e);return;}
+  if(drag?.type==='grip'){pointer={x:e.clientX,y:e.clientY};aim(pointer);GRIP.move(drag,e);return;}
   if(drag?.type==='resize'){pointer={x:e.clientX,y:e.clientY};aim(pointer);resizePreview();return;}
   if(drag?.type==='path'){pointer={x:e.clientX,y:e.clientY};pathMove(e);return;}
   if(drag?.type==='pipe'){pointer={x:e.clientX,y:e.clientY};aim(pointer);pipeMove();return;}
@@ -129,6 +131,7 @@ canvas.addEventListener('pointerup',e=>{
   if(!fp&&moving?.drag&&tool==='item'&&e.button===0){moving.drag=false;canvas.dispatchEvent(new PointerEvent('pointerdown',{button:0,clientX:e.clientX,clientY:e.clientY,pointerId:e.pointerId,bubbles:true}));return;}
   if(fp){if(fpDrag&&document.pointerLockElement!==canvas&&Math.hypot(e.clientX-fpDrag.sx,e.clientY-fpDrag.sy)<5){if(fp.inRocket)screenClick(e.clientX,e.clientY);else fpInteract('click');}fpDrag=null;return;}
   if(!fp&&BT.pull&&e.button===0&&btPull(e))return;/* a belt pulled from one opening to the next */
+  if(drag?.type==='grip'){const d=drag;drag=null;rotSel=null;GRIP.up(d);return;}
   if(drag?.type==='beltpt'){const d=drag;drag=null;rotSel=null;bhnEnd(d,e);return;}
   if(drag?.type==='beltturn'){const d=drag;drag=null;if(btTurnEnd(d,e))return;drag={type:'cam',btn:2,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY};}
   if(drag?.type==='turn'){const d=drag;drag=null;if(turnEnd(d,e)){rotSel=null;return;}drag={type:'cam',btn:2,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY};/* no turn by hand: the ordinary right click, below */}
@@ -200,6 +203,7 @@ addEventListener('keydown',e=>{
   if(k==='KeyG'&&!e.ctrlKey){SET.hex=!SET.hex;saveSet();hexRefresh();toast(SET.hex?'Grids on · G hides them':'Grids off',true);}
   if(k==='PageUp'||k==='BracketRight'){e.preventDefault();setLvl(lvl+1);}
   if(k==='PageDown'||k==='BracketLeft'){e.preventDefault();setLvl(lvl-1);}
+  if(k==='Escape'&&GRIP.on){GRIP.cancel();drag=null;return;}
   if(k==='Escape'&&PULL.on){PULL.stop();drag=null;canvas.style.cursor='';if(selLot)showArrows();if(selWall)showWallSel();return;}if(k==='Escape'&&(popSel||selLot||selWall||PULL.lv)){closePop();deselectLot();deselectWall();return;}
   if(k==='Escape'){if(drag){if(drag.type==='path')pathCancel();drag=null;pending=null;clearGhost();setHint();}else if(tool!=='look'&&tool!=='pick'||moving)setTool('look');else openMenu();}
   const dg={Digit1:'look',Digit2:'lot',Digit3:'wall',Digit4:'floor',Digit5:'delete',Digit6:'select'}[k];if(dg){tab='build';setTool(dg);}

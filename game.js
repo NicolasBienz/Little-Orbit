@@ -2981,6 +2981,7 @@ canvas.addEventListener('pointerdown',e=>{
   if(fp&&LOTCAM.on&&!fp.inRocket){lotCamDown(e);return;}
   if(fp){fpDrag={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY};if(document.pointerLockElement!==canvas)lockPointer();else if(e.button===2)useClick();else if(e.button===0)leftUse();return;}
   /* the handles of a selected belt (12zt1e) */if((e.button===0||e.button===2)&&tool==='pick'&&BHN.key){const h=bhnPick(e,e.button===2?q=>q.k!=='+':null),d=h&&bhnStart(h,e,e.button===2?'turn':'move');if(d){closePop();canvas.focus();try{canvas.setPointerCapture(e.pointerId);}catch(x){}pointer={x:e.clientX,y:e.clientY};drag=d;hoverKey='~';return;}}
+  /* the handles of a roof, stairs, a wall, a room (13zy-grip) */{const d=GRIP.down(e);if(d){canvas.focus();try{canvas.setPointerCapture(e.pointerId);}catch(x){}pointer={x:e.clientX,y:e.clientY};drag=d;canvas.style.cursor='grabbing';hoverKey='~';return;}}
   /* grabbing a selected sofa's end arrow keeps it selected (its menu closes, its arrows stay) */
   if(e.button===0&&tool==='pick'&&SOFA.sel){aim({x:e.clientX,y:e.clientY});const s=pickSofaArrow();if(s){const k=SOFA.sel;closePop();SOFA.sel=k;sofaShowHandles();canvas.focus();canvas.setPointerCapture(e.pointerId);pointer={x:e.clientX,y:e.clientY};drag=sofaDragStart(s);if(drag){canvas.style.cursor='grabbing';hoverKey='~';return;}}}
   /* a sky bridge's bends (13zy-sky-edit) */if(e.button===0&&tool==='pick'&&SKE.id){const d=SKE.down(e);if(d){canvas.focus();try{canvas.setPointerCapture(e.pointerId);}catch(x){}pointer={x:e.clientX,y:e.clientY};drag=d;canvas.style.cursor='grabbing';hoverKey='~';return;}}
@@ -3069,6 +3070,7 @@ canvas.addEventListener('pointermove',e=>{
   if(drag?.type==='turn'){pointer={x:e.clientX,y:e.clientY};turnMove(drag,e);return;}
   if(drag?.type==='beltturn'){btTurnMove(drag,e);return;}
   if(drag?.type==='beltpt'){bhnMove(drag,e);return;}
+  if(drag?.type==='grip'){pointer={x:e.clientX,y:e.clientY};aim(pointer);GRIP.move(drag,e);return;}
   if(drag?.type==='resize'){pointer={x:e.clientX,y:e.clientY};aim(pointer);resizePreview();return;}
   if(drag?.type==='path'){pointer={x:e.clientX,y:e.clientY};pathMove(e);return;}
   if(drag?.type==='pipe'){pointer={x:e.clientX,y:e.clientY};aim(pointer);pipeMove();return;}
@@ -3094,6 +3096,7 @@ canvas.addEventListener('pointerup',e=>{
   if(!fp&&moving?.drag&&tool==='item'&&e.button===0){moving.drag=false;canvas.dispatchEvent(new PointerEvent('pointerdown',{button:0,clientX:e.clientX,clientY:e.clientY,pointerId:e.pointerId,bubbles:true}));return;}
   if(fp){if(fpDrag&&document.pointerLockElement!==canvas&&Math.hypot(e.clientX-fpDrag.sx,e.clientY-fpDrag.sy)<5){if(fp.inRocket)screenClick(e.clientX,e.clientY);else fpInteract('click');}fpDrag=null;return;}
   if(!fp&&BT.pull&&e.button===0&&btPull(e))return;/* a belt pulled from one opening to the next */
+  if(drag?.type==='grip'){const d=drag;drag=null;rotSel=null;GRIP.up(d);return;}
   if(drag?.type==='beltpt'){const d=drag;drag=null;rotSel=null;bhnEnd(d,e);return;}
   if(drag?.type==='beltturn'){const d=drag;drag=null;if(btTurnEnd(d,e))return;drag={type:'cam',btn:2,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY};}
   if(drag?.type==='turn'){const d=drag;drag=null;if(turnEnd(d,e)){rotSel=null;return;}drag={type:'cam',btn:2,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY};/* no turn by hand: the ordinary right click, below */}
@@ -3165,6 +3168,7 @@ addEventListener('keydown',e=>{
   if(k==='KeyG'&&!e.ctrlKey){SET.hex=!SET.hex;saveSet();hexRefresh();toast(SET.hex?'Grids on · G hides them':'Grids off',true);}
   if(k==='PageUp'||k==='BracketRight'){e.preventDefault();setLvl(lvl+1);}
   if(k==='PageDown'||k==='BracketLeft'){e.preventDefault();setLvl(lvl-1);}
+  if(k==='Escape'&&GRIP.on){GRIP.cancel();drag=null;return;}
   if(k==='Escape'&&PULL.on){PULL.stop();drag=null;canvas.style.cursor='';if(selLot)showArrows();if(selWall)showWallSel();return;}if(k==='Escape'&&(popSel||selLot||selWall||PULL.lv)){closePop();deselectLot();deselectWall();return;}
   if(k==='Escape'){if(drag){if(drag.type==='path')pathCancel();drag=null;pending=null;clearGhost();setHint();}else if(tool!=='look'&&tool!=='pick'||moving)setTool('look');else openMenu();}
   const dg={Digit1:'look',Digit2:'lot',Digit3:'wall',Digit4:'floor',Digit5:'delete',Digit6:'select'}[k];if(dg){tab='build';setTool(dg);}
@@ -97674,7 +97678,7 @@ if(fn(globalThis.LINE_WIRE))globalThis.LINE_WIRE(LINE);
    CO.tick = functions(dt) for every frame while a line is open, CO.pulse = functions for four times a second, also in a covered window (a worker's clock: a hidden window draws nothing). CO.when(event, fn): 'start' (role) 'join' (id) 'leave' (id, why) 'look' (id, look) 'rk' (id, rocket) 'say' (id, text) 'there' (he has landed) 'end' (why, role).
    CO.see() = what the screens show (13zy-co-7screen), CO.watch(fn) is told when it changed. CO.now() = the host's clock. CO.C = cleaners. CO.V = this version of the game (build.py writes it): only equal ones play together.
    Kept (CO.S): the code of one's own planet (the same every day, so friends can come back), one's name, the planets visited. Only in the Windows app; elsewhere nothing of this shows (CO.test = 1 before the start: everywhere, for tests). */
-var CO={role:null,id:'h',st:null,why:null,k:0,V:'a3bbb29b301b',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
+var CO={role:null,id:'h',st:null,why:null,k:0,V:'c375e582dba2',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
 {
 const KEY='neon-orbit-friends-settings',MAX=8;
 /* ================= cleaners ================= */
@@ -99197,7 +99201,7 @@ COB.go=()=>{if(!COB.may()){const g=COB.G;if(g&&g.ok&&g.aw||!CO.P.get('h')?.here)
   COB.on=true;dress();money();CO.send('bo',1);I.fresh();return true;};
 COB.off=()=>{if(!COB.on&&!D0)return;COB.on=false;hold([]);try{CO.send('bo',0);}catch(e){}undress();undoStack.length=redoStack.length=0;};
 /* it closes in the middle of something: what he holds goes back first, he stands where he was */
-const let_go=()=>{try{if(PULL.on)PULL.stop();if(drag){if(drag.type==='path')pathCancel();if(drag.type==='resize'||drag.type==='lotmove'||drag.type==='lotturn'){clearGhost();if(drag.orig)state.lots[drag.lot]=drag.orig;}drag=null;pending=null;}if(fillEdit)closeFillPanel();SKE.id&&closePop();setTool('look');closePop();deselectLot();deselectWall();clearGhost();canvas.style.cursor='';}catch(e){console.error('friends',e);}};COB.letGo=let_go;
+const let_go=()=>{try{if(PULL.on)PULL.stop();if(GRIP.on){GRIP.cancel();drag=null;}if(drag){if(drag.type==='path')pathCancel();if(drag.type==='resize'||drag.type==='lotmove'||drag.type==='lotturn'){clearGhost();if(drag.orig)state.lots[drag.lot]=drag.orig;}drag=null;pending=null;}if(fillEdit)closeFillPanel();SKE.id&&closePop();setTool('look');closePop();deselectLot();deselectWall();clearGhost();canvas.style.cursor='';}catch(e){console.error('friends',e);}};COB.letGo=let_go;
 COB.close=()=>{if(!COB.on)return;let_go();try{if(!fp&&there())backHere();}catch(e){console.error('friends',e);}COB.off();if(there()&&!fp)enterFP();/* wishes still on their way get their answers all the same */};
 {const f0=enterFP;enterFP=function(){const r=f0.apply(this,arguments);if(COB.on&&fp)COB.off();return r;};}
 /* ================= the guest: what he built goes to the host ================= */
@@ -101576,6 +101580,73 @@ const ready=()=>{const F=WFL.eat;return F&&F.hp===2&&fp&&!dlg&&E.food?F:null;},g
 }
 /* ---------- a blow or a shot under water ---------- every animal near it jumps and keeps away for a while (seaBang, 13m9v0), whether it hit or not. After 13zy-fish-kill (FKL.strike). */
 {const s0=FKL.strike;FKL.strike=function(...a){const r=s0.apply(this,a);if(ATL.on&&fp&&fp.swim)seaBang(fp.p.clone().multiplyScalar(R+fp.y+1).addScaledVector(fp.f,.8),r?6:4);return r;};}
+/* ---------- handles you pull (the user's wish, 1 Jan 2027: walls, stairs and roofs moved, dragged, made taller, wider, bigger smoothly) ----------
+   What is selected in build mode gets handles: GRIP.add({id, sel() → what they belong to or null, sig(s) → drawn anew when it changes, list(s) → handles}).
+   A handle {id, p: V3 where it is, d: V3 the way it's pulled (metres along it), k 'a' arrow | 'A' arrow both ways | 'o' ball | 'r' turn, m 0 blue size | 1 yellow move | 2 green height, tip}.
+   While pulled: src.pull(s, h, t, e) with t = metres from where it was taken → text for the label beside the mouse, or {t, no}; src.take(s, h) before, src.drop(s, h) after (one undo step: its own business), src.back(s, h) on Esc.
+   They keep their size on the screen; the one under the mouse grows and says what it does. Mouse: 06 (drag.type 'grip'). Nothing is drawn while nothing is selected. */
+var GRIP={src:[],on:null,L:[],s:null,S:null,g:null,hot:null,add:o=>{GRIP.src.push(o);return o;}};
+{const MT=[[0x19f0ff,1.35],[0xffd23f,1.25],[0x7dff6a,1.15]].map(([c,k])=>new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(k),depthTest:false,transparent:true,opacity:.96})),INK=new THREE.MeshBasicMaterial({color:0x14112b,depthTest:false,transparent:true,opacity:.92,side:THREE.BackSide}),HOT=new THREE.MeshBasicMaterial({color:new THREE.Color(0xffffff).multiplyScalar(1.5),depthTest:false,transparent:true}),_p=new V3(),_q=new V3(),_r=new V3(),UP=new V3(0,1,0);
+const SH={};const shape=k=>{if(SH[k])return SH[k];const L=[],cone=(y,s)=>{const c=new THREE.ConeGeometry(.42,.62,20);if(s<0)c.rotateX(Math.PI);c.translate(0,y*s,0);return c.toNonIndexed();};
+  if(k==='a'){L.push(new THREE.CylinderGeometry(.17,.17,.62,16).translate(0,-.28,0).toNonIndexed(),cone(.30,1));}
+  else if(k==='A'){L.push(new THREE.CylinderGeometry(.15,.15,.60,16).toNonIndexed(),cone(.52,1),cone(.52,-1));}
+  else if(k==='r'){L.push(new THREE.TorusGeometry(.46,.12,10,30,Math.PI*1.45).toNonIndexed());const c=new THREE.ConeGeometry(.30,.46,16).toNonIndexed();c.translate(.46,-.16,0);c.rotateZ(Math.PI*0);c.rotateX(0);c.applyMatrix4(new THREE.Matrix4().makeRotationX(Math.PI).setPosition(0,0,0));c.translate(0,-.32,0);L.push(c);}
+  else L.push(new THREE.SphereGeometry(.36,22,16).toNonIndexed());
+  return SH[k]=mergeGeometries(L);};
+const near=h=>_p.copy(h.p).project(camera).z<1;
+GRIP.hide=()=>{GRIP.L=[];GRIP.s=GRIP.S=GRIP.hot=null;GRIP.sig='';if(GRIP.g)GRIP.g.visible=false;};
+GRIP.draw=()=>{const g=GRIP.g||(GRIP.g=new THREE.Group(),scene.add(GRIP.g),GRIP.g);g.visible=GRIP.L.length>0;GRIP.L.forEach((h,i)=>{let o=g.children[i];if(!o){o=new THREE.Group();const a=new THREE.Mesh(SH.a||shape('a'),INK),b=new THREE.Mesh(SH.a,MT[0]);a.scale.setScalar(1.24);a.renderOrder=996;b.renderOrder=997;a.raycast=b.raycast=()=>{};a.frustumCulled=b.frustumCulled=false;o.add(a,b);g.add(o);}
+   const[a,b]=o.children;a.geometry=b.geometry=shape(h.k);b.material=h===GRIP.hot?HOT:MT[h.m||0];a.position.y=h.k==='a'?-.02:0;o.visible=true;o.position.copy(h.p);o.quaternion.setFromUnitVectors(UP,_q.copy(h.d).normalize());const d=Math.max(1,h.p.distanceTo(camera.position)),z=d*Math.tan(camera.fov*Math.PI/360)*.060*(h===GRIP.hot?1.28:1)*(h.k==='o'?.8:1);o.scale.setScalar(z);});for(let i=GRIP.L.length;i<g.children.length;i++)g.children[i].visible=false;};
+/* every frame in build mode */
+GRIP.tick=()=>{const D=GRIP.on;let S=null,s=null;if(D){S=D.S;s=D.s;}else if(!fp&&!intro&&tool==='pick'&&!drag&&!moving&&state)for(const q of GRIP.src){try{s=q.sel();}catch(e){s=null;}if(s){S=q;break;}}
+  if(!S){if(GRIP.L.length)GRIP.hide();return;}const sig=S.id+S.sig(s);if(sig!==GRIP.sig||S!==GRIP.S||s!==GRIP.s){GRIP.sig=sig;GRIP.S=S;GRIP.s=s;const id=GRIP.hot&&GRIP.hot.id;GRIP.L=S.list(s);GRIP.hot=D?GRIP.L.find(h=>h.id===D.h.id)||null:GRIP.L.find(h=>h.id===id)||null;}
+  if(!D&&pointer){const h=GRIP.pick(pointer.x,pointer.y);if(h!==GRIP.hot){GRIP.hot=h;walTag(h?h.tip:'');canvas.style.cursor=h?'grab':'';}else if(h)walTag(h.tip);}
+  GRIP.draw();};
+/* the handle under the mouse: the nearest on the screen */
+GRIP.pick=(x,y)=>{if(!GRIP.L.length||!GRIP.g||!GRIP.g.visible)return null;const r=cvRect();let b=null,bd=25;for(const h of GRIP.L){if(!near(h))continue;const d=Math.hypot(r.left+(_p.x+1)/2*r.width-x,r.top+(1-_p.y)/2*r.height-y);if(d<bd){bd=d;b=h;}}return b;};
+/* how far along the line through p the mouse is: the point of it nearest to the mouse's ray; seen nearly end on, up and down with the mouse instead */
+const along=(D,e)=>{const o=ray.ray.origin,v=ray.ray.direction,d=D.d,w=_r.copy(D.p).sub(o),b=d.dot(v),k=1-b*b;if(k<.045){return(D.y0-e.clientY)*D.mpp*(b>0?1:-1);}return(b*w.dot(v)-w.dot(d))/k;};
+GRIP.down=e=>{if(e.button!==0||tool!=='pick'||!GRIP.L.length)return null;const h=GRIP.pick(e.clientX,e.clientY);if(!h)return null;aim({x:e.clientX,y:e.clientY});const S=GRIP.S,s=GRIP.s,D={type:'grip',S,s,h,p:h.p.clone(),d:h.d.clone().normalize(),y0:e.clientY,mpp:2*h.p.distanceTo(camera.position)*Math.tan(camera.fov*Math.PI/360)/canvas.clientHeight,t0:0,at:0,ms:0};D.t0=along(D,e);if(S.take&&S.take(s,h)===false)return null;GRIP.on=D;GRIP.hot=h;try{sample('foley-wood-touch',{g:.12,rate:1.3});}catch(x){}return D;};
+GRIP.move=(D,e)=>{D.e=e;const t=along(D,e)-D.t0;D.t=Math.max(-60,Math.min(60,t));D.dirty=1;GRIP.step(D);};
+/* at most as often as the machine can draw it */
+GRIP.step=(D,all)=>{if(!D.dirty)return;const a=performance.now();if(!all&&a-D.at<D.ms*1.4){clearTimeout(D.tm);D.tm=setTimeout(()=>{if(GRIP.on===D)GRIP.step(D);},D.ms*1.4+2);return;}D.dirty=0;let r='';try{r=D.S.pull(D.s,D.h,D.t,D.e);}catch(x){console.error('grip',x);}D.at=performance.now();D.ms=Math.min(120,D.at-a);if(r&&r.t!=null)walTag(r.t,r.no);else walTag(r||'');GRIP.sig='';};
+GRIP.up=D=>{clearTimeout(D.tm);GRIP.step(D,true);GRIP.on=null;walTag();canvas.style.cursor='';try{D.S.drop(D.s,D.h);}catch(x){console.error('grip',x);}GRIP.sig='';hoverKey='~';};
+GRIP.cancel=()=>{const D=GRIP.on;if(!D)return false;clearTimeout(D.tm);GRIP.on=null;walTag();canvas.style.cursor='';D.S.back(D.s,D.h);GRIP.sig='';return true;};
+{const b0=bhnTick;bhnTick=function(){b0();GRIP.tick();};}
+/* metres on a label */GRIP.m=v=>(Math.round(v*100)/100).toFixed(2).replace(/0$/,'')+' m';
+/* a value drawn to the nearest of these lines when it is close, else to steps of st */
+GRIP.snap=(v,L,near,st,free)=>{if(free)return Math.round(v*100)/100;let b=null,d=near;for(const x of L){const q=Math.abs(x-v);if(q<d){d=q;b=x;}}return b!=null?b:Math.round(v/st)*st;};
+}
+/* ---------- a roof's handles (13zy-grip-0core) ----------
+   Four edges (drawn to whole tiles and to walls, else steps of 10 cm; Shift = both sides alike, Alt = no snapping), its height at the ridge, the edge past the walls at a corner (ball), and how round it is, halfway up the slope (ball).
+   While the height is the usual one for its width it follows the width. Any size goes: rw and rd are tiles, fractions too. */
+{const W2=(F,gi,gj,y)=>lp(F,gi,gj,y),odd=r=>Math.round(r.rot||0)&1,auto=r=>r.ht==null||Math.abs(r.ht-roofDims({...r,ht:undefined}).ht)<.03;
+const ROUND=v=>Math.round(v*1e4)/1e4;let K=null;/* {key, r0, n} */
+const sel=()=>{const k=popSel&&popSel.kind==='items'?popSel.key:null,r=k&&state.items[k];return r&&r.type==='roof'&&r.lot&&LF.has(r.lot)?k:null;};
+const cur=k=>K&&K.key===k?K.n:state.items[k];
+const list=k=>{const r=cur(k),F=LF.get(r.lot),f=footRect(r),d=roofDims(r),y=lotY(r)+.12,o=(d.ov+.45)/T,cx=(f.x0+f.x1)/2,cy=(f.y0+f.y1)/2,dir=(a,b)=>W2(F,cx+a*.2,cy+b*.2,y).sub(W2(F,cx,cy,y)).normalize(),up=F.c.clone(),L=[];
+  for(const[id,a,b]of[['x0',-1,0],['x1',1,0],['y0',0,-1],['y1',0,1]])L.push({id,k:'a',m:0,p:W2(F,a?(a<0?f.x0-o:f.x1+o):cx,b?(b<0?f.y0-o:f.y1+o):cy,y),d:dir(a,b),tip:(a?!odd(r):!!odd(r))?'Width':'Length'});
+  const h=d.s.flat?d.ht:d.ht;L.push({id:'h',k:'A',m:2,p:W2(F,cx,cy,y+h+.75),d:up,tip:'Height'});
+  const e=(d.ov+.10)/T;L.push({id:'o',k:'o',m:0,p:W2(F,f.x1+e,f.y1+e,y),d:dir(1,1),tip:'Edges past the walls'});
+  if(!d.s.flat){const q=d.s.ridge!=null?d.s.ridge:.5,u=-d.W/2+d.W*q*.5,v=0,H=(roofAt(r,u,v)??h/2)+.10,a=(r.rot||0)*Math.PI/2,X=u*Math.cos(a)+v*Math.sin(a),Z=-u*Math.sin(a)+v*Math.cos(a);L.push({id:'c',k:'o',m:1,p:W2(F,cx+X/T,cy+Z/T,lotY(r)+H),d:up,tip:'Sharp to round'});}
+  return L;};
+/* lines worth stopping at: whole tiles, walls of the storey below, the edges of the other roofs here */
+const lines=(r,x)=>{const s=new Set(),l=(r.l||0);for(const w of Object.values(state.walls))if(w.lot===r.lot&&((w.l||0)===l-1||(w.l||0)===l))for(const t of[0,1])s.add(ROUND(wallP(w,t)[x?0:1]));for(const q of Object.values(state.items))if(q.type==='roof'&&q.lot===r.lot&&(q.l||0)===l&&q!==r){const f=footRect(q);s.add(ROUND(x?f.x0:f.y0));s.add(ROUND(x?f.x1:f.y1));}return s;};
+const draw=(k,n)=>{K.n=n;state.items[k]=n;removeObj('items',k);addObj('items',k,n);};
+const size=(r,x0,x1,y0,y1)=>{const o=odd(r),n={...r},a=auto(r);n[o?'rd':'rw']=ROUND(x1-x0);n[o?'rw':'rd']=ROUND(y1-y0);n.gx=ROUND((x0+x1)/2);n.gy=ROUND((y0+y1)/2);delete n.cut;delete n.trim;if(a){delete n.ht;n.ht=roofDims(n).ht;}return n;};
+GRIP.add({id:'roof',sel,sig:k=>{const r=cur(k);return k+JSON.stringify([r.gx,r.gy,r.rw,r.rd,r.ht,r.cv,r.ov,r.rot,r.shape,lotY(r)]);},list,
+ take:k=>{const r=state.items[k];if(storeBlocks(r.lot))return false;K={key:k,r0:r,n:r,f:footRect(r),d:roofDims(r),F:LF.get(r.lot),LX:lines(r,1),LY:lines(r,0)};},
+ pull:(k,h,t,e)=>{const r=K.r0,d=K.d,F=K.F,free=e&&e.altKey;let n=null,s='';
+  if(h.id[0]==='x'||h.id[0]==='y'){const x=h.id[0]==='x',hi=h.id[1]==='1',M=x?F.w:F.h,f=K.f,L=[...(x?K.LX:K.LY),...Array.from({length:M+1},(_,i)=>i)];let a=x?f.x0:f.y0,b=x?f.x1:f.y1;const both=e&&e.shiftKey,v=GRIP.snap((hi?b:a)+(hi?1:-1)*t/T,L,.13,.05,free);
+    if(hi){const q=cl(v,both?(a+b)/2+.25:a+.5,M);if(both){const g=Math.min(q-b,a);a-=g;b+=g;}else b=q;}else{const q=cl(v,0,both?(a+b)/2-.25:b-.5);if(both){const g=Math.min(a-q,M-b);a-=g;b+=g;}else a=q;}
+    n=x?size(r,a,b,f.y0,f.y1):size(r,f.x0,f.x1,a,b);const q=roofDims(n);s=`${GRIP.m(q.W)} × ${GRIP.m(q.D)}`;}
+  else if(h.id==='h'){const v=cl(Math.round((d.ht+t)*20)/20,d.s.flat?0:.2,d.s.flat?1.2:8);n={...r,ht:ROUND(v)};s=`${GRIP.m(v)} high`+(d.s.flat||d.s.ring===2?'':` · ${Math.round(Math.atan2(v,d.W*Math.max(d.s.ridge??.5,1-(d.s.ridge??.5)))*180/Math.PI)}°`);}
+  else if(h.id==='o'){const v=cl(Math.round((d.ov+t/Math.SQRT2)*20)/20,0,1.2);n={...r,ov:ROUND(v)};s=`${GRIP.m(v)} past the walls`;}
+  else if(h.id==='c'){let v=cl(d.cv+t/Math.max(.35,d.ht*.30),-1,1);v=Math.abs(v)<.09&&!free?0:Math.round(v*20)/20;n={...r,cv:ROUND(v)};s=v<-.05?`Hollow ${Math.round(-v*100)} %`:v>.05?`Round ${Math.round(v*100)} %`:'Straight';}
+  if(n)draw(k,n);return s;},
+ back:k=>{if(!K)return;const r=K.r0;draw(k,r);K=null;},
+ drop:k=>{const{r0,n}=K;K=null;state.items[k]=r0;if(JSON.stringify(r0)===JSON.stringify(n)){return;}begin();changed();delete state.items[k];removeObj('items',k);const F=LF.get(n.lot);[n.i,n.j]=tileOf(F,[n.gx,n.gy]);let q=roofTrim({...n});let nk=itemKeyFor(q);while(nk!==k&&state.items[nk]){q.uid=(q.uid||'')+'b';nk=itemKeyFor(q);}state.items[nk]=q;addObj('items',nk,q);if(popSel){popSel.key=nk;const b=$('popB');if(b&&$('rfShapes')&&!$('pop').hidden){b.innerHTML=roofPop(q);roofWire({kind:'items',key:nk},q);}}commit();}});
+}
 /* ---------- guns at home (13zy-gun-home) ---------- House → Decorations: 'gcabinet' weapon cabinet (right click: the Armory's list, buy there too), 'gunrack' on the wall, 'gtarget' things to shoot at. All in styles (zxStyled).
    Cabinet and rack show the guns you own, the dearest first, as one mesh + one ink a kind (GHM.show); they change when you get another. Targets are only in ENEMIES while you hold a gun near them; they get up again by themselves and pay nothing. */
 var GHM={near:null};
