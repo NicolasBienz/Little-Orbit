@@ -168,6 +168,7 @@ def mzsee():
     """what he sees stands where it stands at the host's"""
     mready();c=js(a('JSON.stringify(M9.lane(60,4))'));a(f'profile.hp=hpMax();VIT.inv=99;M9.at({c[0]});1');b(f'profile.hp=hpMax();VIT.inv=99;M9.at({c[1]});1');time.sleep(3);ok=[]
     for i in range(4):w=mzworlds();say('   seen, middle, farthest m, other mode, only his:',w);ok+=[w[0]>4,w[1]<.6,w[4]<2];time.sleep(1)
+    for f in(a,b):f('VIT.inv=0;1')# shielded, nobody wakes a mini boss (playerIgnored)
     return all(ok)
 HP="M9.by(%s)?M9.by(%s).part.map(x=>+x.toFixed(2)).join(' '):'gone'"
 @case
@@ -431,12 +432,15 @@ def rwatch(q,t,f='RM3.pack()'):
     L=[];e=time.time()+t
     while time.time()<e:L.append(js(q(f)));time.sleep(.3)
     return L
+def beye(js_):
+    # the host must have him up there first: a blow from the floor is refused (a real jump is under 6 m behind, 11.6 m are allowed)
+    b('RM3.to(0);1');time.sleep(.3);return b(js_)
 @case
 def redeyes():
     """blows of both count for the same eye; the one who shuts it is thrown, the other sees it; dizzy, a wave out of the walls, the same monsters"""
     ok=[rready()];time.sleep(1);p0=js(a('RM3.pack()'));say('   blows for an eye',p0['need'])
-    both('RM3.to(0)');time.sleep(.6);a('RM3.to(0);RM3.hit(0);1');time.sleep(.5);b('RM3.to(0);RM3.hit(0);1');time.sleep(.6);x,y=[js(q)for q in both('RM3.pack()')];say('   took',x['took'],y['took'],b("$('toast').innerText"));ok+=[x['took'][0]==2,y['took'][0]==2]
-    for i in range(p0['need']-2):b('RM3.to(0);RM3.hit(0);1');time.sleep(.5)
+    both('RM3.to(0)');time.sleep(.6);h=[a('RM3.to(0);RM3.hit(0)')];time.sleep(.5);h+=[a('JSON.stringify([BOSS.eyes[0].took||0,BOSS.mode,BOSS.dizzy||0,BOSS.eyes[0].shut,VIT.down||0,bossInRoom(),COMR.stat().m])'),beye('RM3.to(0);RM3.hit(0)')];time.sleep(.6);say('   the two blows',h,a('JSON.stringify([BOSS.eyes[0].took||0,BOSS.mode,BOSS.dizzy||0,BOSS.eyes[0].shut,VIT.down||0,bossInRoom(),COMR.stat().m])'),b('JSON.stringify([BOSS.eyes[0].took||0,BOSS.mode,BOSS.dizzy||0,BOSS.eyes[0].shut,VIT.down||0,bossInRoom(),COMR.stat().m])'));x,y=[js(q)for q in both('RM3.pack()')];say('   took',x['took'],y['took'],b("$('toast').innerText"));ok+=[x['took'][0]==2,y['took'][0]==2]
+    for i in range(p0['need']-2):beye('RM3.to(0);RM3.hit(0);1');time.sleep(.5)
     L=[];e=time.time()+7
     while time.time()<e:L.append([js(q)for q in both('RM3.pack()')]+[a('RM3.near()'),b("[+(fp.y).toFixed(1),document.body.classList.contains('grabbed')].join()")]);time.sleep(.35)
     say('   the guest in the fist: at his',[q[3]for q in L][:16]);say('      at the host',[(q[0]['film'],q[2])for q in L][:16]);x,y=L[-1][:2];say('   eyes',x['eyes'],y['eyes'],'film',x['film'],'grab',y['grab'])
