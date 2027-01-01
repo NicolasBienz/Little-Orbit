@@ -67,6 +67,21 @@
 | *A storage is full* | [storage] is full · [thing] stays [in your bag, or where it is] |
 | *the same with several things* | [storage] is full · [how many] kinds of things stay [in your bag, or where they are] |
 
+## The rubbish bin
+
+*Right click with something in your hand.*
+
+**SCREEN:** Throw away? [Wood × 7]
+
+- **YOU:** Yes
+- **YOU:** Yes, all of it
+- **YOU:** Only one
+- **YOU:** No, keep it
+
+*Something of the story, or the keys of a car:*
+
+**SCREEN:** This one stays with you
+
 ---
 
 [Index](../README.md) › [Everywhere](README.md) · ← [Garden, trees, fish and seeds](21-garden-and-nature.md) · [Food and cooking](23-food-and-cooking.md) →

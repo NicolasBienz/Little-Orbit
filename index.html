@@ -2069,29 +2069,31 @@ body.invopen #quests,body.inrocket #quests,body.flying #quests,body.scoping #que
 #mzTip{position:fixed;left:50%;top:62%;transform:translate(-50%,0);z-index:3;padding:6px 14px;border-radius:12px;background:rgba(28,23,62,.88);border:2.5px solid #14112b;color:#fff;font:600 15px Fredoka,system-ui,sans-serif;pointer-events:none}#mzTip kbd{padding:0 7px;border-radius:5px;background:#ffd24a;color:#14112b;font:inherit}body:not(.fp) #mzTip,body.flying #mzTip,body.invopen #mzTip{display:none}
 /* ---------- bedtime and the scenes at home (12q61) ---------- */
 #hsFade{position:fixed;inset:0;background:#05040c;opacity:0;pointer-events:none;z-index:37;display:none}
-#sleepBox{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;width:min(420px,92vw);box-sizing:border-box;padding:18px 18px 20px;border-radius:26px;border:3.5px solid #14112b;color:#fff;font-family:Fredoka,system-ui,sans-serif;display:grid;gap:14px;
+:is(#sleepBox,#binBox){position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;width:min(420px,92vw);box-sizing:border-box;padding:18px 18px 20px;border-radius:26px;border:3.5px solid #14112b;color:#fff;font-family:Fredoka,system-ui,sans-serif;display:grid;gap:14px;
   background:radial-gradient(circle at 12% 18%,#fff 0 1.4px,transparent 2px),radial-gradient(circle at 30% 8%,rgba(255,255,255,.8) 0 1px,transparent 1.6px),radial-gradient(circle at 78% 26%,#fff 0 1.6px,transparent 2.2px),radial-gradient(circle at 92% 10%,rgba(255,255,255,.7) 0 1px,transparent 1.6px),radial-gradient(circle at 64% 12%,rgba(255,255,255,.7) 0 1.2px,transparent 1.8px),linear-gradient(180deg,#40348f,#271e60);box-shadow:0 7px 0 #14112b,0 20px 44px rgba(0,0,0,.45)}
-#sleepBox[hidden]{display:none}
-#sleepBox .slH{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:0 4px}
-#sleepBox .slH b{font-size:26px;font-weight:600;line-height:1}
-#sleepBox .slH span{font-size:16px;font-weight:500;color:#cfc6ff}
-#sleepBox button{font:600 17px/1.2 Fredoka,system-ui,sans-serif;color:#14112b;background:#fff;border:3px solid #14112b;border-radius:18px;padding:10px 16px;min-height:48px;box-shadow:0 4px 0 #14112b;cursor:pointer;text-shadow:none;letter-spacing:0;text-transform:none;clip-path:none}
-#sleepBox button:hover{filter:brightness(1.06)}#sleepBox button:active{transform:translateY(3px);box-shadow:0 1px 0 #14112b}
-#sleepBox button:focus-visible{outline:3px solid #19f0ff;outline-offset:3px}
-#sleepBox .pri{background:#ffd84a}
-#sleepBox .slR{border:3px solid #14112b;border-radius:18px;background:rgba(255,255,255,.10);padding:12px 16px 14px;display:grid;gap:8px}
-#sleepBox .slR div{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:17px;font-weight:600}
-#sleepBox .slR label{font-size:17px;font-weight:600;text-align:center}
-#sleepBox .slR .slT{align-items:center;justify-content:center;gap:16px}#sleepBox .slT b{font-size:58px;font-weight:600;line-height:1;min-width:3.0em;text-align:center;font-variant-numeric:tabular-nums;-webkit-text-stroke:7px #14112b;paint-order:stroke fill}
-#sleepBox .slT button{width:48px;padding:0;font-size:26px;line-height:1}#sleepBox .slR .slD{font-size:13px;font-weight:500;color:#cfc6ff;padding:0 2px;margin-top:-6px}
-#sleepBox .slR small{text-align:center;font-size:14px;font-weight:500;color:#cfc6ff}
-#sleepBox input[type=range]{width:100%;height:26px;margin:0;accent-color:#ffd84a;cursor:pointer}
-#sleepBox .slB{display:grid;grid-template-columns:1fr auto;gap:12px}
+:is(#sleepBox,#binBox)[hidden]{display:none}
+:is(#sleepBox,#binBox) .slH{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:0 4px}
+:is(#sleepBox,#binBox) .slH b{font-size:26px;font-weight:600;line-height:1}
+:is(#sleepBox,#binBox) .slH span{font-size:16px;font-weight:500;color:#cfc6ff}
+:is(#sleepBox,#binBox) button{font:600 17px/1.2 Fredoka,system-ui,sans-serif;color:#14112b;background:#fff;border:3px solid #14112b;border-radius:18px;padding:10px 16px;min-height:48px;box-shadow:0 4px 0 #14112b;cursor:pointer;text-shadow:none;letter-spacing:0;text-transform:none;clip-path:none}
+:is(#sleepBox,#binBox) button:hover{filter:brightness(1.06)}:is(#sleepBox,#binBox) button:active{transform:translateY(3px);box-shadow:0 1px 0 #14112b}
+:is(#sleepBox,#binBox) button:focus-visible{outline:3px solid #19f0ff;outline-offset:3px}
+:is(#sleepBox,#binBox) .pri{background:#ffd84a}
+:is(#sleepBox,#binBox) .slR{border:3px solid #14112b;border-radius:18px;background:rgba(255,255,255,.10);padding:12px 16px 14px;display:grid;gap:8px}
+:is(#sleepBox,#binBox) .slR div{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:17px;font-weight:600}
+:is(#sleepBox,#binBox) .slR label{font-size:17px;font-weight:600;text-align:center}
+:is(#sleepBox,#binBox) .slR .slT{align-items:center;justify-content:center;gap:16px}:is(#sleepBox,#binBox) .slT b{font-size:58px;font-weight:600;line-height:1;min-width:3.0em;text-align:center;font-variant-numeric:tabular-nums;-webkit-text-stroke:7px #14112b;paint-order:stroke fill}
+:is(#sleepBox,#binBox) .slT button{width:48px;padding:0;font-size:26px;line-height:1}:is(#sleepBox,#binBox) .slR .slD{font-size:13px;font-weight:500;color:#cfc6ff;padding:0 2px;margin-top:-6px}
+:is(#sleepBox,#binBox) .slR small{text-align:center;font-size:14px;font-weight:500;color:#cfc6ff}
+:is(#sleepBox,#binBox) input[type=range]{width:100%;height:26px;margin:0;accent-color:#ffd84a;cursor:pointer}
+:is(#sleepBox,#binBox) .slB{display:grid;grid-template-columns:1fr auto;gap:12px}
 #slClock{position:fixed;left:50%;bottom:9vh;transform:translateX(-50%);z-index:38;text-align:center;font-family:Fredoka,system-ui,sans-serif;color:#fff;pointer-events:none;opacity:0;transition:opacity .35s}
 #slClock.on{opacity:1}
 #slClock b{display:block;font-size:clamp(46px,8vw,84px);font-weight:600;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:.01em;-webkit-text-stroke:9px #14112b;paint-order:stroke fill}
 #slClock small{display:inline-block;margin-top:10px;padding:5px 14px;border-radius:14px;background:rgba(20,17,43,.72);font-size:15px;font-weight:500}
 body.diving #needs,body.diving #stam,body.diving #lvlBox{opacity:0;transition:opacity .4s}
+/* throwing something away (13zy-use-zbin) */
+#binBox{width:min(380px,92vw)}#binBox .bnI{display:flex;align-items:center;gap:14px;border:3px solid #14112b;border-radius:18px;background:rgba(255,255,255,.10);padding:10px 16px;font-size:20px;font-weight:600}#binBox .bnI .icf{width:58px;height:58px;object-fit:contain}
 /* the iceberg in the city's lake (13c2): how far it's drilled */
 #bergHud{position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:6;width:340px;box-sizing:border-box;padding:5px 14px 7px;display:grid;grid-template-columns:auto 1fr;align-items:baseline;gap:0 10px;border-radius:16px;background:#16122a;border:3px solid #0a0714;box-shadow:0 0 0 2px #7ff0ff,3px 6px 0 rgba(8,5,16,.55);color:#fff;font-family:Fredoka,system-ui;text-align:center;pointer-events:none}
 #bergHud[hidden]{display:none}

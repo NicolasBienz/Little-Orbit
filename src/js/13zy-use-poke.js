@@ -12,7 +12,7 @@ var POKE,pokeAt,pokeGo,pokeTick,pokeLit;
  const ON=[],T_={hop:.9,jelly:.8,knock:.5,bell:1.1,twirl:1.7};
  const row=r=>r&&!r.bp&&(POKE[r.type+'|'+(r.lk?.s||ITEM_BY[r.type]?.sty?.styles[0].id)]||POKE[r.type])||null;
  /* THIN: things of rods and poles. The ray slips through them, so their box counts (each closed box once, thin()), if nothing stands before it */
- const THIN=new Set(['ncoat','rqcoat','rqcart','rqtip']),TB=new WeakMap(),_m=new THREE.Matrix4(),_n=new THREE.Matrix4(),_r=new THREE.Ray(),_b=new THREE.Box3(),_v=new THREE.Vector3();let thL=[],thT=-9e9;
+ const THIN=new Set(['towelrail','ncoat','rqcoat','rqcart','rqtip']),TB=new WeakMap(),_m=new THREE.Matrix4(),_n=new THREE.Matrix4(),_r=new THREE.Ray(),_b=new THREE.Box3(),_v=new THREE.Vector3();let thL=[],thT=-9e9;
  const thin=max=>{const t=performance.now();if(t-thT>700){thT=t;thL=[];for(const[k,o]of objs.items){const r=state.items[k];if(r&&!r.bp&&THIN.has(r.type)&&o.position.distanceTo(ray.ray.origin)<9)thL.push(k);}}let b=null;
   for(const k of thL){const o=objs.items.get(k),r=state.items[k];if(!o||!r||!o.visible||o.userData.wait)continue;let B=TB.get(o);if(!B){o.updateMatrixWorld(true);_m.copy(o.matrixWorld).invert();B=new THREE.Box3();o.traverse(c=>{if(!c.isMesh||c.isInstancedMesh||!c.geometry)return;if(!c.geometry.boundingBox)c.geometry.computeBoundingBox();B.union(_b.copy(c.geometry.boundingBox).applyMatrix4(_n.multiplyMatrices(_m,c.matrixWorld)));});if(B.isEmpty())continue;TB.set(o,B);}
    const p=_r.copy(ray.ray).applyMatrix4(_m.copy(o.matrixWorld).invert()).intersectBox(B,_v),d=p?p.applyMatrix4(o.matrixWorld).distanceTo(ray.ray.origin):1e9;if(d<max&&(!b||d<b.d))b={d,o,k,r};}return b;};
