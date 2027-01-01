@@ -86,8 +86,10 @@ let PLAN=null;const FILMS=new Map(),POOL=[];COMR.films=FILMS;
   if(COMZ.g){if(PLAN){const h=B.hands[int(PLAN[2],0,B.hands.length-1)],x=K_(PLAN[3],-40,40),z=K_(PLAN[4],-40,40);if(h&&!h.wl&&!h.held)P={h,to:{x,z,y:0,P:bhP(x,0,z)},side:PLAN[5]<0?-1:1,H0:new V3(0,16,8.6)};}}
   else{const m=COMR.me(by);if(m)P=row(by,()=>grPlan(m,bhP(m.x,m.y,m.z)));if(P&&P.h.held)P=null;shut(e,P);}
   if(own)r=P?g0(e,P):false;else if(P)film(by,P);lastE={e,t:performance.now(),r:own?r:true};return lastE.r;};}
+/* a hand for it: one is made when he comes near and goes to the graphics card beforehand, or the first friend he lifts hangs there without one */
+const fist=()=>{let M=POOL.find(o=>!o.busy&&o.for===B.g);if(!M){for(let i=POOL.length-1;i>=0;i--)if(POOL[i].for!==B.g)POOL.splice(i,1);POOL.push(M=grNew());safely(gpuAsk,M.g);}return M;};
 /* somebody else in his fist */
-const film=(id,P)=>{const q=COF.PL.get(id),m=COMR.me(id);if(!q||!m||FILMS.has(id))return;for(const c of B.hands)if(c.a&&c.a.k!=='beat'&&c.a.co===id)bhHome(c);let M=POOL.find(o=>!o.busy);if(!M||M.for!==B.g){POOL.length=Math.min(POOL.length,7);const i=POOL.indexOf(M);if(i>=0)POOL.splice(i,1);POOL.push(M=grNew());}M.busy=1;
+const film=(id,P)=>{const q=COF.PL.get(id),m=COMR.me(id);if(!q||!m||FILMS.has(id))return;for(const c of B.hands)if(c.a&&c.a.k!=='beat'&&c.a.co===id)bhHome(c);const M=fist();M.busy=1;
   const from=grTake(P.h),p0=bhP(m.x,m.y,m.z),u0=grUp(p0),f0=new V3(q.fp.f.dot(B.X),q.fp.f.dot(B.C),q.fp.f.dot(B.F));f0.addScaledVector(u0,-f0.dot(u0));if(f0.lengthSq()<1e-6)f0.set(0,0,1);f0.normalize();
   FILMS.set(id,{o:1,M,t:0,h:P.h,from,p0,u0,q0:grQ(u0,f0),H0:P.H0,to:P.to,side:P.side,snd:{},p:p0.clone(),q:new THREE.Quaternion(),sy:1,mir:P.h.mir?1:0,r:Math.random()});};
 const filmOff=(id,G)=>{FILMS.delete(id);if(G.M.for===B.g&&B.hands.includes(G.h))grGive(G);G.M.g.visible=false;G.M.busy=0;};
@@ -120,7 +122,7 @@ const take=()=>{fresh=0;const s=ST;NEED=s.h;if(B.dead)return;if(s.n!==N){N=s.n;l
   const m=s.m?'fight':'sleep';if(m!==B.mode){B.mode=m;if(s.m){B.shake=.8;woke();}else for(const h of B.hands)if(h.a&&h.a.k!=='grab')bhHome(h);}
   if(!s.z)B.dizzy=Math.min(B.dizzy||0,.4);};
 /* ================= down, and up again ================= */
-COMR.ko=()=>{hpDown();if(!VIT.down)return true;VIT.down.red=1;VIT.down.until=performance.now()/1000+DOWN;B.fling=null;toast(`Knocked out · up again in ${DOWN} s`,false);return true;};
+COMR.ko=()=>{if(VIT.down)return true;hpDown();if(!VIT.down)return true;VIT.down.red=1;VIT.down.until=performance.now()/1000+DOWN;B.fling=null;toast(`Knocked out · up again in ${DOWN} s`,false);return true;};
 {const t0=hpDownTick;hpDownTick=function(dt){const D=VIT.down;if(!D||!D.red)return t0.apply(this,arguments);if(!D.moved&&D.t+dt>.95&&performance.now()/1000<D.until&&COMR.on&&COMR.fight()&&(COF.PL.size&&PL().some(q=>q.rin)))D.t=.95-dt;const tt=toast;toast=()=>{};try{return t0.apply(this,arguments);}finally{toast=tt;}};
  const w0=hpWake;hpWake=function(){const D=VIT.down;if(!D||!D.red||!state||!state.maze||!B.live)return w0.apply(this,arguments);const L=COMR.on&&(COMR.fight()||B.dead)?PL().filter(q=>q.rin):[];if(!L.length&&!B.dead)bossKOMove();else inside(L[0]&&L[0].p);profile.hp=rnd(hpMax()*.75);VIT.inv=2.5;fp.lp=null;fp.kick=null;fp.up=fp.p.clone();saveProfile();};}
 /* on the floor of his hall, beside a friend, clear of the clouds, the walls and the two places of the beat */
@@ -130,8 +132,8 @@ const inside=p=>{let b=null,bd=-1e9;const m=p?{x:p.dot(B.X)*R,z:p.dot(B.F)*R}:{x
 let TH=null;const gates=()=>{if(!COMR.on){if(TH){for(const h of TH.L)h.off();TH=null;}return;}if(TH&&TH.d===MZ.doors)return;if(TH)for(const h of TH.L)h.off();TH={d:MZ.doors,L:(MZ.doors||[]).map(D=>MZRN.add({p:mzCellDir(D.n,new V3()).clone().lerp(mzCellDir(D.c,new V3()),.25).normalize().multiplyScalar(R),r:3,t:()=>COMR.on&&COMR.fight()&&(B.shut||0)>.5&&fp&&!bossInRoom()&&!VIT.down?'Go in':null,use(){const p=mzCellDir(D.c,new V3()).clone();MZRN.stand(p.multiplyScalar(R),_c.copy(B.C).multiplyScalar(R));VIT.inv=Math.max(VIT.inv||0,1.5);}}))};};
 /* ================= every frame ================= */
 const off=()=>{for(const[id,G]of FILMS)filmOff(id,G);SL.clear();JOBS=[];later=[];ST=null;fresh=0;said='';ON=new Set();if(COMR.was==='g'&&BEAT.on&&!BEAT.src)BEAT.p0=performance.now()/1000-BEAT.t;if(BMUS.src&&rate!==1){BMUS.src.playbackRate.value=1;rate=1;}for(const h of B.hands||[])if(h.a)h.a.co=undefined;};
-{const t0=bossTick;bossTick=function(dt){const on=COMZ.on&&!MZRD.on&&!!B.live&&!!B.g&&!B.gone;if(on!==COMR.on||COMR.g!==(on&&COMZ.g)){safely(off);COMR.on=on;COMR.g=on&&COMZ.g;COMR.was=COMR.g?'g':'h';if(on)part=-1;if(on&&!COMZ.g)N=Math.max(N,1);safely(gates);}
-  if(!on)return t0(dt);COMR.co=null;safely(count,dt);const T=B.t;if(COMZ.g){if(fresh)safely(take);if(B.mode==='fight'||B.dead)safely(jobs);}else HOME={on:B.standOn,st:BHST.stood,t:BHST.stoodT};
+{const t0=bossTick;bossTick=function(dt){const on=COMZ.on&&!MZRD.on&&!!B.live&&!!B.g&&!B.gone;if(on!==COMR.on||COMR.g!==(on&&COMZ.g)){safely(off);COMR.on=on;COMR.g=on&&COMZ.g;COMR.was=COMR.g?'g':'h';if(on){part=-1;safely(fist);}if(on&&!COMZ.g)N=Math.max(N,1);safely(gates);}
+  if(!on)return t0(dt);COMR.co=null;safely(count,dt);const T=B.t;if(COMZ.g){if(fresh&&ST)safely(take);if(B.mode==='fight'||B.dead)safely(jobs);}else HOME={on:B.standOn,st:BHST.stood,t:BHST.stoodT};
   t0(dt);if(B.gone)return;if(B.t===T)B.t+=dt;if(COMZ.g&&ST){const d=ST.t/1000+(CO.now()-ST.T)/1000-B.t;if(Math.abs(d)>2)B.t+=d;else B.t+=Math.max(-dt*.5,Math.min(dt*.5,d));}
   if(COMR.fight()&&ME()&&!VIT.down)part=N;safely(films,dt);if(COMZ.g){safely(servo,dt);for(const E of MZ.mons)if(E.hall&&E.mdl&&!E.scd){E.mdl.root.scale.setScalar(E.sc||1);E.scd=1;}}else safely(send,dt);safely(gates);};}
 COMR.stat=()=>({on:COMR.on,g:COMR.g,n:N,m:B.mode,up:UP,dn:DN,need:NEED,eyes:B.eyes&&B.eyes.map(e=>e.shut?1:0).join(''),took:B.eyes&&B.eyes.map(e=>e.took||0),t:BEAT.on?+BEAT.t.toFixed(3):null,end:BEAT.end,bt:+(B.t||0).toFixed(2),shut:+(B.shut||0).toFixed(2),film:[...FILMS.keys()],grab:!!B.grab,dead:+(B.dead||0).toFixed(1),paid:B.paid?1:0,part:part===N,err:COMR.err==null?null:+COMR.err.toFixed(4),dizzy:+(B.dizzy||0).toFixed(1),hall:MZ.mons.filter(E=>E.hall&&!E.dead).length,down:!!VIT.down});
