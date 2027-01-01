@@ -116,7 +116,7 @@
 
 ## Flying out together
 
-*When you pick the War Zone on your rocket's screen, every friend on your planet gets a card. Whoever flies along lands beside you; out there he plays with his own game, his own class and his own things.*
+*When you pick the War Zone or the Maze on your rocket's screen, every friend on your planet gets a card. Whoever flies along lands beside you; out there he plays with his own game, his own class and his own things.*
 
 - **SCREEN:** [your name] flies to the · War Zone
 - **SCREEN:** [your name] is in the · War Zone *(when you are there already)*
@@ -129,6 +129,21 @@
 | *One changes his mind* | [name] stays |
 | *You fly back, on your friends' screens* | [your name] flies home |
 | *A friend wants to begin a new war* | Only your host can start it |
+
+## In the Maze and before the Red Monster
+
+*Where you go in the Depths is for all of you: whoever uses the hatch says where he'd like to go, and everybody sees it at the top of the screen for 30 seconds.*
+
+- **SCREEN:** Down to depth [number] *(before the first floor)*
+- **SCREEN:** On from here *(at the end of a floor; under it what each of you has said: Home, Deeper or the name of the next floor)*
+
+| *When* | What the screen says |
+|---|---|
+| *The others fight behind shut gates, you stand before them* | Go in |
+| *You fall in the Depths, the others play on* | Up again · your bag stayed where you fell |
+| *The Red Monster knocks you out, a friend still stands* | Knocked out · up again in [how many] s |
+| *All of you lie there* | All of you are down · [see below] again |
+| *What happens to his eyes* | one of his eyes opens / [how many] of his eyes open |
 
 ## Home again
 
