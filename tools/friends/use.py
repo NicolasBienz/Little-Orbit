@@ -127,7 +127,7 @@ def more():
     ev('b','USEo(K_.mlampf,2.4,7.2,.85)');time.sleep(.7);r=json.loads(ev('b','(()=>{const h=CO.P.get("h"),x=h.here,a=J1_();h.here=0;USErc();h.here=x;return JSON.stringify([a,J1_(),TOASTS.slice(-1)[0]])})()'.replace('J1_()','JSON.stringify(state.items[K_.mlampf])')));ok('the host is away: nothing changes, he is told',r[0]==r[1] and 'is away' in (r[2] or ''),r)
     ok('the fountain asks a guest for no coin','Coin' not in ev('b','USEo(K_.ftplaza,5,14.9,.3);USEtip()'));same('more')
 # every one alone, clicked by the guest with the real right button; what it must do: r the record changes at the host's, t f the table (seat, bath, front...), k a poke is seen, a only at his own, - no sign and nothing
-EACH=dict(r='devsmk devcam devcamc devspk devspw devspc tvwall ledstrip mlampt xwscreen',t='drums rqstage sink toilet shower bathtub fgate gfarm garch giron piano',k='luclock campfire',a='telescope arcade painting bzview',f='wardrobe',n='bed dglobe phone dnalab wpnstand gcabinet shtill fsolar kcounter swisskit')
+EACH=dict(r='devsmk devcam devcamc devspk devspw devspc tvwall ledstrip mlampt xwscreen',t='barstool drums rqstage sink toilet shower bathtub fgate gfarm garch giron piano',k='luclock campfire',a='bookshelf towelrail rubbishbin coffeemaker telescope arcade painting bzview',f='wardrobe',n='bed dglobe phone dnalab wpnstand gcabinet shtill fsolar kcounter swisskit')
 def one(t,want,o=0):
     lock();ev('a','for(const k of[...openDoors])if(k.startsWith("tst|")&&doorObj(k))clickDoor(doorObj(k));1');time.sleep(.8);k=ev('a','USEone("%s",%d)'%(t,2 if t=='ledstrip' else 1))
     for i in range(20):
@@ -142,7 +142,7 @@ def one(t,want,o=0):
         time.sleep(9);ev('b','USEround("%s",%s)'%(k,wall));time.sleep(.6);post('b','do',json.dumps([['click',360,202,'right']]));time.sleep(1.6)
     late=' (%.0f s later)'%(time.time()-t1) if time.time()-t1>1 else '';s1=ev('a',st);b1=ev('b','JSON.stringify([!!fp.sit,!!fp.hs,!!MPL.on,!!scope,!!dlg])+TOASTS.length');snd=ev('a','JSON.stringify(SND.filter(q=>q[1]>.001).map(q=>q[0]).slice(0,5))')
     w=dict(f=s0!=s1 and 'Open' in tip,r=s0!=s1,t=s0!=s1,k=s0==s1,a=bool(tip) and s0==s1,n=s0==s1 and not tip and b0==b1)[want];ok('%s (%s)'%(t,want),bool(w) and (want in 'n' or bool(tip)),'%s%s · %s -> %s · heard %s%s'%(tip[:40]+(' [now: '+now[:40]+']' if now!=tip else ''),late,b0,b1,snd,'' if w else ' · '+s0[:120]+' -> '+s1[:160]))
-    ev('b','if(MPL.on)MPL.leave(true);if(fp.hs)hsStop();if(fp.sit)sofaStand();if(scope)exitScope();1');time.sleep(.5)
+    ev('b','if(MPL.on)MPL.leave(true);if(fp.hs)hsStop();if(fp.sit)sofaStand();if(scope)exitScope();if(typeof HRD!=="undefined"&&HRD.on)HRD.put();1');time.sleep(.5)
 # the first click on a page only takes the mouse
 def lock():
     for i in range(8):
