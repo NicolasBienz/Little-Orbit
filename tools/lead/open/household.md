@@ -1,0 +1,33 @@
+# Household things and games (the user's wish of 1 January 2027)
+
+The user's words: "coffee machine, extractor hood, rubbish bin, bar stools, bench press and pull up bar, towel rail, bath mat, bookshelf, loose rugs, speakers, wall speakers, ceiling speakers, Pool table, table tennis and darts. basketball and basketball court, with animations included to be able to play like it was nba 2k. smoke alarm and security camera."
+
+## For all four parts
+- Base: branch `claude/elegant-bardeen-b8wglg`. Read `tools/lead/BRIEF.md` and do what it says. Merge the base again before you report.
+- Everything is in all three build menus, in the fitting group, with a picture and the other words people type in the search (`ALSO`). No skill needed. Coins only. Price: look at what similar things cost (Table, Television, Jukebox, Treadmill) and stay beside them.
+- High detail, several styles each (at least 5, real differences in shape, not only colour), Customize with colours and materials, a light far shape (`ZxLod`, `12w8b2-styles-fast`), solid, fits the lot grid, copied by blueprints, seen from upstairs/downstairs as the rules say. Cartoon of the 1930s, no faces. No brands, logos, team names or real people.
+- Right click uses it, with his body and hands really doing it, in first and third person, with recorded sounds (`cue`). What a click does stands in the thing's own panel or hint, as with the other things. Nothing pays coins for standing there or for being used.
+- Number of lights in the scene never changes; lamps in a thing use the light system (00-core, 13e2, 13zx-led).
+- Friends (13zy-co-*, notes/friends.md): a guest sees the thing, its state and the player using it, and can use it himself. New fields of a record need their check there.
+- Don't add anything else from a longer list; do these well.
+- New texts: script/ page + `node tools/script/check.mjs` and `index.mjs`. Online size: 62.73 of 64 MiB in all, so new sounds/pictures/models of a part stay under 150 KB together (basketball 400 KB); build shapes in code.
+
+## Part 1: basketball — `claude/items-basketball`, files `13zy-ball-*`
+Things: Basketball (the ball, lies or is held; also bounces and rolls when left), Hoop (free-standing, for a garage wall, street with chain net …), Half court, Full court (real measures scaled to Little: the lines curve with the planet; styles such as street, indoor wood, school yard, rooftop, 1930s theatre …; size in the lot grid; the ball and feet on the court's floor). A court has its hoops in it.
+Play that FEELS like a modern basketball video game, with body animations for all of it, blended, no sliding feet:
+- dribble standing, walking, running, hard; change of hand; crossover, behind the back, between the legs, spin, hesitation, step-back; protecting the ball. The ball really touches hand and floor (sounds on the touch).
+- shooting: set shot, jump shot, fadeaway, layup, floater, dunks (several, by run-up and angle, hanging on the rim), free throws, threes. A shot meter: hold, let go at the right moment (green = perfect); distance, balance and a hand in the face count. Ball physics with rim, backboard, net (the net moves), rolls round and out.
+- passing, steal, block, rebound, pump fake, pick-up of a loose ball; stamina as the game has it.
+- Opponents and team mates from the game's own folk (computer players with sensible offence and defence): shoot around alone, 1 v 1, 2 v 2, 3 v 3 (half court, to 11 or 21, check ball), full court with a clock; Easy/Normal/Hard; out of bounds, 24 s and travelling kept simple. Score in the cartoon style, replay of a dunk in slow motion, crowd noise if there's a crowd.
+- a camera for it (third person, court side, behind), his own way to choose; keys shown in the panel, ordinary mouse and keyboard: nothing that breaks what the keys do elsewhere; ask `useHere()` before giving the right button another meaning. Leaving the court ends it cleanly.
+- with a friend on the planet: 1 v 1 or together against the computer, the host's game decides, the friend's own moves at once on his own screen.
+First a hoop and shooting that feel great, then dribbling, then opponents, then friends. Commit each step.
+
+## Part 2: pool table, table tennis, darts — `claude/items-tablegames`, files `13zy-game-*`
+Real play, not a film: pool with true ball physics (cushions, spin, pockets, 8-ball rules, aiming line, power by pulling the cue), table tennis (timing and placement, spin, rally, to 11), darts (301/501 and round the clock, a steady-hand aim, flight and the dart sticks where it hit). Alone, against the game's own folk (Easy/Normal/Hard) and against a friend on the planet. Body and hand animations, a camera that helps, score in the cartoon style, leave at any time.
+
+## Part 3: home things — `claude/items-homethings`, files `13zx-home-*`
+Coffee machine (worktop or its own stand; makes a coffee he drinks, through the kitchen's food system 12v*/13zx-food2, needs electricity like the microwave; some styles: pot on the stove, filter, espresso lever, capsule, grinder …; the restaurant's Espresso bar stays as it is), Extractor hood (wall or ceiling, over the oven, catches the steam of cooking when on, light in it), Rubbish bin (right click: throws away what he holds after a clear yes/no; lids: pedal, swing, steel, street …), Bar stools (fit Bar counter and worktops; seats as the other chairs, hotel/restaurant guests too), Towel rail (dries him with the animation after shower/bath/swim), Bath mat, Bookshelf (many kinds, filled with books that differ; right click: takes a book and reads, sitting down if a seat is near), Loose rugs (many shapes and sizes, resizable, lie on any floor and under furniture without blocking anything, no flicker with the floor, steps go over them).
+
+## Part 4: gym, sound, safety — `claude/items-devices`, files `13zy-dev-*`
+Bench press and Pull-up bar (as the hotel's Treadmill/Weights work, but used by the player himself: a small game of rhythm, plates to choose, needs: fun up, energy and hygiene down), Speakers (floor), Wall speakers, Ceiling speakers (join by themselves to a jukebox, record player, radio, piano or television on the same lot: that music comes out of them in the whole lot, the cones move with the beat, volume and on/off in the panel, no doubling or echo), Smoke alarm (ceiling; the oven can smoke when something burns: find out what the kitchen has and use it; beeps are a RECORDING; right click stops it; a test button), Security camera (wall/ceiling, turns, its picture on a Television/Computer/Screen on the planet, channels; writes down who came to the lot while he was away or asleep: guests, friends, animals; drawn few times a second so it costs no speed).
