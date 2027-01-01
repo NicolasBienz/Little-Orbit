@@ -25,7 +25,7 @@ Last: speed and memory (tour of 11 planets: no leak, 81 to 201 MB heap with ever
 - Seen, left as it is: a right click on the bare floor inside a light ring switches the ring.
 
 ## Running now
-1 January, 03:18 UTC. Online (1798773449-f8f8) and in main (7bbba0b): everything up to there; playing with friends is complete: visits, building together, the War Zone, the Maze, the Depths and the Red Monster together, friends on the map.
+1 January, 03:55 UTC. Online (1798775679-9837) and in main (96a3f9c): everything up to there; playing with friends is complete: visits, building together, the War Zone, the Maze, the Depths and the Red Monster together, friends on the map.
 Nobody is working on anything. Not together yet when friends fly out: the arena and chance encounters of the War Zone (13f9g), bounties, recruits, smoke, the weekly order (each player's own); friends on the inventory's own map. Never tried: the public meeting points and two real homes (the first evening with a friend is the test), four or more in the War Zone, a passenger in the host's car, the taxi.
 
 Done and merged: the direct line (13zy-co-0line), the planet at a friend's and the visit (-1core to -3visit; the host's window may be covered: -2zhide), seeing each other (-4people), the screens with "Copy report" (-7screen), the script folder (`script/`, tools/script), 24 new dishes (13zx-food2-*), power lines (13zx-pline-*), the restaurant's menu card (13zx-biz-rest-8-menu*).
