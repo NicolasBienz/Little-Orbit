@@ -128,7 +128,7 @@ function farClear(up,L){if(!fp||!LOTCAM.on)return;const U=fp.up||fp.p,A=fp.p.clo
   for(const k of L){if(!up.has(k))continue;const w=state.walls[k],F=LF.get(w.lot);if(!F)continue;let q=done.get(w.lot);if(!q){const O=lp(F,0,0,LY(F,lvl)),pt=(v,o)=>{const e=v.clone().addScaledVector(cr,o).sub(O);return[e.dot(F.ex)/T,e.dot(F.ez)/T];};q=[-.45,0,.45].map(o=>[pt(A,o),pt(camera.position,o)]);done.set(w.lot,q);}
     const a=wallP(w,0),b=wallP(w,1);for(const[p,c]of q){const dx=c[0]-p[0],dy=c[1]-p[1],ex=b[0]-a[0],ey=b[1]-a[1],m=dx*ey-dy*ex;if(Math.abs(m)<1e-9)continue;const t=((a[0]-p[0])*ey-(a[1]-p[1])*ex)/m,s=((a[0]-p[0])*dy-(a[1]-p[1])*dx)/m;if(t>0&&t<1&&s>=0&&s<=1&&t*h+.5<wallH(w)){up.delete(k);break;}}}}
 function nearSide(rec){const k=wk(rec.lot,rec.i,rec.j,rec.d,rec.l);return !!state.walls[k]&&!farWalls().has(k);}
-const wallCut=rec=>cutaway&&(rec.l||0)===lvl&&(viewMode==='down'||nearSide(rec));
+const wallCut=rec=>cutaway&&!(GRIP&&GRIP.tall&&GRIP.tall(rec))&&(rec.l||0)===lvl&&(viewMode==='down'||nearSide(rec));
 /* follow the camera: re-cut only the walls whose side changed */
 let wallCutT=0;function wallCutStep(dt){if((fp&&!LOTCAM.on)||viewMode!=='up')return;if((wallCutT-=dt)>0)return;wallCutT=.15;
   for(const[k,w]of Object.entries(state.walls)){if((w.l||0)!==lvl)continue;const o=objs.walls.get(k);/* against how it was really built */if(o&&!!o.userData.cutLow!==!!wallCut(w)){removeObj('walls',k);addObj('walls',k,w);}}}

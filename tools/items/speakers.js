@@ -1,0 +1,6 @@
+/* speakers (13zy-dev-1): where the music is heard from. After lot.js. SPKT() → text */
+window.SPKT=()=>{const o=[],V3_=THREE.Vector3;PUT('jukebox',1.5,1.5,0);PUT('devspk',8.5,8.5,0);DONE();STEP(3,.03);const kj=Object.keys(state.items).find(k=>state.items[k].type==='jukebox'),ks=Object.keys(state.items).find(k=>state.items[k].type==='devspk'),rj=state.items[kj],rs=state.items[ks];
+ const at=k=>objs.items.get(k).getWorldPosition(new V3_()),e=camera.getWorldPosition(new V3_());jbPlay(rj);const P=JB.play&&JB.play.cas;if(!P)return'no music: '+!!JB.play;
+ const f=()=>{const p=P.pos().clone();return'heard from '+p.distanceTo(e).toFixed(2)+' m (jukebox '+at(kj).distanceTo(e).toFixed(2)+', speaker '+at(ks).distanceTo(e).toFixed(2)+')';};
+ o.push('same lot '+(rj.lot===rs.lot),'on: '+f());rs.spo=1;o.push('off: '+f());delete rs.spo;rs.lk={v:'h'};o.push('high: '+f());rs.lk={v:'l'};o.push('low: '+f());rs.lk=undefined;SPK.t=-1;o.push('cones live '+SPK.live(rs));
+ const g=objs.items.get(ks),c=(()=>{let q;g.traverse(o=>{const p=o.userData.parts;if(p&&p.cone)q=p.cone;});return q;})();let m=1;for(let i=0;i<60;i++){STEP(1,.03);if(c)m=Math.max(m,c.scale.x);}o.push('cone '+(c?m.toFixed(3):'none'),'poke '+POKE.devspk[0]({r:rs}));const s=new Set(MUS.on.map(p=>p.where));o.push('players '+s.size);jbStop();return o.join('\n');};'ok'

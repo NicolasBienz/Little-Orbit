@@ -1,0 +1,23 @@
+/* the card under the picture while he trains (13zy-dev-2gym) */
+#gymBar{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:60;width:min(600px,calc(100vw - 24px));box-sizing:border-box;padding:9px 16px 8px;background:#fff2d6;border:3px solid #14112b;border-radius:18px;box-shadow:0 5px 0 #14112b;color:#14112b;font:600 14px Fredoka,system-ui,sans-serif;user-select:none}
+#gymBar[hidden]{display:none}
+#gymBar .gtop{display:flex;align-items:baseline;gap:12px;margin-bottom:8px}
+#gymBar .gname{font:400 20px "Lilita One",Fredoka,sans-serif}
+#gymBar .grep{margin-left:auto;font:400 30px/1 "Lilita One",Fredoka,sans-serif}
+#gymBar .gbest{min-width:58px;text-align:right}
+#gymBar .gneed{position:relative;height:24px;border:3px solid #14112b;border-radius:12px;background:#e9d3a6;overflow:hidden}
+#gymBar .gneed i{position:absolute;top:0;bottom:0}
+#gymBar .gg{background:#7cc35a}#gymBar .gp{background:#2f9a4a}
+#gymBar .gn{width:6px;margin-left:-3px;background:#d8322a;box-shadow:0 0 0 2px #14112b}
+#gymBar .gstr{height:9px;margin-top:7px;border:2px solid #14112b;border-radius:6px;background:#e9d3a6;overflow:hidden}
+#gymBar .gstr i{display:block;height:100%;background:#f0a42c}
+#gymBar .gkeys{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:9px;font-size:13px}
+#gymBar .gkeys span{margin-right:auto}
+#gymBar button{font:inherit;color:inherit;background:none;border:0;padding:3px 2px;cursor:pointer;border-radius:6px}
+#gymBar button:hover{background:#f6dfae}
+#gymBar button:focus-visible{outline:3px solid #2f6fb0}
+#gymBar kbd{display:inline-block;padding:1px 6px;border:2px solid #14112b;border-radius:6px;background:#fff;font:700 12px Fredoka,system-ui,sans-serif}
+#gymBar .gsay{position:absolute;left:50%;top:-52px;transform:translateX(-50%) scale(.7);opacity:0;white-space:nowrap;font:400 32px "Lilita One",Fredoka,sans-serif;color:#fff2d6;-webkit-text-stroke:7px #14112b;paint-order:stroke fill;transition:opacity .15s,transform .15s}
+#gymBar .gsay.on{opacity:1;transform:translateX(-50%) scale(1)}
+#gymBar .gsay.q2{color:#8fe06a}#gymBar .gsay.q-1{color:#ff7a5a}
+@media (prefers-reduced-motion:reduce){#gymBar .gsay{transition:none}}

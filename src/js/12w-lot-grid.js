@@ -23,7 +23,7 @@ function footBox(rec){const def=ITEM_BY[rec.type],s=rec.sz||1;if(!def)return{x0:
 /* the small squares it covers: {x0,y0,x1,y1} in tile units, w × h squares, (dx, dy) from where it stands to their middle.
    c: where it stands (default: where it is), r: how it's turned in quarter turns */
 function footRect(rec,c,r){c=c||itemC(rec);r=r??(rec.rot||0);if(ITEM_BY[rec.type]?.pipe)return{x0:c[0]-1/6,x1:c[0]+1/6,y0:c[1]-1/6,y1:c[1]+1/6,w:1,h:1,dx:0,dy:0};
-  if(ITEM_BY[rec.type]?.stairs){const md=rec.type==='spiral',i=md?cvR(c[0]-.5):Math.floor(c[0]),j=md?cvR(c[1]-.5):Math.floor(c[1]);return{x0:i,y0:j,x1:i+1,y1:j+1,w:3,h:3,dx:0,dy:0};}
+  if(ITEM_BY[rec.type]?.stairs){const md=rec.type==='spiral',i=md?cvR(c[0]-.5):Math.floor(c[0]),j=md?cvR(c[1]-.5):Math.floor(c[1]);const ex=stairExt(rec),q=Math.round(r)&3;return{x0:i-(q===3?ex:0),y0:j-(q===2?ex:0),x1:i+1+(q===1?ex:0),y1:j+1+(q===0?ex:0),w:3,h:3,dx:0,dy:0};}
   const b=footBox(rec),th=r*Math.PI/2,cs=Math.cos(th),sn=Math.sin(th);let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
   for(const x of[b.x0,b.x1])for(const z of[b.z0,b.z1]){const u=(x*cs+z*sn)/T,v=(z*cs-x*sn)/T;x0=Math.min(x0,u);x1=Math.max(x1,u);y0=Math.min(y0,v);y1=Math.max(y1,v);}
   /* a few centimeters over a square's edge doesn't take the next square */
@@ -56,10 +56,10 @@ function lotFits(F,rec,selfKey,o={}){const l=rec.l||0,f=footRect(rec),e=1e-4,st=
   /* other things on the floor (not paintings, not what stands on a table); stairs also take the hole above them */
   /* paths lie under things and ceiling lights hang over them: neither takes floor room from the other */
   const ov=!!ITEM_BY[rec.type]?.over;
-  for(const[k,it]of Object.entries(state.items)){if(it.lot!==rec.lot||it.y||ITEM_BY[it.type]?.wall||ov||ITEM_BY[it.type]?.over||(selfKey&&(k===selfKey||k.startsWith(selfKey+'|'))))continue;
+  const f9=f;for(const[k,it]of Object.entries(state.items)){if(it.lot!==rec.lot||it.y||ITEM_BY[it.type]?.wall||ov||ITEM_BY[it.type]?.over||(selfKey&&(k===selfKey||k.startsWith(selfKey+'|'))))continue;
     const il=it.l||0,ist=!!ITEM_BY[it.type]?.stairs;if(!(il===l||(ist&&il===l-1)||(st&&il===l+1)))continue;
     if(typeof facApart==='function'&&facApart(rec,it))continue;/* a floating belt passes over belts on the floor */
-    const g=footRect(it);if(g.x0<f.x1-e&&g.x1>f.x0+e&&g.y0<f.y1-e&&g.y1>f.y0+e&&!tuckOk(rec,it,selfKey))return{ok:false,why:'the '+(ITEM_BY[it.type]?.name||it.type).toLowerCase(),f};}
+    /* a long flight's foot takes no room in the storey above */const g=footRect(ist&&il===l-1&&it.sl>2?{...it,sl:2}:it),f=st&&il===l+1&&rec.sl>2?footRect({...rec,sl:2}):f9;if(g.x0<f.x1-e&&g.x1>f.x0+e&&g.y0<f.y1-e&&g.y1>f.y0+e&&!tuckOk(rec,it,selfKey))return{ok:false,why:'the '+(ITEM_BY[it.type]?.name||it.type).toLowerCase(),f};}
   return{ok:true,why:'',f};}
 /* Upstairs a thing needs something under it: every tile it really covers (more than a tenth of a tile) has a floor (or one still being built), a ceiling of the storey below, or a roof, stairs, a belt or the like within a step of that height.
    Asked only when he puts something down by hand (05) or a copied piece (13zy-cell-copy), never of what stands already: old saves keep things in mid-air, and those can still be turned, sold and picked up. Free: what hangs, roofs, pillars on the grid's lines, chimneys, pipes, stairs, factory things (they have legs). */

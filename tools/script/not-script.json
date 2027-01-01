@@ -672,6 +672,11 @@
    "why": "words in the frame of a window or a panel",
    "file": "^13zx-pline-3tool",
    "ctx": "=net>a\\(0\\)$|=e\\.innerHTML>hole$|^hole>hole$|hole>hole$"
+  },
+  {
+   "why": "names of looks: stools, shelves, rugs, towels",
+   "file": "^13zx-home-",
+   "ctx": "."
   }
  ],
  "lines": {

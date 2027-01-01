@@ -37,7 +37,7 @@ d:{cl:v=>v===0?0:Array.isArray(v)?[1,v[1]===1?1:-1]:undefined,ok:(k,v,by)=>{cons
     else if(op&&!doorAuto.has(k)){if(o)soft(wpos('doors',k),()=>toggleDoor(o));else openDoors.delete(k);doorHold.add(k);}}},
 /* ---- a seat ---- */
 s:{cl:v=>v===0||ids.test(v)?v:undefined,ok:(q,v,by,n)=>{const w=TT.get(n);if(v===0)return w===by?0:undefined;if(v!==by||w&&w!==by)return undefined;const[k,i]=cut(q);if(!/^[\w-]{1,8}$/.test(i)||here1()&&(!it(k)||!near(by,wpos('items',k))))return undefined;/* one at a time */for(const[m,x]of[...TT])if(m[0]==='s'&&x===by&&m!==n)fix(m,0,by);return v;},
-  on:(q,v,by,n)=>{const[k]=cut(q);if(v&&v!==CO.id&&n===seat0){toast('Taken');if(MPL.on)MPL.leave(true);else if(fp&&fp.hs)hsStop();else if(fp&&fp.sit)sofaStand();}if(v&&v!==CO.id&&MUS.ITEM[it(k)?.type])MUS.load(MUS.ITEM[it(k).type],MPL.styleOf(it(k)));else if(!v)hush(k);}},
+  on:(q,v,by,n)=>{const[k]=cut(q);if(v&&v!==CO.id&&n===seat0){toast('Taken');if(MPL.on)MPL.leave(true);else if(typeof GYM!=='undefined'&&GYM.on)GYM.leave(true);else if(fp&&fp.hs)hsStop();else if(fp&&fp.sit)sofaStand();}if(v&&v!==CO.id&&MUS.ITEM[it(k)?.type])MUS.load(MUS.ITEM[it(k).type],MPL.styleOf(it(k)));else if(!v)hush(k);}},
 /* ---- cupboard doors: opened and shut by `fronts` ---- */
 f:{cl:v=>v===0||v===1?v:undefined,ok:(q,v,by)=>{const[k,i]=cut(q);return/^\d\d?$/.test(i)&&(!here1()||opnHas(k)&&near(by,wpos('items',k)))?v:undefined;},on:()=>{fr=0;}},
 /* ---- the lift ---- */
@@ -64,7 +64,11 @@ const onRec=(k,r,old)=>{const F=SW[r.type],L=[...new Set([...Object.keys(r),...O
 let ready=0;const rows=()=>{if(ready)return;ready=1;wraps();const lamps=[...LAMP_AUTO];
   row(lamps,{sw:v=>v===0?0:one(v)},{sw:(k,r)=>{ROOM.lampT=0;if(r.sw!=null)click(k);}});
   row(['coffeemaker'],{cup:one},{cup:(k,r)=>{CFM.far(k,r);}});row(['hood'],{sw:one},{sw:(k,r)=>{HOOD.far(k,r);}});
-  row(['tvset','tvwall'],{tv:v=>v===null||Number.isInteger(v)&&v>0&&v<=TVC.ch.length?v:undefined},{tv:(k,r)=>click(k,r.tv?1.1:.85)});
+  row(['devbench'],{gpl:v=>v===null||Number.isInteger(v)&&v>0&&v<=6?v:undefined},{gpl:()=>{}});
+  row(['devspk','devspw','devspc'],{spo:v=>v===null||v===1?v:undefined},{spo:(k,r)=>click(k,r.spo?.9:1.2)});
+  row(['devsmk'],{al:v=>v===null||Number.isInteger(v)&&Math.abs(v-Date.now()/1000)<60?v:undefined},{al:(k,r)=>click(k,1.3)});
+  row(['devcam','devcamc'],{co:v=>v===null||v===1?v:undefined},{co:(k,r)=>click(k,r.co?.9:1.2)});
+  row(['tvset','tvwall'],{tv:v=>v===null||Number.isInteger(v)&&v>0&&(v<=TVC.ch.length||v>20&&v<=20+SCAM.MAX)?v:undefined},{tv:(k,r)=>click(k,r.tv?1.1:.85)});
   row(['robovac'],{off:one},{off:(k,r)=>{const S=VAC.m.get(k);if(S&&!r.off)S.go=1;click(k,1.3);}});
   row([...PLAYS],{song:(v,r)=>Number.isInteger(v)&&v>=0&&v<=5+(r.tapes||[]).length?v:undefined},{song:(k,r)=>screen(r)});
   row(['xscreen','xwscreen'],{lk:(v,r)=>{const L=progs(r),p=C.obj(v)&&v.p;return L.includes(p)?{...(r.lk||{}),s:MPL.styleOf(r),p}:undefined;}},{lk:(k,r,old)=>{if(lkBut(r,'p')!==lkBut(old,'p'))return false;const L=progs(r),p=styLook(ITEM_BY[r.type],r).p,b=styLook(ITEM_BY[r.type],old).p,o=ob(k);if(L[(L.indexOf(b)+1)%L.length]!==p)return false;const lk=r.lk;if(old.lk)r.lk=old.lk;else delete r.lk;soft(wpos('items',k),()=>POKE[r.type][3]({o,k,r}));r.lk=lk;}});
@@ -98,7 +102,7 @@ let fr=0;const fronts=()=>{const turn=(k,i)=>{const o=ob(k),r=o&&styRec.get(o),q
   for(const n of TT.keys())if(n[0]==='f'){const[k,i]=cut(n.slice(2));if(!frontOf(k,i)&&ob(k)&&ob(k).position.distanceTo(camera.position)<13)turn(k,i);}
   if(CO.on())for(const[k,A]of opnTick.on)for(const[i,F]of A.f)if(F.to&&!TT.has('f|'+k+'|'+i))turn(k,i);};
 /* === seats === */
-let seat0=null;const seat1=()=>{if(!here1()||!fp)return null;const h=fp.hs,s=fp.sit;if(h){if(h.ph==='out')return null;const t=h.key&&it(h.key)?.type;return t&&(h.k==='mus'||NEED_USE[t])?'s|'+h.key+'|'+(it(h.key).bw>1&&HS.sd<0?1:0):null;}return s&&s.key&&it(s.key)?'s|'+s.key+'|'+(s.bed?(it(s.key).bw>1&&HS.sd<0?1:0):s.bath||s.wc?0:s.co??'x'+Math.round((s.x||0)*3)):null;};
+let seat0=null;const seat1=()=>{if(!here1()||!fp)return null;const h=fp.hs,s=fp.sit;if(h){if(h.ph==='out')return null;const t=h.key&&it(h.key)?.type;return t&&(h.k==='mus'||h.k==='gym'||NEED_USE[t])?'s|'+h.key+'|'+(it(h.key).bw>1&&HS.sd<0?1:0):null;}return s&&s.key&&it(s.key)?'s|'+s.key+'|'+(s.bed?(it(s.key).bw>1&&HS.sd<0?1:0):s.bath||s.wc?0:s.co??'x'+Math.round((s.x||0)*3)):null;};
 COU.taken=(k,i)=>{if(!TT.size)return false;const v=TT.get('s|'+k+'|'+i);return!!v&&v!==CO.id;};
 CO.when('leave',id=>{if(CO.role==='host')for(const[n,v]of[...TT])if(n[0]==='s'&&v===id){const k=cut(n.slice(2))[0];if(TT.has('p|'+k))fix('p|'+k,0,id);fix(n,0,id);}});
 /* === music === */
