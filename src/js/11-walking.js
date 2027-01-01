@@ -33,7 +33,7 @@ const STAND={boulder:.82,pdirt:.03,prock:.08,pbrick:.06};   /* low enough to wal
 function itemTop(it){const k=STAND[it.type];if(k==null)return Infinity;if(it.type==='boulder'&&NAT.top)return groundH(new V3(...it.p).normalize())+NAT.top(it);return groundH(new V3(...it.p).normalize())+k*(it.type==='boulder'?.2+.8*growP(it,120):1);}
 /* the height your feet can stand on here: the ground, or the top of a boulder you're on */
 /* walkable boxes of a stair that stands, in its own frame: [x0,x1,z0,z1,top] (they climb from +z to -z). 13zx-stairs works them out, for as high as it has to climb */
-var stairBox=it=>[];
+var stairBox=it=>[];/* stairs with a longer flight (rec.sl, 13zx-stairs): how many tiles it reaches out past its own */var stairKind=()=>null,stairSize=()=>null,STAIR_W={};const stairExt=it=>it.sl>2&&stairKind(it)==='one'?(Math.min(3.4,it.sl)-2)/T:0;
 /* the few things of one sort (stairs, say) out of all that stand on this world, without going through them all several times a frame: looked for again when something was put down or taken away (ITMV), and every quarter of a second */
 var ITX={};
 function itemsNear(n,f,ms){const t=performance.now();let e=ITX[n];if(!e||e.i!==state.items||e.v!==ITMV||!(t-e.t<ms&&t>=e.t)){e=ITX[n]={i:state.items,v:ITMV,t,k:[],r:[]};for(const k in state.items){const it=state.items[k];if(it&&f(it)){e.k.push(k);e.r.push(it);}}}return e;}/* {k keys, r records}: whoever uses one looks whether it's still there */
@@ -53,7 +53,7 @@ function stairHeights(type,x,z,out,base,it){const m=.06;
   for(const[x0,x1,z0,z1,top]of stairBox(it||{type}))if(x>x0-m&&x<x1+m&&z>z0-m&&z<z1+m)out.push(base+top);}
 /* stairs as solid things: how far you'd be inside a step that's too tall to step onto (0 = free). Body radius ~.22 m */
 function stairPen(F,id,gi,gj,y){let pen=0;const rb=.22;
-  for(const it of itemsOf('stairs',isStair)){if(it.lot!==id||it.bp||it.type==='ladder'||!ITEM_BY[it.type]?.stairs)continue;if(Math.abs(gi-it.i-.5)>.8||Math.abs(gj-it.j-.5)>.8)continue;
+  for(const it of itemsOf('stairs',isStair)){if(it.lot!==id||it.bp||it.type==='ladder'||!ITEM_BY[it.type]?.stairs)continue;const ex=stairExt(it);if(Math.abs(gi-it.i-.5)>.8+ex||Math.abs(gj-it.j-.5)>.8+ex)continue;
     const dx=(gi-it.i-.5)*T,dz=(gj-it.j-.5)*T,th=(it.rot||0)*Math.PI/2,c=Math.cos(th),sn=Math.sin(th),x=dx*c-dz*sn,z=dx*sn+dz*c,base=lotY(it);
     const test=(dist,top,bot)=>{if(dist>=rb)return;if(base+top>y+.65&&base+bot<y+1.5)pen=Math.max(pen,rb-dist);};
     if(it.type==='spiral'){pen=Math.max(pen,wstPen(it,x,z,y-base));continue;}/* 12w8s */
@@ -63,7 +63,7 @@ function stairPen(F,id,gi,gj,y){let pen=0;const rb=.22;
 /* everything you could stand on over this spot of a lot: steps, upper floors and the tops of ceilings (heights like groundH) */
 function lotSurfaces(d){const out=[];
   for(const[id,F]of LF){if(!insideLot(F,d,.3)){/* the edge of a roof reaches past the lot */if(fp&&d===fp.p&&insideLot(F,d,2))roofTops(F,id,d,out);continue;}
-    for(const it of itemsOf('stairs',isStair)){if(it.lot!==id||it.bp)continue;if(it.type==='spiral'){wstTops(it,d,out);continue;}const base=lotY(it),g0=lotPlaneAt(F,d,base+1.5);if(!g0||Math.abs(g0.gi-it.i-.5)>.9||Math.abs(g0.gj-it.j-.5)>.9)continue;
+    for(const it of itemsOf('stairs',isStair)){if(it.lot!==id||it.bp)continue;if(it.type==='spiral'){wstTops(it,d,out);continue;}const base=lotY(it),g0=lotPlaneAt(F,d,base+1.5);const ex=stairExt(it);if(!g0||Math.abs(g0.gi-it.i-.5)>.9+ex||Math.abs(g0.gj-it.j-.5)>.9+ex)continue;
       /* a step counts if, at that step's own height, you're over it */
       for(const top of new Set(stairBox(it).map(b=>b[4]))){const Y=base+top,g=lotPlaneAt(F,d,Y);if(!g)continue;const dx=(g.gi-it.i-.5)*T,dz=(g.gj-it.j-.5)*T,th=(it.rot||0)*Math.PI/2,c=Math.cos(th),sn=Math.sin(th),tmp=[];
         stairHeights(it.type,dx*c-dz*sn,dx*sn+dz*c,tmp,base,it);if(tmp.some(v=>Math.abs(v-Y)<1e-6))out.push({h:g.h,stair:true});}}

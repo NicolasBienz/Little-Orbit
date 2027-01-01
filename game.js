@@ -2881,7 +2881,7 @@ function objIconsTick(){hangTick();if(!OI.sel||!OI.el||OI.el.hidden)return;const
     const w=OI.el.offsetWidth/2+8,h=OI.el.offsetHeight,tb=(OI.bar||(OI.bar=$('top')))?.getBoundingClientRect(),y0=(tb&&tb.height&&tb.top<20?tb.bottom:0)+h+8,y1=$('dock').offsetHeight?$('dock').getBoundingClientRect().top-6:innerHeight-8;
     let ox=(_oiV.x+1)/2*innerWidth,y=(1-_oiV.y)/2*innerHeight;/* over a belt's handles, not on them (12zt1e) */const bt=BHN.key&&BHN.key===OI.sel.key?bhnBox():null;if(bt){ox=bt[0];y=bt[1]-6;if(y<y0)y=bt[2]+h+10;}const x=Math.max(w,Math.min(ox,bmRight()-w));/* no room over it: under it, so they don't cover it; a thing as tall as the screen has them over its top */
     if(!bt&&y<y0){_oiV.set(OI.cx,OI.bot,OI.cz);o.localToWorld(_oiV);_oiV.project(camera);const u=(1-_oiV.y)/2*innerHeight+h+16;if(_oiV.z<1&&u>y0&&u<y1)y=u;}
-    OI.el.style.left=x+'px';OI.el.style.top=Math.max(y0,Math.min(y,y1))+'px';}}
+    OI.el.style.left=x+'px';OI.el.style.top=Math.max(y0,Math.min(y,y1))+'px';GRIP.clear(OI.el);}}
 /* turning a selected thing (right click on it): 45° at a time; on a lot its rot is in quarter turns, out in the open
    it's the way it faces. Stairs turn 90° (their steps line up with the floor squares); paintings stay flat on their wall */
 function rotateItem(key,to,deg){const rec=state.items[key],def=rec&&ITEM_BY[rec.type];if(!def||rec.bp)return false;/* to: the record already turned by deg degrees by hand (turnRec, 12w8d) */
@@ -5599,7 +5599,7 @@ const STAND={boulder:.82,pdirt:.03,prock:.08,pbrick:.06};   /* low enough to wal
 function itemTop(it){const k=STAND[it.type];if(k==null)return Infinity;if(it.type==='boulder'&&NAT.top)return groundH(new V3(...it.p).normalize())+NAT.top(it);return groundH(new V3(...it.p).normalize())+k*(it.type==='boulder'?.2+.8*growP(it,120):1);}
 /* the height your feet can stand on here: the ground, or the top of a boulder you're on */
 /* walkable boxes of a stair that stands, in its own frame: [x0,x1,z0,z1,top] (they climb from +z to -z). 13zx-stairs works them out, for as high as it has to climb */
-var stairBox=it=>[];
+var stairBox=it=>[];/* stairs with a longer flight (rec.sl, 13zx-stairs): how many tiles it reaches out past its own */var stairKind=()=>null,stairSize=()=>null,STAIR_W={};const stairExt=it=>it.sl>2&&stairKind(it)==='one'?(Math.min(3.4,it.sl)-2)/T:0;
 /* the few things of one sort (stairs, say) out of all that stand on this world, without going through them all several times a frame: looked for again when something was put down or taken away (ITMV), and every quarter of a second */
 var ITX={};
 function itemsNear(n,f,ms){const t=performance.now();let e=ITX[n];if(!e||e.i!==state.items||e.v!==ITMV||!(t-e.t<ms&&t>=e.t)){e=ITX[n]={i:state.items,v:ITMV,t,k:[],r:[]};for(const k in state.items){const it=state.items[k];if(it&&f(it)){e.k.push(k);e.r.push(it);}}}return e;}/* {k keys, r records}: whoever uses one looks whether it's still there */
@@ -5619,7 +5619,7 @@ function stairHeights(type,x,z,out,base,it){const m=.06;
   for(const[x0,x1,z0,z1,top]of stairBox(it||{type}))if(x>x0-m&&x<x1+m&&z>z0-m&&z<z1+m)out.push(base+top);}
 /* stairs as solid things: how far you'd be inside a step that's too tall to step onto (0 = free). Body radius ~.22 m */
 function stairPen(F,id,gi,gj,y){let pen=0;const rb=.22;
-  for(const it of itemsOf('stairs',isStair)){if(it.lot!==id||it.bp||it.type==='ladder'||!ITEM_BY[it.type]?.stairs)continue;if(Math.abs(gi-it.i-.5)>.8||Math.abs(gj-it.j-.5)>.8)continue;
+  for(const it of itemsOf('stairs',isStair)){if(it.lot!==id||it.bp||it.type==='ladder'||!ITEM_BY[it.type]?.stairs)continue;const ex=stairExt(it);if(Math.abs(gi-it.i-.5)>.8+ex||Math.abs(gj-it.j-.5)>.8+ex)continue;
     const dx=(gi-it.i-.5)*T,dz=(gj-it.j-.5)*T,th=(it.rot||0)*Math.PI/2,c=Math.cos(th),sn=Math.sin(th),x=dx*c-dz*sn,z=dx*sn+dz*c,base=lotY(it);
     const test=(dist,top,bot)=>{if(dist>=rb)return;if(base+top>y+.65&&base+bot<y+1.5)pen=Math.max(pen,rb-dist);};
     if(it.type==='spiral'){pen=Math.max(pen,wstPen(it,x,z,y-base));continue;}/* 12w8s */
@@ -5629,7 +5629,7 @@ function stairPen(F,id,gi,gj,y){let pen=0;const rb=.22;
 /* everything you could stand on over this spot of a lot: steps, upper floors and the tops of ceilings (heights like groundH) */
 function lotSurfaces(d){const out=[];
   for(const[id,F]of LF){if(!insideLot(F,d,.3)){/* the edge of a roof reaches past the lot */if(fp&&d===fp.p&&insideLot(F,d,2))roofTops(F,id,d,out);continue;}
-    for(const it of itemsOf('stairs',isStair)){if(it.lot!==id||it.bp)continue;if(it.type==='spiral'){wstTops(it,d,out);continue;}const base=lotY(it),g0=lotPlaneAt(F,d,base+1.5);if(!g0||Math.abs(g0.gi-it.i-.5)>.9||Math.abs(g0.gj-it.j-.5)>.9)continue;
+    for(const it of itemsOf('stairs',isStair)){if(it.lot!==id||it.bp)continue;if(it.type==='spiral'){wstTops(it,d,out);continue;}const base=lotY(it),g0=lotPlaneAt(F,d,base+1.5);const ex=stairExt(it);if(!g0||Math.abs(g0.gi-it.i-.5)>.9+ex||Math.abs(g0.gj-it.j-.5)>.9+ex)continue;
       /* a step counts if, at that step's own height, you're over it */
       for(const top of new Set(stairBox(it).map(b=>b[4]))){const Y=base+top,g=lotPlaneAt(F,d,Y);if(!g)continue;const dx=(g.gi-it.i-.5)*T,dz=(g.gj-it.j-.5)*T,th=(it.rot||0)*Math.PI/2,c=Math.cos(th),sn=Math.sin(th),tmp=[];
         stairHeights(it.type,dx*c-dz*sn,dx*sn+dz*c,tmp,base,it);if(tmp.some(v=>Math.abs(v-Y)<1e-6))out.push({h:g.h,stair:true});}}
@@ -14122,7 +14122,7 @@ function footBox(rec){const def=ITEM_BY[rec.type],s=rec.sz||1;if(!def)return{x0:
 /* the small squares it covers: {x0,y0,x1,y1} in tile units, w × h squares, (dx, dy) from where it stands to their middle.
    c: where it stands (default: where it is), r: how it's turned in quarter turns */
 function footRect(rec,c,r){c=c||itemC(rec);r=r??(rec.rot||0);if(ITEM_BY[rec.type]?.pipe)return{x0:c[0]-1/6,x1:c[0]+1/6,y0:c[1]-1/6,y1:c[1]+1/6,w:1,h:1,dx:0,dy:0};
-  if(ITEM_BY[rec.type]?.stairs){const md=rec.type==='spiral',i=md?cvR(c[0]-.5):Math.floor(c[0]),j=md?cvR(c[1]-.5):Math.floor(c[1]);return{x0:i,y0:j,x1:i+1,y1:j+1,w:3,h:3,dx:0,dy:0};}
+  if(ITEM_BY[rec.type]?.stairs){const md=rec.type==='spiral',i=md?cvR(c[0]-.5):Math.floor(c[0]),j=md?cvR(c[1]-.5):Math.floor(c[1]);const ex=stairExt(rec),q=Math.round(r)&3;return{x0:i-(q===3?ex:0),y0:j-(q===2?ex:0),x1:i+1+(q===1?ex:0),y1:j+1+(q===0?ex:0),w:3,h:3,dx:0,dy:0};}
   const b=footBox(rec),th=r*Math.PI/2,cs=Math.cos(th),sn=Math.sin(th);let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
   for(const x of[b.x0,b.x1])for(const z of[b.z0,b.z1]){const u=(x*cs+z*sn)/T,v=(z*cs-x*sn)/T;x0=Math.min(x0,u);x1=Math.max(x1,u);y0=Math.min(y0,v);y1=Math.max(y1,v);}
   /* a few centimeters over a square's edge doesn't take the next square */
@@ -14155,10 +14155,10 @@ function lotFits(F,rec,selfKey,o={}){const l=rec.l||0,f=footRect(rec),e=1e-4,st=
   /* other things on the floor (not paintings, not what stands on a table); stairs also take the hole above them */
   /* paths lie under things and ceiling lights hang over them: neither takes floor room from the other */
   const ov=!!ITEM_BY[rec.type]?.over;
-  for(const[k,it]of Object.entries(state.items)){if(it.lot!==rec.lot||it.y||ITEM_BY[it.type]?.wall||ov||ITEM_BY[it.type]?.over||(selfKey&&(k===selfKey||k.startsWith(selfKey+'|'))))continue;
+  const f9=f;for(const[k,it]of Object.entries(state.items)){if(it.lot!==rec.lot||it.y||ITEM_BY[it.type]?.wall||ov||ITEM_BY[it.type]?.over||(selfKey&&(k===selfKey||k.startsWith(selfKey+'|'))))continue;
     const il=it.l||0,ist=!!ITEM_BY[it.type]?.stairs;if(!(il===l||(ist&&il===l-1)||(st&&il===l+1)))continue;
     if(typeof facApart==='function'&&facApart(rec,it))continue;/* a floating belt passes over belts on the floor */
-    const g=footRect(it);if(g.x0<f.x1-e&&g.x1>f.x0+e&&g.y0<f.y1-e&&g.y1>f.y0+e&&!tuckOk(rec,it,selfKey))return{ok:false,why:'the '+(ITEM_BY[it.type]?.name||it.type).toLowerCase(),f};}
+    /* a long flight's foot takes no room in the storey above */const g=footRect(ist&&il===l-1&&it.sl>2?{...it,sl:2}:it),f=st&&il===l+1&&rec.sl>2?footRect({...rec,sl:2}):f9;if(g.x0<f.x1-e&&g.x1>f.x0+e&&g.y0<f.y1-e&&g.y1>f.y0+e&&!tuckOk(rec,it,selfKey))return{ok:false,why:'the '+(ITEM_BY[it.type]?.name||it.type).toLowerCase(),f};}
   return{ok:true,why:'',f};}
 /* Upstairs a thing needs something under it: every tile it really covers (more than a tenth of a tile) has a floor (or one still being built), a ceiling of the storey below, or a roof, stairs, a belt or the like within a step of that height.
    Asked only when he puts something down by hand (05) or a copied piece (13zy-cell-copy), never of what stands already: old saves keep things in mid-air, and those can still be turned, sold and picked up. Free: what hangs, roofs, pillars on the grid's lines, chimneys, pipes, stairs, factory things (they have legs). */
@@ -83089,17 +83089,22 @@ const mkF=(n,go,h,y0,w,o)=>({n,go,h,y0,w,top:y0+n*h,nose:z=>y0+h-z*h/go,...o});
 const LAYS=new Map();
 /* kind: one, ell, sw (and what they stand in for). x, z, ry: where a flight's group stands */
 const LRN=H=>Math.max(10,Math.round(H/.3));
-const stLay=(kind,H=WALL_H)=>{const k=kind+H;let q=LAYS.get(k);if(q)return q;const n=Math.max(4,Math.abs(H-WALL_H)<.2?N:Math.round(H/.25)),h=H/n;
-  if(kind==='one')q={H,h,fl:[mkF(n,2/n,h,0,1.12,{x:0,z:1,ry:0})]};
+/* sizes pulled by its handles (13zy-grip-2stairs), metres, all within reason so old or foreign records stay whole: sw how wide, so how far its middle is from the tile's (single flight), sl how long the flight is (2 = the tile; more reaches out past its foot) */
+const stO=(rec,kind)=>{if(!rec||rec.sw==null&&rec.sl==null&&rec.so==null)return null;const M=ST_W[kind];if(!M)return null;const c=(v,a,b,d)=>{v=+v;return isFinite(v)?Math.max(a,Math.min(b,v)):d;},w=rec.sw==null?M[2]:c(rec.sw,M[0],M[1],M[2]),one=kind==='one',len=one&&rec.sl!=null?c(rec.sl,1.4,3.4,2):2,so=one&&rec.so!=null?c(rec.so,-(1-w/2),1-w/2,0):0;return{w,len,so};};
+const ST_W={one:[.7,2,1.12],ell:[.6,1.1,.85],sw:[.6,.88,.88]};
+const stLay=(kind,H=WALL_H,O=null)=>{const k=kind+H+(O?'|'+[O.w,O.len,O.so]:'');let q=LAYS.get(k);if(q)return q;const n=Math.max(4,Math.abs(H-WALL_H)<.2?N:Math.round(H/.25)),h=H/n;
+  if(kind==='one')q={H,h,fl:[mkF(n,(O?O.len:2)/n,h,0,O?O.w:1.12,{x:O?O.so:0,z:O?O.len-1:1,ry:0})]};
   else if(kind==='lad'){/* ten rungs (more in a taller storey), the last a board level with the floor above */const m=LRN(H);q={H,h:H/m,fl:[],box:[]};for(let k=1;k<=m;k++)q.box.push([-.4,.4,-1.05,-.35,k*H/m]);q.box.push([-.5,.5,-1.25,-.9,H]);LAYS.set(k,q);return q;}
   else{const a=Math.ceil(n/2)-1,b=n-a-1,yl=(a+1)*h;
-    if(kind==='ell')q={H,h,fl:[mkF(a,1.05/a,h,0,.85,{x:-.475,z:1,ry:0}),mkF(b,1.05/b,h,yl,.85,{x:-.05,z:-.475,ry:-PI/2})],land:{x0:-.9,x1:-.05,z0:-.9,z1:-.05,y:yl}};
-    else q={H,h,fl:[mkF(a,1.4/a,h,0,.88,{x:-.46,z:1,ry:0}),mkF(b,1.4/b,h,yl,.88,{x:.46,z:-.4,ry:PI})],land:{x0:-.9,x1:.9,z0:-.9,z1:-.4,y:yl}};}
+    const w=O?O.w:kind==='ell'?.85:.88,u=1.9-w,m=w/2-.9;if(kind==='ell')q={H,h,fl:[mkF(a,u/a,h,0,w,{x:m,z:1,ry:0}),mkF(b,u/b,h,yl,w,{x:w-.9,z:m,ry:-PI/2})],land:{x0:-.9,x1:w-.9,z0:-.9,z1:w-.9,y:yl}};
+    else q={H,h,fl:[mkF(a,1.4/a,h,0,w,{x:m,z:1,ry:0}),mkF(b,1.4/b,h,yl,w,{x:-m,z:-.4,ry:PI})],land:{x0:-.9,x1:.9,z0:-.9,z1:-.4,y:yl}};}
   /* what you walk on: [x0, x1, z0, z1, top] in the thing's own frame */
   q.box=[];for(const f of q.fl)for(let i=0;i<f.n;i++){const c=Math.round(Math.cos(f.ry)),s=Math.round(Math.sin(f.ry)),P=[[-f.w/2,-i*f.go],[f.w/2,-(i+1)*f.go]].map(([x,z])=>[f.x+x*c+z*s,f.z-x*s+z*c]);q.box.push([Math.min(P[0][0],P[1][0]),Math.max(P[0][0],P[1][0]),Math.min(P[0][1],P[1][1]),Math.max(P[0][1],P[1][1]),f.y0+(i+1)*f.h]);}
   if(q.land)q.box.push([q.land.x0,q.land.x1,q.land.z0,q.land.z1,q.land.y]);LAYS.set(k,q);return q;};
+const stKey=rec=>{const o=rec&&stO(rec,KIND[rec.type]);return stRise(rec)+(o?'_'+[o.w,o.len,o.so].map(v=>v.toFixed(2)).join('_'):'');};
 const KIND={stairs:'one',neonstairs:'one',nstairs:'one',logstairs:'one',lstairs:'ell',switchstairs:'sw',ladder:'lad'};
-{const b0=stairBox;stairBox=it=>KIND[it.type]?stLay(KIND[it.type],stRise(it)).box:b0(it);}
+stairKind=it=>it&&KIND[it.type];stairSize=it=>{const k=KIND[it.type];return stO(it,k)||(ST_W[k]?{w:ST_W[k][2],len:2,so:0}:null);};STAIR_W=ST_W;
+{const b0=stairBox;stairBox=it=>KIND[it.type]?stLay(KIND[it.type],stRise(it),stO(it,KIND[it.type])).box:b0(it);}
 
 /* ================= shapes ================= */
 const area=P=>{let a=0;for(let i=0,n=P.length;i<n;i++){const p=P[i],q=P[(i+1)%n];a+=p[0]*q[1]-q[0]*p[1];}return a/2;},
@@ -83141,7 +83146,7 @@ const two=(K,F,x,y,z,ry)=>{const g=K.grp(F,x,y,z,0,ry,0);g.userData.fine=K.grp(K
 const level=(K,A,B,y,R,o={})=>{const d=Math.hypot(B[0]-A[0],B[1]-A[1]),n=Math.max(1,Math.round(d/(R.gap||.12)));if(d<.05)return;const g=two(K,K.F,A[0],0,A[1],Math.atan2(-(B[0]-A[0]),-(B[1]-A[1])));railing(K,g,mkF(n,d/n,0,y,R.in*2,{flat:1,nb:0,nt:0,...o}),1,R);};
 /* ================= putting a stair together ================= */
 const SIDES={both:'Both sides',r:'Right side',l:'Left side',gal:'Round the opening too',none:'None'},SIDE2={both:'Both sides',in:'Open side',gal:'Round the opening too',none:'None'};
-const build=(S,kind)=>(K,L,rec)=>{const q=stLay(kind,stRise(rec)),F=K.F,r=L.r||'none',R=S.rl,all=r==='both'||r==='gal',ON=R&&r!=='none',e=R?R.in:0;
+const build=(S,kind)=>(K,L,rec)=>{const q=stLay(kind,stRise(rec),stO(rec,kind)),F=K.F,r=L.r||'none',R=S.rl,all=r==='both'||r==='gal',ON=R&&r!=='none',e=R?R.in:0;
   q.fl.forEach((f,i)=>{const g=two(K,F,f.x,0,f.z,f.ry),f2={...f,i,first:i===0,last:i===q.fl.length-1,kind,rail:ON,g};S.fl(K,g,f2,L,q);if(!ON)return;const y2=q.land?q.land.y+q.h+R.rh:0;
     if(all||r==='r'||r==='in')railing(K,g,{...f2,/* one post in the corner of the turn */...(q.land?(i?{pb:0,nb:kind==='ell'?-.015:-.01}:{nt:kind==='ell'?-.015:-.01,ptx:kind==='ell'?.03-e+.0:.036,pyt:R.legs?0:f.top-.34,ymax:y2}):{})},1,R);
     if(all||r==='l')railing(K,g,{...f2,...(q.land?(i?{nb:-.045,pyb:f.y0}:{pyt:R.legs?0:f.top-.34}):{})},-1,R);});
@@ -83353,7 +83358,7 @@ const LIST=[
 ];
 /* the last hand on every shape: the edge of the last step (or of a ladder's landing) lies exactly on the edge of the tile, at the height of the floor there, whatever a style rounds or leaves out */
 const FLUSHX={one:[2,-1],ell:[0,1],sw:[2,1],lad:[2,-1]},flush=kind=>(ge,rec)=>{const p=ge.attributes.position,H=stRise(rec),[ax,sg]=FLUSHX[kind],o=T/2,a=p.array;for(let i=0;i<p.count;i++){const y=a[i*3+1];if(y>H+.0012||y<H-.034)continue;const e=a[i*3+ax]*sg;if(Math.abs(e-o)<.0105)a[i*3+ax]=o*sg;if(e>o-.35&&Math.abs(y-H)<.0012)a[i*3+1]=H;}};
-const mk=(id,kind,ids)=>styled(id,{grain:1,near:16,bend:flush(kind),key:rec=>stRise(rec),styles:ids.map(k=>{const q=LIST.find(x=>x.id===k);return{id:q.id,name:q.name,from:q.from,d:{...q.d},fins:[...q.fins,...(q.S.rl&&!q.noR?[(r=>q.r?[r[0],r[1],r[2],q.r]:r)(kind==='one'?rr1:rr2)]:[])],build:build(q.S,kind)};})});
+const mk=(id,kind,ids)=>styled(id,{grain:1,near:16,bend:flush(kind),key:stKey,styles:ids.map(k=>{const q=LIST.find(x=>x.id===k);return{id:q.id,name:q.name,from:q.from,d:{...q.d},fins:[...q.fins,...(q.S.rl&&!q.noR?[(r=>q.r?[r[0],r[1],r[2],q.r]:r)(kind==='one'?rr1:rr2)]:[])],build:build(q.S,kind)};})});
 mk('stairs','one',LIST.map(q=>q.id));mk('lstairs','ell',['plank','country','house','stone','tile','steel','spine','glass','iron']);mk('switchstairs','sw',['plank','country','house','stone','tile','steel','spine','glass','iron']);
 /* ================= logs ================= */
 const RP=K=>K.mat('strope',{color:0xc4a468,roughness:.95});
@@ -83399,7 +83404,7 @@ S.hang={rl:{in:.075,rh:.72,nb:.02,nt:.055,per:1,pt:.16,drop:0,tf:0,clr:.05,post(
 finAdd('stmoss','Moss','s',0x5f7a3a,{c2:0x3d5228,r:1,tx:[.5,'limestone'],n:3});finAdd('stleaf','Leaves','s',0x5f9a45,{r:.8});
 const rlg=['r','Railing',SIDES,'both'],lgf=(bk,ct,wd,o)=>[['a','Bark','BARK',bk],['b','Cut ends','CUT',ct],['c','Steps','W',wd],rlg];
 const st1=(id,name,s,fins,o={})=>({id,name,fins,build:build(s,'one'),...o});
-styled('logstairs',{bend:flush('one'),grain:1,near:16,key:rec=>stRise(rec),styles:[st1('split','Split logs',S.split,lgf('bkoak','cutlt','honey')),st1('trunk','Giant trunk',S.trunk,lgf('bkpin','cutlt','teak')),st1('pile','Firewood',S.pile,lgf('bkoak','cutlt','oak')),st1('palis','Palisade',S.palis,[['a','Bark','BARK','bkoak'],['b','Tops','CUT','cutlt'],['c','Handrail','W','honey'],rlg]),st1('hang','Rope',S.hang,lgf('bkbir','cutlt','loak'))]});
+styled('logstairs',{bend:flush('one'),grain:1,near:16,key:stKey,styles:[st1('split','Split logs',S.split,lgf('bkoak','cutlt','honey')),st1('trunk','Giant trunk',S.trunk,lgf('bkpin','cutlt','teak')),st1('pile','Firewood',S.pile,lgf('bkoak','cutlt','oak')),st1('palis','Palisade',S.palis,[['a','Bark','BARK','bkoak'],['b','Tops','CUT','cutlt'],['c','Handrail','W','honey'],rlg]),st1('hang','Rope',S.hang,lgf('bkbir','cutlt','loak'))]});
 
 /* ================= the ladder ================= */
 /* its rungs are 30 cm apart, ten in a storey of 3 m (e.n), its last a board level with the floor above, at the edge of the tile. e = {H, y: k => height of rung k, z: where it stands, top: up to where its sides go} */
@@ -83456,7 +83461,7 @@ S.ntruss={rl:{...RNEO,post(K,g,x,z,y0,y1,o){K.tube(g,[x,o.top?y0:y0,z],[x,y1,z],
 S.nbars={rl:RNEO,fl(K,g,f){const w=f.w,len=f.n*f.go;pz(K,g,solidP(f,.034,0),w-.06,K.a,0,{iso:1,b:.004});const N=9;for(let k=0;k<f.n;k++){const y=f.y0+(k+1)*f.h,z=-k*f.go,last=k===f.n-1;px(K,g,trP(z+.024,z-f.go-(last?0:.004),y,.034,'sq'),w,K.a,0,{iso:1,b:.004});for(let i=0;i<N;i++){const x=(i-(N-1)/2)*(w-.12)/N,h=1+Math.floor((Math.sin(i*1.3+k*.9)*.5+.5)*3.99);for(let j=0;j<4;j++)bx(K,g,(w-.12)/N-.018,.032,.008,j<h?(j===3?K.fin('newht'):j===2?K.b:K.h):K.fin('gunm'),x,y-f.h+.036+j*.045,z+.002);}}
    /* the same bars, tall, on the sides */both(s=>{const X=s*(w/2-.028);for(let i=0;i<11;i++){const z=-.11-i*.168,tp=f.nose(z)-f.h-.10,n=Math.floor((tp-.10)/.062),h=Math.round(n*(.45+.5*Math.abs(Math.sin(i*1.1))));for(let j=0;j<n;j++)bx(K,g,.006,.044,.125,j<h?(j>n*.72?K.b:K.h):K.fin('gunm'),X,.12+j*.062,z);}});K.box(g,w-.04,.05,len-.01,K.a,0,.025,-len/2,{b:.004});}};
 const nf=(a,h,b,c)=>[['a','Body','ENA,MET,MEX',a||'enblk'],['h','First light','NEO',h],['b','Second light','NEO',b],...(c?[['c','Truss','MET,MEX','zinc']]:[]),rlg];
-styled('neonstairs',{bend:flush('one'),grain:1,near:16,key:rec=>stRise(rec),styles:[st1('fold','Folded line',S.nfold,nf(0,'necya','necya')),st1('glass','Lit glass',S.nglass,nf('enwht','nemag','nepur')),st1('truss','Stage',S.ntruss,nf(0,'neora','nemag',1)),st1('bars','Sound meter',S.nbars,nf(0,'negrn','neyel'))]});
+styled('neonstairs',{bend:flush('one'),grain:1,near:16,key:stKey,styles:[st1('fold','Folded line',S.nfold,nf(0,'necya','necya')),st1('glass','Lit glass',S.nglass,nf('enwht','nemag','nepur')),st1('truss','Stage',S.ntruss,nf(0,'neora','nemag',1)),st1('bars','Sound meter',S.nbars,nf(0,'negrn','neyel'))]});
 
 /* ================= Inkwell: black, white and an ink line round everything ================= */
 /* ---- piano ---- */
@@ -83482,7 +83487,7 @@ S.ndom={rl:S.ncrook.rl&&{in:.055,rh:.80,nb:.06,nt:.06,per:1,pt:.10,drop:.26,tf:.
      const F=z+.0125;bx(K,g,.007,f.h-.07,.004,p,0,y-f.h/2,F);both(s=>{const n=(k*2+(s>0?1:4))%6+1;for(const[a,b]of PIP[n])K.put(g,pg,p,s*W/4+a*.115,y-f.h/2+b*.058,F,{rx:PI/2});/* the ends */const q=(k+(s>0?2:0))%6+1,X=s*W/2;for(const[a,b]of PIP[q])K.put(g,pg,p,X,y-f.h/2+b*.055,z-.085+a*.050,{rz:PI/2});});}
    /* the pile's back leans on two standing ones */both(s=>{const X=s*(w/2-.17);for(let i=0;i<2;i++){const H=(f.top-f.h-.02)/2,y=H*(i+.5),m=(i+(s>0?1:0))%2?K.a:K.b,p=m===K.a?K.b:K.a;K.box(g,.30,H-.006,.11,m,X,y,-len+.060,{b:.012});for(const v of[-1,1])for(const[a,b]of PIP[(i*2+v+(s>0?3:2))%6+1])for(const e of[-1,1])K.put(g,pg,p,X+a*.08,y+v*H*.25+b*.10,-len+.060+e*.0555,{rx:PI/2});for(const e of[-1,1])bx(K,g,.24,.007,.004,p,X,y,-len+.060+e*.0555);}});}};
 const inkf=(a,b,c)=>[['a','Light','white,cream,lgrey,enwht',a],['b','Dark','black,anth,enblk',b],...(c?[['c','Handrail','black,anth,white',c]]:[]),rlg];
-styled('nstairs',{bend:flush('one'),grain:1,near:16,ink:.008,key:rec=>stRise(rec),styles:[st1('ink','Ink',S.country,inkf('white','black','black')),st1('piano','Piano',S.npiano,inkf('enwht','enblk')),st1('film','Film strip',S.nfilm,inkf('white','black')),st1('crook','Crooked',S.ncrook,inkf('white','black')),st1('domino','Dominoes',S.ndom,inkf('enwht','enblk'))]});
+styled('nstairs',{bend:flush('one'),grain:1,near:16,ink:.008,key:stKey,styles:[st1('ink','Ink',S.country,inkf('white','black','black')),st1('piano','Piano',S.npiano,inkf('enwht','enblk')),st1('film','Film strip',S.nfilm,inkf('white','black')),st1('crook','Crooked',S.ncrook,inkf('white','black')),st1('domino','Dominoes',S.ndom,inkf('enwht','enblk'))]});
 /* for the bridges (13zx-bridges) */STAIRK={area,tidy,clip,insP,ext,pz,px,trP,tub,lathe,twist,cap4,sq,bx,log,logr,halfLog,cord,lash,RP,pier,vous,archCut,pitch,RND};
 bridgeStyles();
 }
@@ -97678,7 +97683,7 @@ if(fn(globalThis.LINE_WIRE))globalThis.LINE_WIRE(LINE);
    CO.tick = functions(dt) for every frame while a line is open, CO.pulse = functions for four times a second, also in a covered window (a worker's clock: a hidden window draws nothing). CO.when(event, fn): 'start' (role) 'join' (id) 'leave' (id, why) 'look' (id, look) 'rk' (id, rocket) 'say' (id, text) 'there' (he has landed) 'end' (why, role).
    CO.see() = what the screens show (13zy-co-7screen), CO.watch(fn) is told when it changed. CO.now() = the host's clock. CO.C = cleaners. CO.V = this version of the game (build.py writes it): only equal ones play together.
    Kept (CO.S): the code of one's own planet (the same every day, so friends can come back), one's name, the planets visited. Only in the Windows app; elsewhere nothing of this shows (CO.test = 1 before the start: everywhere, for tests). */
-var CO={role:null,id:'h',st:null,why:null,k:0,V:'c375e582dba2',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
+var CO={role:null,id:'h',st:null,why:null,k:0,V:'4c1c7b3e1d5c',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
 {
 const KEY='neon-orbit-friends-settings',MAX=8;
 /* ================= cleaners ================= */
@@ -101593,14 +101598,18 @@ const SH={};const shape=k=>{if(SH[k])return SH[k];const L=[],cone=(y,s)=>{const 
   else if(k==='r'){L.push(new THREE.TorusGeometry(.46,.12,10,30,Math.PI*1.45).toNonIndexed());const c=new THREE.ConeGeometry(.30,.46,16).toNonIndexed();c.translate(.46,-.16,0);c.rotateZ(Math.PI*0);c.rotateX(0);c.applyMatrix4(new THREE.Matrix4().makeRotationX(Math.PI).setPosition(0,0,0));c.translate(0,-.32,0);L.push(c);}
   else L.push(new THREE.SphereGeometry(.36,22,16).toNonIndexed());
   return SH[k]=mergeGeometries(L);};
+/* its own label beside the mouse: the walls' one (walTag) is cleared with every new thing under the mouse */
+let TG=null;const gTag=(t,no)=>{if(!t||!pointer){if(TG)TG.hidden=true;return;}if(!TG){TG=GRIP.tag=document.createElement('div');TG.id='gripTag';TG.className='walTag';TG.setAttribute('role','status');$('dock').parentNode.appendChild(TG);}TG.hidden=false;if(TG._t!==t){TG._t=t;TG.textContent=t;}TG.classList.toggle('no',!!no);TG.style.left=Math.min(innerWidth-190,pointer.x+22)+'px';TG.style.top=Math.max(54,pointer.y-46)+'px';};
+/* the round buttons of a thing (objIcons) move down when a handle would lie under them */
+GRIP.clear=el=>{if(!GRIP.L.length||!GRIP.g||!GRIP.g.visible)return;const b=el.getBoundingClientRect(),r=cvRect();let y=null;for(const h of GRIP.L){if(!near(h))continue;const X=r.left+(_p.x+1)/2*r.width,Y=r.top+(1-_p.y)/2*r.height;if(X>b.left-16&&X<b.right+16&&Y>b.top-16&&Y<b.bottom+16)y=Math.max(y??0,Y);}if(y!=null)el.style.top=(parseFloat(el.style.top)||0)+(y+22-b.top)+'px';};
 const near=h=>_p.copy(h.p).project(camera).z<1;
 GRIP.hide=()=>{GRIP.L=[];GRIP.s=GRIP.S=GRIP.hot=null;GRIP.sig='';if(GRIP.g)GRIP.g.visible=false;};
 GRIP.draw=()=>{const g=GRIP.g||(GRIP.g=new THREE.Group(),scene.add(GRIP.g),GRIP.g);g.visible=GRIP.L.length>0;GRIP.L.forEach((h,i)=>{let o=g.children[i];if(!o){o=new THREE.Group();const a=new THREE.Mesh(SH.a||shape('a'),INK),b=new THREE.Mesh(SH.a,MT[0]);a.scale.setScalar(1.24);a.renderOrder=996;b.renderOrder=997;a.raycast=b.raycast=()=>{};a.frustumCulled=b.frustumCulled=false;o.add(a,b);g.add(o);}
-   const[a,b]=o.children;a.geometry=b.geometry=shape(h.k);b.material=h===GRIP.hot?HOT:MT[h.m||0];a.position.y=h.k==='a'?-.02:0;o.visible=true;o.position.copy(h.p);o.quaternion.setFromUnitVectors(UP,_q.copy(h.d).normalize());const d=Math.max(1,h.p.distanceTo(camera.position)),z=d*Math.tan(camera.fov*Math.PI/360)*.060*(h===GRIP.hot?1.28:1)*(h.k==='o'?.8:1);o.scale.setScalar(z);});for(let i=GRIP.L.length;i<g.children.length;i++)g.children[i].visible=false;};
+   const[a,b]=o.children;a.geometry=b.geometry=shape(h.k);b.material=h===GRIP.hot?HOT:MT[h.m||0];a.position.y=h.k==='a'?-.02:0;o.visible=true;o.position.copy(h.p);o.quaternion.setFromUnitVectors(UP,_q.copy(h.d).normalize());const d=Math.max(1,h.p.distanceTo(camera.position)),z=d*Math.tan(camera.fov*Math.PI/360)*.074*(h===GRIP.hot?1.28:1)*(h.k==='o'?.8:1);o.scale.setScalar(z);});for(let i=GRIP.L.length;i<g.children.length;i++)g.children[i].visible=false;};
 /* every frame in build mode */
 GRIP.tick=()=>{const D=GRIP.on;let S=null,s=null;if(D){S=D.S;s=D.s;}else if(!fp&&!intro&&tool==='pick'&&!drag&&!moving&&state)for(const q of GRIP.src){try{s=q.sel();}catch(e){s=null;}if(s){S=q;break;}}
-  if(!S){if(GRIP.L.length)GRIP.hide();return;}const sig=S.id+S.sig(s);if(sig!==GRIP.sig||S!==GRIP.S||s!==GRIP.s){GRIP.sig=sig;GRIP.S=S;GRIP.s=s;const id=GRIP.hot&&GRIP.hot.id;GRIP.L=S.list(s);GRIP.hot=D?GRIP.L.find(h=>h.id===D.h.id)||null:GRIP.L.find(h=>h.id===id)||null;}
-  if(!D&&pointer){const h=GRIP.pick(pointer.x,pointer.y);if(h!==GRIP.hot){GRIP.hot=h;walTag(h?h.tip:'');canvas.style.cursor=h?'grab':'';}else if(h)walTag(h.tip);}
+  if(!S){if(GRIP.L.length){if(GRIP.hot)gTag();GRIP.hide();}return;}const sig=S.id+S.sig(s);if(sig!==GRIP.sig||S!==GRIP.S||s!==GRIP.s){GRIP.sig=sig;GRIP.S=S;GRIP.s=s;const id=GRIP.hot&&GRIP.hot.id;GRIP.L=S.list(s);GRIP.hot=D?GRIP.L.find(h=>h.id===D.h.id)||null:GRIP.L.find(h=>h.id===id)||null;}
+  if(!D&&pointer){const h=GRIP.pick(pointer.x,pointer.y);if(h!==GRIP.hot){GRIP.hot=h;gTag(h?h.tip:'');canvas.style.cursor=h?'grab':'';}else if(h)gTag(h.tip);}
   GRIP.draw();};
 /* the handle under the mouse: the nearest on the screen */
 GRIP.pick=(x,y)=>{if(!GRIP.L.length||!GRIP.g||!GRIP.g.visible)return null;const r=cvRect();let b=null,bd=25;for(const h of GRIP.L){if(!near(h))continue;const d=Math.hypot(r.left+(_p.x+1)/2*r.width-x,r.top+(1-_p.y)/2*r.height-y);if(d<bd){bd=d;b=h;}}return b;};
@@ -101609,9 +101618,9 @@ const along=(D,e)=>{const o=ray.ray.origin,v=ray.ray.direction,d=D.d,w=_r.copy(D
 GRIP.down=e=>{if(e.button!==0||tool!=='pick'||!GRIP.L.length)return null;const h=GRIP.pick(e.clientX,e.clientY);if(!h)return null;aim({x:e.clientX,y:e.clientY});const S=GRIP.S,s=GRIP.s,D={type:'grip',S,s,h,p:h.p.clone(),d:h.d.clone().normalize(),y0:e.clientY,mpp:2*h.p.distanceTo(camera.position)*Math.tan(camera.fov*Math.PI/360)/canvas.clientHeight,t0:0,at:0,ms:0};D.t0=along(D,e);if(S.take&&S.take(s,h)===false)return null;GRIP.on=D;GRIP.hot=h;try{sample('foley-wood-touch',{g:.12,rate:1.3});}catch(x){}return D;};
 GRIP.move=(D,e)=>{D.e=e;const t=along(D,e)-D.t0;D.t=Math.max(-60,Math.min(60,t));D.dirty=1;GRIP.step(D);};
 /* at most as often as the machine can draw it */
-GRIP.step=(D,all)=>{if(!D.dirty)return;const a=performance.now();if(!all&&a-D.at<D.ms*1.4){clearTimeout(D.tm);D.tm=setTimeout(()=>{if(GRIP.on===D)GRIP.step(D);},D.ms*1.4+2);return;}D.dirty=0;let r='';try{r=D.S.pull(D.s,D.h,D.t,D.e);}catch(x){console.error('grip',x);}D.at=performance.now();D.ms=Math.min(120,D.at-a);if(r&&r.t!=null)walTag(r.t,r.no);else walTag(r||'');GRIP.sig='';};
-GRIP.up=D=>{clearTimeout(D.tm);GRIP.step(D,true);GRIP.on=null;walTag();canvas.style.cursor='';try{D.S.drop(D.s,D.h);}catch(x){console.error('grip',x);}GRIP.sig='';hoverKey='~';};
-GRIP.cancel=()=>{const D=GRIP.on;if(!D)return false;clearTimeout(D.tm);GRIP.on=null;walTag();canvas.style.cursor='';D.S.back(D.s,D.h);GRIP.sig='';return true;};
+GRIP.step=(D,all)=>{if(!D.dirty)return;const a=performance.now();if(!all&&a-D.at<D.ms*1.4){clearTimeout(D.tm);D.tm=setTimeout(()=>{if(GRIP.on===D)GRIP.step(D);},D.ms*1.4+2);return;}D.dirty=0;let r='';try{r=D.S.pull(D.s,D.h,D.t,D.e);}catch(x){console.error('grip',x);}D.at=performance.now();D.ms=Math.min(120,D.at-a);if(r&&r.t!=null)gTag(r.t,r.no);else gTag(r||'');GRIP.sig='';};
+GRIP.up=D=>{clearTimeout(D.tm);GRIP.step(D,true);GRIP.on=null;gTag();canvas.style.cursor='';try{D.S.drop(D.s,D.h);}catch(x){console.error('grip',x);}GRIP.sig='';hoverKey='~';};
+GRIP.cancel=()=>{const D=GRIP.on;if(!D)return false;clearTimeout(D.tm);GRIP.on=null;gTag();canvas.style.cursor='';D.S.back(D.s,D.h);GRIP.sig='';return true;};
 {const b0=bhnTick;bhnTick=function(){b0();GRIP.tick();};}
 /* metres on a label */GRIP.m=v=>(Math.round(v*100)/100).toFixed(2).replace(/0$/,'')+' m';
 /* a value drawn to the nearest of these lines when it is close, else to steps of st */
@@ -101626,7 +101635,7 @@ const sel=()=>{const k=popSel&&popSel.kind==='items'?popSel.key:null,r=k&&state.
 const cur=k=>K&&K.key===k?K.n:state.items[k];
 const list=k=>{const r=cur(k),F=LF.get(r.lot),f=footRect(r),d=roofDims(r),y=lotY(r)+.12,o=(d.ov+.45)/T,cx=(f.x0+f.x1)/2,cy=(f.y0+f.y1)/2,dir=(a,b)=>W2(F,cx+a*.2,cy+b*.2,y).sub(W2(F,cx,cy,y)).normalize(),up=F.c.clone(),L=[];
   for(const[id,a,b]of[['x0',-1,0],['x1',1,0],['y0',0,-1],['y1',0,1]])L.push({id,k:'a',m:0,p:W2(F,a?(a<0?f.x0-o:f.x1+o):cx,b?(b<0?f.y0-o:f.y1+o):cy,y),d:dir(a,b),tip:(a?!odd(r):!!odd(r))?'Width':'Length'});
-  const h=d.s.flat?d.ht:d.ht;L.push({id:'h',k:'A',m:2,p:W2(F,cx,cy,y+h+.75),d:up,tip:'Height'});
+  const h=d.s.flat?d.ht:d.ht;L.push({id:'h',k:'A',m:2,p:W2(F,cx,cy,y+h+1.05),d:up,tip:'Height'});
   const e=(d.ov+.10)/T;L.push({id:'o',k:'o',m:0,p:W2(F,f.x1+e,f.y1+e,y),d:dir(1,1),tip:'Edges past the walls'});
   if(!d.s.flat){const q=d.s.ridge!=null?d.s.ridge:.5,u=-d.W/2+d.W*q*.5,v=0,H=(roofAt(r,u,v)??h/2)+.10,a=(r.rot||0)*Math.PI/2,X=u*Math.cos(a)+v*Math.sin(a),Z=-u*Math.sin(a)+v*Math.cos(a);L.push({id:'c',k:'o',m:1,p:W2(F,cx+X/T,cy+Z/T,lotY(r)+H),d:up,tip:'Sharp to round'});}
   return L;};
@@ -101646,6 +101655,40 @@ GRIP.add({id:'roof',sel,sig:k=>{const r=cur(k);return k+JSON.stringify([r.gx,r.g
   if(n)draw(k,n);return s;},
  back:k=>{if(!K)return;const r=K.r0;draw(k,r);K=null;},
  drop:k=>{const{r0,n}=K;K=null;state.items[k]=r0;if(JSON.stringify(r0)===JSON.stringify(n)){return;}begin();changed();delete state.items[k];removeObj('items',k);const F=LF.get(n.lot);[n.i,n.j]=tileOf(F,[n.gx,n.gy]);let q=roofTrim({...n});let nk=itemKeyFor(q);while(nk!==k&&state.items[nk]){q.uid=(q.uid||'')+'b';nk=itemKeyFor(q);}state.items[nk]=q;addObj('items',nk,q);if(popSel){popSel.key=nk;const b=$('popB');if(b&&$('rfShapes')&&!$('pop').hidden){b.innerHTML=roofPop(q);roofWire({kind:'items',key:nk},q);}}commit();}});
+}
+/* ---------- a staircase's handles (13zy-grip-0core; sizes: 13zx-stairs stO) ----------
+   Its sides: wider and narrower (Shift = both alike); pulled past its tile, more of the same stairs stand beside it, joined without a railing between them. Its foot (single flights): a longer, gentler flight or a steeper one.
+   Yellow: moves it tile by tile with everything as it is. Green ring: turns it. Cost: only the stairs added. */
+{const at=(r,x,z,y)=>{const F=LF.get(r.lot),th=(r.rot||0)*Math.PI/2,c=Math.cos(th),s=Math.sin(th);return lp(F,r.i+.5+(x*c+z*s)/T,r.j+.5+(-x*s+z*c)/T,lotY(r)+y);},DR=[[0,1],[1,0],[0,-1],[-1,0]],R2=v=>Math.round(v*100)/100;let K=null;
+const sel=()=>{const k=popSel&&popSel.kind==='items'?popSel.key:null,r=k&&state.items[k];return r&&!r.bp&&r.lot&&LF.has(r.lot)&&stairKind(r)&&STAIR_W[stairKind(r)]?k:null;},cur=k=>K&&K.key===k?K.n:state.items[k];
+/* flights that stand side by side as one wide staircase: [the last on the left, …, the last on the right] */
+const RT=[[1,0],[0,-1],[-1,0],[0,1]],row=k=>{const r=state.items[k],O=[k];if(!r||stairKind(r)!=='one'||!(r.sw>=2))return O;const d=RT[Math.round(r.rot||0)&3];for(const s of[1,-1])for(let i=1;i<9;i++){const q=itemKeyFor({...r,i:r.i+d[0]*s*i,j:r.j+d[1]*s*i}),m=state.items[q];if(!m||m.bp||m.type!==r.type||(Math.round(m.rot||0)&3)!==(Math.round(r.rot||0)&3)||(m.sl||2)!==(r.sl||2)||m.sw==null)break;const o=stairSize(m);if(s*o.so-o.w/2>-.99)break;if(s>0)O.push(q);else O.unshift(q);if(o.w<1.99)break;}return O;};
+const list=k=>{const r=cur(k),kd=stairKind(r),o=stairSize(r),H=LY(r.lot,(r.l||0)+1)-lotY(r),dir=(x,z)=>at(r,x,z,0).sub(at(r,0,0,0)).normalize(),L=[],one=kd==='one',h=H*.5+.25;
+  const W=K?[K.key]:row(k);if(one)for(const s of[-1,1]){const q=cur(s<0?W[0]:W[W.length-1])||r,e=stairSize(q);L.push({id:s<0?'l':'r',k:'a',m:0,p:at(q,e.so+s*(e.w/2+.34),0,h),d:dir(s,0),tip:'Width'});}else L.push({id:'w',k:'a',m:0,p:kd==='ell'?at(r,o.w-.9+.34,.45,.55):at(r,o.w-.9+.30,.55,.55),d:dir(1,0),tip:'Width'});
+  if(one)L.push({id:'f',k:'a',m:0,p:at(r,o.so,o.len-1+.48,.30),d:dir(0,1),tip:'Length'});
+  L.push({id:'t',k:'o',m:2,p:at(r,one?o.so:0,0,H+1.25),d:at(r,0,0,1).sub(at(r,0,0,0)).normalize(),tip:'Turn'});return L;};
+/* made at once (styles-fast would show the old size until it's ready) */const put=(k,n)=>{const a=STY.all;STY.all=0;try{addObj('items',k,n);}finally{STY.all=a;}};
+const redo=(k,n)=>{state.items[k]=n;removeObj('items',k);put(k,n);},more=()=>{for(const q of K.A){delete state.items[q];removeObj('items',q);}K.A=[];};
+/* n more pieces on side s: what each is, or why not */
+const beside=(r,s,n)=>{const own=K.A.map(a=>[a,state.items[a]]);for(const[a]of own)delete state.items[a];try{return beside_(r,s,n);}finally{for(const[a,m]of own)state.items[a]=m;}};
+const beside_=(r,s,n)=>{const q=Math.round(r.rot||0)&3,d=[[1,0],[0,-1],[-1,0],[0,1]][q],F=LF.get(r.lot),O=[];for(let i=1;i<=n;i++){const m={...r,i:r.i+d[0]*s*i,j:r.j+d[1]*s*i,sw:2};delete m.so;delete m.uid;const f=lotFits(F,m,K.key);if(!f.ok||state.items[itemKeyFor(m)]&&!K.A.includes(itemKeyFor(m))){return{O,why:f.why==='edge'?'The lot ends here':f.why?`${f.why[0].toUpperCase()+f.why.slice(1)} is in the way`:'No room'};}O.push(m);}return{O};};
+/* the railing of a row: outside only */
+const rail=(r,s,n,i)=>{const d=ITEM_BY[r.type],L=styLook(d,r),v=L.r;if(!n||v==null)return r.lk;const a=v==='both'||v==='gal',lf=a||v==='l',rt=a||v==='r';/* i 0 = the piece pulled, n = the last one */const l=s>0?i===0&&lf:i===n&&lf,q=s>0?i===n&&rt:i===0&&rt;return{...L,r:l&&q?'both':l?'l':q?'r':'none'};};
+GRIP.add({id:'stairs',sel,sig:k=>{const r=cur(k);return k+row(k).length+[r.i,r.j,r.rot,r.sw,r.so,r.sl,lotY(r)].join();},list,
+ take:(k,h)=>{const W=row(k);if(h.id==='l')k=W[0];else if(h.id==='r')k=W[W.length-1];const r=state.items[k];if(storeBlocks(r.lot))return false;K={key:k,W:h.id==='f'?W.filter(q=>q!==k).map(q=>[q,state.items[q]]):[],r0:r,n:r,o:stairSize(r),kd:stairKind(r),A:[],add:[],x:0,y:pointer?.y||0};},
+ pull:(k,h,t,e)=>{k=K.key;const r=K.r0,o=K.o,F=LF.get(r.lot),both=e&&e.shiftKey,free=e&&e.altKey;let n={...r},say='',no=false;
+  if(h.id==='t'){const q=(((Math.round(r.rot||0)+Math.round((e.clientX-K.y0x)/90))%4)+4)%4;n.rot=q;delete n.sw;const f=lotFits(F,{...n,sw:r.sw},k);if(r.sw!=null)n.sw=r.sw;if(!f.ok){no=true;n=K.n;say='No room that way';}else say=`${q*90}°`;if(JSON.stringify(n)!==JSON.stringify(K.n)){K.n=n;redo(k,n);}return{t:say,no};}
+  if(h.id==='f'){const v=cl(GRIP.snap(o.len+t,[2],.07,.05,free),1.4,3.4);if(Math.abs(v-2)<.01)delete n.sl;else n.sl=R2(v);const f=lotFits(F,n,k);for(const[q,m]of K.W){const v={...m};if(n.sl==null)delete v.sl;else v.sl=n.sl;if((state.items[q].sl||2)!==(v.sl||2))redo(q,v);}if(!f.ok)return{t:f.why==='edge'?'The lot ends here':`${f.why[0].toUpperCase()+f.why.slice(1)} is in the way`,no:true};const H=LY(r.lot,(r.l||0)+1)-lotY(r);say=`${GRIP.m(v)} long · ${Math.round(Math.atan2(H,v)*180/Math.PI)}°`;}
+  else if(h.id==='w'){const M=STAIR_W[K.kd],v=cl(Math.round((o.w+t)*20)/20,M[0],M[1]);n.sw=R2(v);say=`${GRIP.m(v)} wide`;}
+  else{const s=h.id==='l'?-1:1;let a=o.so-o.w/2,b=o.so+o.w/2;const e0=s>0?b:a,far=Math.max(0,s*(e0+s*t)-1),q=Math.min(3,Math.floor((far+1.2)/2)),v=cl(GRIP.snap(e0+s*t,[-1,1,-.56,.56],.06,.05,free),-1,1);
+    if(s>0){b=Math.max(v,a+.7);if(both)a=Math.max(-1,Math.min(a,-0+2*o.so-b));}else{a=Math.min(v,b-.7);if(both)b=Math.min(1,Math.max(b,2*o.so-a));}if(both){const m=Math.max(.35,Math.min(1,Math.abs(v-o.so)));a=Math.max(-1,o.so-m);b=Math.min(1,o.so+m);}
+    let w=b-a,c=(a+b)/2;if(w>2)w=2;n.sw=R2(w);if(Math.abs(c)<.01)delete n.so;else n.so=R2(c);let B={O:[]};if(q){n.sw=R2(s>0?1-a:b+1);n.so=R2(s>0?(1+a)/2:(b-1)/2);if(Math.abs(n.so)<.01)delete n.so;B=beside(r,s,q);}
+    const N=B.O.length;if(N!==K.x||(K.s||s)!==s){more();K.x=N;K.s=s;K.add=[];B.O.forEach((m,i)=>{const lk=rail(r,s,N,i+1);if(lk)m.lk=lk;const nk=itemKeyFor(m);state.items[nk]=m;put(nk,m);K.A.push(nk);K.add.push(m);});}const lk=rail(r,s,N,0);if(lk)n.lk=lk;
+    const pay=N*ITEM_BY[r.type].price;say=`${GRIP.m(n.sw+N*2)} wide`+(N&&!crFree()?` · ₵${fmt(pay)}`:'')+(B.why?' · '+B.why:'');no=!!B.why||N>0&&!crFree()&&crHave()<pay;}
+  if(JSON.stringify(n)!==JSON.stringify(K.n)){K.n=n;redo(k,n);}return{t:say,no};},
+ back:()=>{if(!K)return;more();redo(K.key,K.r0);for(const[q,m]of K.W)redo(q,m);K=null;},
+ drop:()=>{const{key:k,r0,n,add}=K,V=K.W.map(([q,m])=>[q,state.items[q],m]);more();for(const[q,,m]of V)state.items[q]=m;state.items[k]=r0;const pay=add.length*ITEM_BY[r0.type].price;if(JSON.stringify(r0)===JSON.stringify(n)&&!add.length||add.length&&!crCan(pay,'the stairs')){K=null;redo(k,r0);for(const[q,,m]of V)redo(q,m);return;}K=null;begin();changed();if(pay)crTake(pay);redo(k,n);for(const[q,m]of V)redo(q,m);for(const m of add){const q=itemKeyFor(m);state.items[q]=m;put(q,m);}commit();}});
+/* the ring is pulled sideways */{const S=GRIP.src[GRIP.src.length-1],t0=S.take;S.take=(k,h)=>{const r=t0(k,h);if(K)K.y0x=pointer?.x||0;return r;};}
 }
 /* ---------- guns at home (13zy-gun-home) ---------- House → Decorations: 'gcabinet' weapon cabinet (right click: the Armory's list, buy there too), 'gunrack' on the wall, 'gtarget' things to shoot at. All in styles (zxStyled).
    Cabinet and rack show the guns you own, the dearest first, as one mesh + one ink a kind (GHM.show); they change when you get another. Targets are only in ENEMIES while you hold a gun near them; they get up again by themselves and pay nothing. */
