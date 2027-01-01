@@ -64,3 +64,6 @@ Made by `tools/hands/sounds.py` (its header lists every source, all CC0 1.0, lic
 Made by `tools/biz/zoo_voices.py` (its header names both sources, both CC0); `src/js/13zx-biz-zoo-2live.js` says which moment plays them.
 - `zo-trump`, an elephant: a trumpet's long note of the VSCO 2 Community Edition (https://github.com/sgossner/VSCO-2-CE), slowed down, bent and shivering.
 - `zo-sheep`, a sheep (a little faster: a goat): ESC-50 clip 1-121951-A (https://github.com/karolpiczak/ESC-50), its original on freesound.org is CC0.
+
+## The smoke alarm (alarm-smoke)
+One beep of ESC-50 clip 5-210612-A (mefrancis13, Alarm Clock on freesound.org, CC0), played faster.

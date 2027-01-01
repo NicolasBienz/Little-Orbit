@@ -12,17 +12,22 @@ const mkF=(n,go,h,y0,w,o)=>({n,go,h,y0,w,top:y0+n*h,nose:z=>y0+h-z*h/go,...o});
 const LAYS=new Map();
 /* kind: one, ell, sw (and what they stand in for). x, z, ry: where a flight's group stands */
 const LRN=H=>Math.max(10,Math.round(H/.3));
-const stLay=(kind,H=WALL_H)=>{const k=kind+H;let q=LAYS.get(k);if(q)return q;const n=Math.max(4,Math.abs(H-WALL_H)<.2?N:Math.round(H/.25)),h=H/n;
-  if(kind==='one')q={H,h,fl:[mkF(n,2/n,h,0,1.12,{x:0,z:1,ry:0})]};
+/* sizes pulled by its handles (13zy-grip-2stairs), metres, all within reason so old or foreign records stay whole: sw how wide, so how far its middle is from the tile's (single flight), sl how long the flight is (2 = the tile; more reaches out past its foot) */
+const stO=(rec,kind)=>{if(!rec||rec.sw==null&&rec.sl==null&&rec.so==null)return null;const M=ST_W[kind];if(!M)return null;const c=(v,a,b,d)=>{v=+v;return isFinite(v)?Math.max(a,Math.min(b,v)):d;},w=rec.sw==null?M[2]:c(rec.sw,M[0],M[1],M[2]),one=kind==='one',len=one&&rec.sl!=null?c(rec.sl,1.4,3.4,2):2,so=one&&rec.so!=null?c(rec.so,-(1-w/2),1-w/2,0):0;return{w,len,so};};
+const ST_W={one:[.7,2,1.12],ell:[.6,1.1,.85],sw:[.6,.88,.88]};
+const stLay=(kind,H=WALL_H,O=null)=>{const k=kind+H+(O?'|'+[O.w,O.len,O.so]:'');let q=LAYS.get(k);if(q)return q;const n=Math.max(4,Math.abs(H-WALL_H)<.2?N:Math.round(H/.25)),h=H/n;
+  if(kind==='one')q={H,h,fl:[mkF(n,(O?O.len:2)/n,h,0,O?O.w:1.12,{x:O?O.so:0,z:O?O.len-1:1,ry:0})]};
   else if(kind==='lad'){/* ten rungs (more in a taller storey), the last a board level with the floor above */const m=LRN(H);q={H,h:H/m,fl:[],box:[]};for(let k=1;k<=m;k++)q.box.push([-.4,.4,-1.05,-.35,k*H/m]);q.box.push([-.5,.5,-1.25,-.9,H]);LAYS.set(k,q);return q;}
   else{const a=Math.ceil(n/2)-1,b=n-a-1,yl=(a+1)*h;
-    if(kind==='ell')q={H,h,fl:[mkF(a,1.05/a,h,0,.85,{x:-.475,z:1,ry:0}),mkF(b,1.05/b,h,yl,.85,{x:-.05,z:-.475,ry:-PI/2})],land:{x0:-.9,x1:-.05,z0:-.9,z1:-.05,y:yl}};
-    else q={H,h,fl:[mkF(a,1.4/a,h,0,.88,{x:-.46,z:1,ry:0}),mkF(b,1.4/b,h,yl,.88,{x:.46,z:-.4,ry:PI})],land:{x0:-.9,x1:.9,z0:-.9,z1:-.4,y:yl}};}
+    const w=O?O.w:kind==='ell'?.85:.88,u=1.9-w,m=w/2-.9;if(kind==='ell')q={H,h,fl:[mkF(a,u/a,h,0,w,{x:m,z:1,ry:0}),mkF(b,u/b,h,yl,w,{x:w-.9,z:m,ry:-PI/2})],land:{x0:-.9,x1:w-.9,z0:-.9,z1:w-.9,y:yl}};
+    else q={H,h,fl:[mkF(a,1.4/a,h,0,w,{x:m,z:1,ry:0}),mkF(b,1.4/b,h,yl,w,{x:-m,z:-.4,ry:PI})],land:{x0:-.9,x1:.9,z0:-.9,z1:-.4,y:yl}};}
   /* what you walk on: [x0, x1, z0, z1, top] in the thing's own frame */
   q.box=[];for(const f of q.fl)for(let i=0;i<f.n;i++){const c=Math.round(Math.cos(f.ry)),s=Math.round(Math.sin(f.ry)),P=[[-f.w/2,-i*f.go],[f.w/2,-(i+1)*f.go]].map(([x,z])=>[f.x+x*c+z*s,f.z-x*s+z*c]);q.box.push([Math.min(P[0][0],P[1][0]),Math.max(P[0][0],P[1][0]),Math.min(P[0][1],P[1][1]),Math.max(P[0][1],P[1][1]),f.y0+(i+1)*f.h]);}
   if(q.land)q.box.push([q.land.x0,q.land.x1,q.land.z0,q.land.z1,q.land.y]);LAYS.set(k,q);return q;};
+const stKey=rec=>{const o=rec&&stO(rec,KIND[rec.type]);return stRise(rec)+(o?'_'+[o.w,o.len,o.so].map(v=>v.toFixed(2)).join('_'):'');};
 const KIND={stairs:'one',neonstairs:'one',nstairs:'one',logstairs:'one',lstairs:'ell',switchstairs:'sw',ladder:'lad'};
-{const b0=stairBox;stairBox=it=>KIND[it.type]?stLay(KIND[it.type],stRise(it)).box:b0(it);}
+stairKind=it=>it&&KIND[it.type];stairSize=it=>{const k=KIND[it.type];return stO(it,k)||(ST_W[k]?{w:ST_W[k][2],len:2,so:0}:null);};STAIR_W=ST_W;
+{const b0=stairBox;stairBox=it=>KIND[it.type]?stLay(KIND[it.type],stRise(it),stO(it,KIND[it.type])).box:b0(it);}
 
 /* ================= shapes ================= */
 const area=P=>{let a=0;for(let i=0,n=P.length;i<n;i++){const p=P[i],q=P[(i+1)%n];a+=p[0]*q[1]-q[0]*p[1];}return a/2;},
@@ -64,7 +69,7 @@ const two=(K,F,x,y,z,ry)=>{const g=K.grp(F,x,y,z,0,ry,0);g.userData.fine=K.grp(K
 const level=(K,A,B,y,R,o={})=>{const d=Math.hypot(B[0]-A[0],B[1]-A[1]),n=Math.max(1,Math.round(d/(R.gap||.12)));if(d<.05)return;const g=two(K,K.F,A[0],0,A[1],Math.atan2(-(B[0]-A[0]),-(B[1]-A[1])));railing(K,g,mkF(n,d/n,0,y,R.in*2,{flat:1,nb:0,nt:0,...o}),1,R);};
 /* ================= putting a stair together ================= */
 const SIDES={both:'Both sides',r:'Right side',l:'Left side',gal:'Round the opening too',none:'None'},SIDE2={both:'Both sides',in:'Open side',gal:'Round the opening too',none:'None'};
-const build=(S,kind)=>(K,L,rec)=>{const q=stLay(kind,stRise(rec)),F=K.F,r=L.r||'none',R=S.rl,all=r==='both'||r==='gal',ON=R&&r!=='none',e=R?R.in:0;
+const build=(S,kind)=>(K,L,rec)=>{const q=stLay(kind,stRise(rec),stO(rec,kind)),F=K.F,r=L.r||'none',R=S.rl,all=r==='both'||r==='gal',ON=R&&r!=='none',e=R?R.in:0;
   q.fl.forEach((f,i)=>{const g=two(K,F,f.x,0,f.z,f.ry),f2={...f,i,first:i===0,last:i===q.fl.length-1,kind,rail:ON,g};S.fl(K,g,f2,L,q);if(!ON)return;const y2=q.land?q.land.y+q.h+R.rh:0;
     if(all||r==='r'||r==='in')railing(K,g,{...f2,/* one post in the corner of the turn */...(q.land?(i?{pb:0,nb:kind==='ell'?-.015:-.01}:{nt:kind==='ell'?-.015:-.01,ptx:kind==='ell'?.03-e+.0:.036,pyt:R.legs?0:f.top-.34,ymax:y2}):{})},1,R);
     if(all||r==='l')railing(K,g,{...f2,...(q.land?(i?{nb:-.045,pyb:f.y0}:{pyt:R.legs?0:f.top-.34}):{})},-1,R);});
@@ -276,7 +281,7 @@ const LIST=[
 ];
 /* the last hand on every shape: the edge of the last step (or of a ladder's landing) lies exactly on the edge of the tile, at the height of the floor there, whatever a style rounds or leaves out */
 const FLUSHX={one:[2,-1],ell:[0,1],sw:[2,1],lad:[2,-1]},flush=kind=>(ge,rec)=>{const p=ge.attributes.position,H=stRise(rec),[ax,sg]=FLUSHX[kind],o=T/2,a=p.array;for(let i=0;i<p.count;i++){const y=a[i*3+1];if(y>H+.0012||y<H-.034)continue;const e=a[i*3+ax]*sg;if(Math.abs(e-o)<.0105)a[i*3+ax]=o*sg;if(e>o-.35&&Math.abs(y-H)<.0012)a[i*3+1]=H;}};
-const mk=(id,kind,ids)=>styled(id,{grain:1,near:16,bend:flush(kind),key:rec=>stRise(rec),styles:ids.map(k=>{const q=LIST.find(x=>x.id===k);return{id:q.id,name:q.name,from:q.from,d:{...q.d},fins:[...q.fins,...(q.S.rl&&!q.noR?[(r=>q.r?[r[0],r[1],r[2],q.r]:r)(kind==='one'?rr1:rr2)]:[])],build:build(q.S,kind)};})});
+const mk=(id,kind,ids)=>styled(id,{grain:1,near:16,bend:flush(kind),key:stKey,styles:ids.map(k=>{const q=LIST.find(x=>x.id===k);return{id:q.id,name:q.name,from:q.from,d:{...q.d},fins:[...q.fins,...(q.S.rl&&!q.noR?[(r=>q.r?[r[0],r[1],r[2],q.r]:r)(kind==='one'?rr1:rr2)]:[])],build:build(q.S,kind)};})});
 mk('stairs','one',LIST.map(q=>q.id));mk('lstairs','ell',['plank','country','house','stone','tile','steel','spine','glass','iron']);mk('switchstairs','sw',['plank','country','house','stone','tile','steel','spine','glass','iron']);
 /* ================= logs ================= */
 const RP=K=>K.mat('strope',{color:0xc4a468,roughness:.95});
@@ -322,7 +327,7 @@ S.hang={rl:{in:.075,rh:.72,nb:.02,nt:.055,per:1,pt:.16,drop:0,tf:0,clr:.05,post(
 finAdd('stmoss','Moss','s',0x5f7a3a,{c2:0x3d5228,r:1,tx:[.5,'limestone'],n:3});finAdd('stleaf','Leaves','s',0x5f9a45,{r:.8});
 const rlg=['r','Railing',SIDES,'both'],lgf=(bk,ct,wd,o)=>[['a','Bark','BARK',bk],['b','Cut ends','CUT',ct],['c','Steps','W',wd],rlg];
 const st1=(id,name,s,fins,o={})=>({id,name,fins,build:build(s,'one'),...o});
-styled('logstairs',{bend:flush('one'),grain:1,near:16,key:rec=>stRise(rec),styles:[st1('split','Split logs',S.split,lgf('bkoak','cutlt','honey')),st1('trunk','Giant trunk',S.trunk,lgf('bkpin','cutlt','teak')),st1('pile','Firewood',S.pile,lgf('bkoak','cutlt','oak')),st1('palis','Palisade',S.palis,[['a','Bark','BARK','bkoak'],['b','Tops','CUT','cutlt'],['c','Handrail','W','honey'],rlg]),st1('hang','Rope',S.hang,lgf('bkbir','cutlt','loak'))]});
+styled('logstairs',{bend:flush('one'),grain:1,near:16,key:stKey,styles:[st1('split','Split logs',S.split,lgf('bkoak','cutlt','honey')),st1('trunk','Giant trunk',S.trunk,lgf('bkpin','cutlt','teak')),st1('pile','Firewood',S.pile,lgf('bkoak','cutlt','oak')),st1('palis','Palisade',S.palis,[['a','Bark','BARK','bkoak'],['b','Tops','CUT','cutlt'],['c','Handrail','W','honey'],rlg]),st1('hang','Rope',S.hang,lgf('bkbir','cutlt','loak'))]});
 
 /* ================= the ladder ================= */
 /* its rungs are 30 cm apart, ten in a storey of 3 m (e.n), its last a board level with the floor above, at the edge of the tile. e = {H, y: k => height of rung k, z: where it stands, top: up to where its sides go} */
@@ -379,7 +384,7 @@ S.ntruss={rl:{...RNEO,post(K,g,x,z,y0,y1,o){K.tube(g,[x,o.top?y0:y0,z],[x,y1,z],
 S.nbars={rl:RNEO,fl(K,g,f){const w=f.w,len=f.n*f.go;pz(K,g,solidP(f,.034,0),w-.06,K.a,0,{iso:1,b:.004});const N=9;for(let k=0;k<f.n;k++){const y=f.y0+(k+1)*f.h,z=-k*f.go,last=k===f.n-1;px(K,g,trP(z+.024,z-f.go-(last?0:.004),y,.034,'sq'),w,K.a,0,{iso:1,b:.004});for(let i=0;i<N;i++){const x=(i-(N-1)/2)*(w-.12)/N,h=1+Math.floor((Math.sin(i*1.3+k*.9)*.5+.5)*3.99);for(let j=0;j<4;j++)bx(K,g,(w-.12)/N-.018,.032,.008,j<h?(j===3?K.fin('newht'):j===2?K.b:K.h):K.fin('gunm'),x,y-f.h+.036+j*.045,z+.002);}}
    /* the same bars, tall, on the sides */both(s=>{const X=s*(w/2-.028);for(let i=0;i<11;i++){const z=-.11-i*.168,tp=f.nose(z)-f.h-.10,n=Math.floor((tp-.10)/.062),h=Math.round(n*(.45+.5*Math.abs(Math.sin(i*1.1))));for(let j=0;j<n;j++)bx(K,g,.006,.044,.125,j<h?(j>n*.72?K.b:K.h):K.fin('gunm'),X,.12+j*.062,z);}});K.box(g,w-.04,.05,len-.01,K.a,0,.025,-len/2,{b:.004});}};
 const nf=(a,h,b,c)=>[['a','Body','ENA,MET,MEX',a||'enblk'],['h','First light','NEO',h],['b','Second light','NEO',b],...(c?[['c','Truss','MET,MEX','zinc']]:[]),rlg];
-styled('neonstairs',{bend:flush('one'),grain:1,near:16,key:rec=>stRise(rec),styles:[st1('fold','Folded line',S.nfold,nf(0,'necya','necya')),st1('glass','Lit glass',S.nglass,nf('enwht','nemag','nepur')),st1('truss','Stage',S.ntruss,nf(0,'neora','nemag',1)),st1('bars','Sound meter',S.nbars,nf(0,'negrn','neyel'))]});
+styled('neonstairs',{bend:flush('one'),grain:1,near:16,key:stKey,styles:[st1('fold','Folded line',S.nfold,nf(0,'necya','necya')),st1('glass','Lit glass',S.nglass,nf('enwht','nemag','nepur')),st1('truss','Stage',S.ntruss,nf(0,'neora','nemag',1)),st1('bars','Sound meter',S.nbars,nf(0,'negrn','neyel'))]});
 
 /* ================= Inkwell: black, white and an ink line round everything ================= */
 /* ---- piano ---- */
@@ -405,7 +410,7 @@ S.ndom={rl:S.ncrook.rl&&{in:.055,rh:.80,nb:.06,nt:.06,per:1,pt:.10,drop:.26,tf:.
      const F=z+.0125;bx(K,g,.007,f.h-.07,.004,p,0,y-f.h/2,F);both(s=>{const n=(k*2+(s>0?1:4))%6+1;for(const[a,b]of PIP[n])K.put(g,pg,p,s*W/4+a*.115,y-f.h/2+b*.058,F,{rx:PI/2});/* the ends */const q=(k+(s>0?2:0))%6+1,X=s*W/2;for(const[a,b]of PIP[q])K.put(g,pg,p,X,y-f.h/2+b*.055,z-.085+a*.050,{rz:PI/2});});}
    /* the pile's back leans on two standing ones */both(s=>{const X=s*(w/2-.17);for(let i=0;i<2;i++){const H=(f.top-f.h-.02)/2,y=H*(i+.5),m=(i+(s>0?1:0))%2?K.a:K.b,p=m===K.a?K.b:K.a;K.box(g,.30,H-.006,.11,m,X,y,-len+.060,{b:.012});for(const v of[-1,1])for(const[a,b]of PIP[(i*2+v+(s>0?3:2))%6+1])for(const e of[-1,1])K.put(g,pg,p,X+a*.08,y+v*H*.25+b*.10,-len+.060+e*.0555,{rx:PI/2});for(const e of[-1,1])bx(K,g,.24,.007,.004,p,X,y,-len+.060+e*.0555);}});}};
 const inkf=(a,b,c)=>[['a','Light','white,cream,lgrey,enwht',a],['b','Dark','black,anth,enblk',b],...(c?[['c','Handrail','black,anth,white',c]]:[]),rlg];
-styled('nstairs',{bend:flush('one'),grain:1,near:16,ink:.008,key:rec=>stRise(rec),styles:[st1('ink','Ink',S.country,inkf('white','black','black')),st1('piano','Piano',S.npiano,inkf('enwht','enblk')),st1('film','Film strip',S.nfilm,inkf('white','black')),st1('crook','Crooked',S.ncrook,inkf('white','black')),st1('domino','Dominoes',S.ndom,inkf('enwht','enblk'))]});
+styled('nstairs',{bend:flush('one'),grain:1,near:16,ink:.008,key:stKey,styles:[st1('ink','Ink',S.country,inkf('white','black','black')),st1('piano','Piano',S.npiano,inkf('enwht','enblk')),st1('film','Film strip',S.nfilm,inkf('white','black')),st1('crook','Crooked',S.ncrook,inkf('white','black')),st1('domino','Dominoes',S.ndom,inkf('enwht','enblk'))]});
 /* for the bridges (13zx-bridges) */STAIRK={area,tidy,clip,insP,ext,pz,px,trP,tub,lathe,twist,cap4,sq,bx,log,logr,halfLog,cord,lash,RP,pier,vous,archCut,pitch,RND};
 bridgeStyles();
 }
