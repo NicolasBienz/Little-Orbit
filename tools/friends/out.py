@@ -182,8 +182,8 @@ def mzfight():
         if i!='0':break
         time.sleep(.5)
     X=a('M9.xp()'),b('M9.xp()');b(f"M9.hit(M9.by({i}),'head',99);1");time.sleep(1);Y=a('M9.xp()'),b('M9.xp()');say('   far from the host:',i,X,Y,a(f'!M9.by({i})||!!M9.by({i}).dead'));ok+=[Y[0]==X[0],float(Y[1])>float(X[1])]
-    b('window.BTT=[];if(!window.BTT0){window.BTT0=mzBonk;mzBonk=function(E,k){const h=profile.hp;BTT0(E,k);BTT.push(k+" "+Math.round(h-profile.hp));};}profile.hp=hpMax();1');c=js(b('JSON.stringify(M9.lane(110,4))'));b(f'M9.at({c[2]},mzCellDir({c[4]},new V3()));1');time.sleep(.6)
-    a(f'for(const c of [{c[0]},{c[4]}]){{const E=M9.put(c,"chase");E.mad=30;}}1');ok.append(until(b,'profile.hp<hpMax()-20','true',30));say('   bitten:',b('BTT.join()'),b('Math.round(profile.hp)'),'the host',a('Math.round(profile.hp-hpMax())'),'after him:',a("MZ.mons.filter(E=>E.co==='1'&&E.mode!=='wander'&&E.mode!=='idle').length"));ok.append(float(a('profile.hp-hpMax()'))>-1)
+    b('window.BTT=[];if(!window.BTT0){window.BTT0=mzBonk;mzBonk=function(E,k){const h=profile.hp;BTT0(E,k);BTT.push(k+" "+Math.round(h-profile.hp));};}profile.hp=hpMax();1');a('window.BTA=[];if(!window.BTA0){window.BTA0=mzBonk;mzBonk=function(E,k){BTA.push([k,E.co,+(E.p.angleTo(fp.p)*R).toFixed(1),+(E.near||0).toFixed(1),E.mode,E.mad||0,E.hall?1:0]);return BTA0(E,k);};}1');c=js(b('JSON.stringify(M9.lane(110,4))'));b(f'M9.at({c[2]},mzCellDir({c[4]},new V3()));1');time.sleep(.6)
+    a(f'for(const c of [{c[0]},{c[4]}]){{const E=M9.put(c,"chase");E.mad=30;}}1');ok.append(until(b,'profile.hp<hpMax()-20','true',30));say('   at the host by',a('JSON.stringify(BTA)'));say('   bitten:',b('BTT.join()'),b('Math.round(profile.hp)'),'the host',a('Math.round(profile.hp-hpMax())'),'after him:',a("MZ.mons.filter(E=>E.co==='1'&&E.mode!=='wander'&&E.mode!=='idle').length"));ok.append(float(a('profile.hp-hpMax()'))>-1)
     b('window.DW=0;{const t=setInterval(()=>{if(VIT.down){DW=1;clearInterval(t);}},30);}profile.hp=1;1');ok.append(until(b,'DW','1',30));ok.append(until(b,'!VIT.down&&profile.hp>10','true',25));time.sleep(1);say('   down and up:',ok[-2:],b('mzWild().toFixed(2)'));return all(ok)
 @case
 def mzpics():
