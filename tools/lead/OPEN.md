@@ -25,14 +25,12 @@ Last: speed and memory (tour of 11 planets: no leak, 81 to 201 MB heap with ever
 - Seen, left as it is: a right click on the bare floor inside a light ring switches the ring.
 
 ## Running now
-1 January, 00:55 UTC. Online (1798764692-fdba) and in main (6f962cb): everything up to there, with playing with friends step 1 (visits), step 2 (building together), the War Zone together and friends on the map (step 3, first part).
-| what (the user's words) | who | where |
-|---|---|---|
-| friends: flying out and fighting together (step 3): the War Zone works, now the Maze, then the Red Monster | helper | claude/items-friends-out, 13zy-co-9out-* |
+1 January, 03:18 UTC. Online (1798773449-f8f8) and in main (7bbba0b): everything up to there; playing with friends is complete: visits, building together, the War Zone, the Maze, the Depths and the Red Monster together, friends on the map.
+Nobody is working on anything. Not together yet when friends fly out: the arena and chance encounters of the War Zone (13f9g), bounties, recruits, smoke, the weekly order (each player's own); friends on the inventory's own map. Never tried: the public meeting points and two real homes (the first evening with a friend is the test), four or more in the War Zone, a passenger in the host's car, the taxi.
 
 Done and merged: the direct line (13zy-co-0line), the planet at a friend's and the visit (-1core to -3visit; the host's window may be covered: -2zhide), seeing each other (-4people), the screens with "Copy report" (-7screen), the script folder (`script/`, tools/script), 24 new dishes (13zx-food2-*), power lines (13zx-pline-*), the restaurant's menu card (13zx-biz-rest-8-menu*).
 
-Waiting for the user: the Discord application ID (`DISCORD_ID` in 13zy-app-discord is empty, then it is an ordinary update of the game); which end goal the game gets (nothing is built until they pick); a ten-minute test with one friend once step 1 is online.
+Waiting for the user: the Discord application ID (`DISCORD_ID` in 13zy-app-discord is empty, then it is an ordinary update of the game); which end goal the game gets (nothing is built until they pick); a ten-minute test with one friend (if it doesn't connect: "Copy report" on both sides; about one pair of homes in four or five needs a relay).
 Left over from the finished helpers: hotel, restaurant, zoo (sections here), clothes (notes/clothes.md: small flaws), newcomers (tools/lead/open/newcomer1.md, newcomer2.md: what they saw and left).
 Left over from the evening of 28 December: the Red Monster on Hard was never beaten by a test player (5 of 8 eyes at best; the user's x3 enemies and x4 damage kill him: the user decides); 1 drop of 800 fell through a hand; the Automator's first plate with one drill takes 10 minutes, and nobody checked that a real newcomer can pay for each step in time.
 Forbidden Forest and Intergalactic Trading Facilities are deleted (the user, 27 December): Lumbra is the wizard planet, the Corner Store city the trading one. No new planet unless the user asks.
