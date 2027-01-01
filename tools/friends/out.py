@@ -467,6 +467,45 @@ def redhostile():
     for n,x,y in zip(('host','guest'),r,z):say('  ',n,'ran',x['ran'],'refused',x['refused'],'threw',x['threw'],x['faults'],{k:v for k,v in x['o'].items()if k[0]=='x'},y);ok.extend([x['threw']==0,not y['wrong'],y['proto']==0,y['pol']])
     time.sleep(3);say('  ',a('RM3.pack()'));say('  ',b('RM3.pack()'),both('window.PE||0'));x,y=[js(q)for q in both('RM3.pack()')];ok+=[x['on'],y['on'],x['n']==y['n']];say('  ',ok);return all(ok)
 @case
+def redpics():
+    """pictures: both before him, the friend in his fist, a friend hit from afar"""
+    rready()
+    for f in(a,b):f('fp.tp=true;RM3.in('+('-2'if f==a else '2')+',24);fp.pitch=.12;1')
+    time.sleep(2);shots('red-hall');live()
+    b('RM3.to(0);1');time.sleep(.7)
+    for i in range(6):
+        b('if(!BOSS.grab&&!BOSS.eyes[0].shut){RM3.to(0);RM3.hit(0);}1');time.sleep(.35)
+        if b('!!BOSS.grab')=='true':break
+    a("fp.tp=false;RM3.in(4,27);(()=>{fp.pitch=.62;const v=BOSS.C.clone().sub(fp.p);v.addScaledVector(fp.p,-v.dot(fp.p));fp.f.copy(v.normalize())})();1");until(b,'BOSS.grab&&BOSS.grab.t>GR.up','true',5);shots('red-fist');live();time.sleep(4);a("(()=>{const q=COP.at('1');const v=q.p.clone().sub(fp.p);v.addScaledVector(fp.p,-v.dot(fp.p));fp.f.copy(v.normalize());fp.pitch=0})();1");time.sleep(1);say(a('RM3.near()'));shots('red-after');live();return True
+@case
+def redfour():
+    """four: two come later through the shut gates; the same slaps for all; each has his own blows; one's line breaks and comes back into the running fight; one flies home; he falls, all are paid"""
+    ok=[rready()];ok+=comes(c,'c','Flint');ok+=comes(d_,'d','Slate');A=[a,b,c,d_];J=open(os.path.join(_d,'out3.js')).read();ALL=lambda e:[f(e)for f in A]
+    for f in(c,d_):f(MJS);f(J);f('SET.vol=0;M9.log();M9.safe=1;RM3.rec();SET.motion=1;1');ok.append(until(f,'!!BOSS.live&&!!BOSS.g&&COMR.on','true',30))
+    for f in A:f('FRDlive(4);1')
+    for f in(c,d_):f("RM3.out();1");time.sleep(.8);z=f("(()=>{const h=MZRN.things.filter(o=>typeof o.t==='function'&&o.t()==='Go in');if(!h.length)return 0;h[0].use();return bossInRoom()})()");say('   go in',z);ok.append(z=='true')
+    time.sleep(2);f=None;P=[js(q)for q in ALL('RM3.pack()')];say('   up',[len(p['up'])for p in P],'need',[p['need']for p in P],'the same hands',len(set(ALL('RM3.lay()')))==1);ok+=[all(len(p['up'])==4 for p in P),len({p['need']for p in P})==1]
+    def beat(n,w=12):
+        for f in n:f('RM3.got();1')
+        time.sleep(w);G=[js(f('RM3.got()'))for f in n];S=[{s_[0]:s_ for s_ in g['S']}for g in G];K=set.intersection(*[set(x)for x in S]);D=sorted(max(x[k][1]for x in S)-min(x[k][1]for x in S)for k in K);same=sum(len({x[k][2]for x in S})==1 for k in K)
+        say('   slaps',[len(x)for x in S],'in all',len(K),'same hand',same,'ms apart middle/worst',D and(round(D[len(D)//2]),round(D[-1])),'fps',[round(g['fps'],1)for g in G],'others',[len(g['J'])for g in G],{w:sum(j[1]==w for j in G[0]['J'])for w in('h','1','2','3')});return len(K)>6 and same>=len(K)-1 and D[len(D)//2]<80
+    ok.append(beat(A));shots('red-four');[f('FRDlive(4);1')for f in A]
+    c('LINE_WIRE.cut(5000);1');ok.append(until(c,'CO.st','lost',12));a('RM3.to(0);1');time.sleep(.4)
+    for i in range(20):
+        a('if(!BOSS.grab&&!BOSS.eyes[0].shut){RM3.to(0);RM3.hit(0);}1');time.sleep(.35)
+        if a('BOSS.eyes[0].shut')=='true':break
+    ok.append(until(c,'CO.st','out',30));time.sleep(4);P=[js(q)for q in ALL('RM3.pack()')];say('   he is back:',[(p['m'],p['n'],p['eyes'],len(p['up']))for p in P]);ok+=[len({(p['m'],p['n'],p['eyes'])for p in P})==1]
+    d_('CO.home();1');ok.append(until(a,'COT.n()','3',15));A=[a,b,c];time.sleep(1);ok.append(beat(A,8));X=ALL('profile.xp');t0=time.time()
+    while time.time()-t0<100:
+        x=js(a('RM3.pack()'))
+        if x['dead']:break
+        i=x['eyes'].find('0')
+        for f in A:
+            if f("!!BOSS.grab||!!VIT.down")=='false':f(f'RM3.to({i});RM3.hit({i});1')
+        time.sleep(.4)
+    say('   fell after',round(time.time()-t0),'s');time.sleep(10);P=[js(q)for q in ALL('RM3.pack()')];Y=ALL('profile.xp');say('   paid',[p['paid']for p in P],X,Y,ALL('!!state.bossWon'),'errors',ALL('window.PE||0'));ok+=[all(p['paid']for p in P),ALL('!!state.bossWon')==['true']*3]
+    say('  ',ok);post('/c/close');time.sleep(3);post('/d/close');return all(ok)
+@case
 def redwin():
     """to the last eye: he falls once for both, each is paid by his own game"""
     ok=[rready()];X=a('profile.xp'),b('profile.xp');t0=time.time()

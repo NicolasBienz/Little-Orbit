@@ -94,3 +94,4 @@ Part of the project notes (index in CLAUDE.md). Newer lines stand further down a
 - Something special in the Maze's chests: `MZRN.luck` (13h5), one counter for above and below (`S().luk/lukT/lukN`); star metal and whole weapons go straight home, not into the Depths' bag (`MZRN.give`). Pace by rolling: tools/worlds/maze/loot.js `LTPACE`.
 - News wait until a fight is over (13zy-fight-quiet): `inFight()` = hurt or hit an enemy in the last 6 s, or a boss's bar is up; diary news and achievements come after it. The colour of a message: green = done, pink = a refusal or something bad, ink = news (`toastInfo`, 10d-cues-menus: NO and BAD).
 - War Zone with friends (13zy-co-9out-*): see friends.md, "Out together". Hooks: `COF.*` in 13f, 13f1 to 13f4, 13f9c, 13f9d, 13f9h.
+- The Maze and the Red Monster with friends (13zy-co-9out-4maze to 7red): friends.md. Hooks: `COMZ.*` in 13h to 13h10, `COMR.*` in 13h, 13i, 13i2, 13i4, 13i5, 13i6, 13i9, 13l, 13l2.

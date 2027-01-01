@@ -139,6 +139,16 @@ Events: n sound, w word, s shot (seen only; whether it hits is decided at the ho
 - mzLevel() is the host's for all out there.
 - Rooms stand in each game by themselves (built from the seed). Shared: the lairs (mini boss, gates), broken walls, sleepers. Chests are each player's own, so everybody gets his find once.
 - Things thrown, rings and stones: the event is sent, each game flies it and tests its own player.
+- Built: 4maze (the world, monsters, blows), 5rooms (lairs, mini bosses, mimics, cracked walls), 6deep (the Depths). Each file's header says how and lists its messages. Hook object in the old files: `COMZ`.
+
+### The Red Monster (7red)
+- **The song is the clock.** BEAT.t at a guest = the host's clock minus the start of his song, so slap i is at the same moment in every game and nothing of it is sent but which hand it is, ~2 s before. The guest's recording is held to that clock by its speed (at most .6 %); more than .25 s off: it starts again at the right place. Measured: pictures 0 to 2 ms apart, sound and picture at the guest within 5 ms (two to four pages on one computer; over the net the error of `CO.now()` comes on top).
+- **The same hands** hang there from the same seed; only what the host's game gives them to do goes out (`xj`), early enough that there is no delay to hide.
+- **Each of us has his own row of blows**, as many as alone (`COMR.round`), and +60 % blows per eye for each further one in there. So it's as hard for each as alone, and the hall is fuller.
+- **Blows are tested in each game against its own player.** Eyes are counted by the host.
+- **The grab**: the host works out the plan, the one who shut the eye lives it in his own game, the others see the same film. They go on shooting, and he goes on hitting at them.
+- **Down**: 8 s, then up inside beside the others. All down at once: lost as alone. Gates shut and you're outside: "Go in".
+- He falls once; whoever was in there in this fight is paid by his own game.
 
 ## Steps
 1. Friends on your planet (now). 2. Building together. 3. Out together (War Zone, Maze, Red Monster: monsters live on the host's computer).

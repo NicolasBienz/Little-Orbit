@@ -1,6 +1,6 @@
 /* Tests of the Red Monster together (13zy-co-9out-7red): load it in both pages after out2.js; tools/friends/out.py (red...) does all of it.
    RM3.in(x,z,y) into his hall at 13i2's floor coordinates · RM3.rec() keeps when each slap lands (Date.now) and by which hand · RM3.hit(i) a blow at eye i from right before it · RM3.pack() what must be the same */
-(()=>{const B=BOSS,R3=window.RM3={
+(()=>{if(window.RM3)return 1;const B=BOSS,R3=window.RM3={
  in(x=0,z=24,y=0){MZRN.stand(bossWorld(x,0,z,new THREE.Vector3()),B.C.clone().multiplyScalar(R));fp.y=y;return bossInRoom();},
  out(d=0){const D=MZ.doors[d]||MZ.doors[0];MZRN.stand(mzCellDir(D.n,new THREE.Vector3()).clone().multiplyScalar(R),B.C.clone().multiplyScalar(R));return!bossInRoom();},
  /* slaps and the others: [slap, ms, hand], [k, whom, Tb, ms, hand] */
