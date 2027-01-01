@@ -98138,7 +98138,7 @@ if(fn(globalThis.LINE_WIRE))globalThis.LINE_WIRE(LINE);
    CO.tick = functions(dt) for every frame while a line is open, CO.pulse = functions for four times a second, also in a covered window (a worker's clock: a hidden window draws nothing). CO.when(event, fn): 'start' (role) 'join' (id) 'leave' (id, why) 'look' (id, look) 'rk' (id, rocket) 'say' (id, text) 'there' (he has landed) 'end' (why, role).
    CO.see() = what the screens show (13zy-co-7screen), CO.watch(fn) is told when it changed. CO.now() = the host's clock. CO.C = cleaners. CO.V = this version of the game (build.py writes it): only equal ones play together.
    Kept (CO.S): the code of one's own planet (the same every day, so friends can come back), one's name, the planets visited. Only in the Windows app; elsewhere nothing of this shows (CO.test = 1 before the start: everywhere, for tests). */
-var CO={role:null,id:'h',st:null,why:null,k:0,V:'ca5571b7ab32',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
+var CO={role:null,id:'h',st:null,why:null,k:0,V:'4a9f39fdcd2f',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
 {
 const KEY='neon-orbit-friends-settings',MAX=8;
 /* ================= cleaners ================= */
@@ -106128,7 +106128,7 @@ LAMP_AUTO.delete('hood');
 {const s0=styLampOf;styLampOf=function(rec){return rec.type==='hood'&&!on(rec)&&!(CUZ.on&&popSel&&popSel.kind==='items'&&state.items[popSel.key]===rec)?undefined:s0(rec);};}
 const list=()=>{HOOD.L=[];if(!state||!state.items||!fp)return;for(const[k,r]of Object.entries(state.items)){if(r.type!=='hood'||r.bp)continue;const o=objs.items.get(k);if(!o)continue;const w=o.localToWorld(V(0,1.66,0));HOOD.L.push({k,r,o,w});if(!styLampOf(r))lampShow(o,false);else if(o.userData.lit===false)lampShow(o,true);}};
 HOOD.tick=dt=>{HOOD.t-=dt;if(HOOD.t<0){HOOD.t=.4;list();}let b=0;for(const q of HOOD.L)if(on(q.r))b=Math.max(b,HST.hear(q.w,8));if(b>.01)HLP('ck-hum',.10*b,.62,'hood');
-  if(KCK&&KCK.o&&HOOD.L.length){HOOD.s-=dt;if(HOOD.s<0){HOOD.s=.13;const c=KCK.G.getWorldPosition(V()),U=c.clone().normalize();let h=null;for(const q of HOOD.L){if(!on(q.r))continue;const d=q.w.clone().sub(c),y=d.dot(U);if(y>.2&&y<2.2&&d.addScaledVector(U,-y).length()<1.1)h=q;}if(h)HST.puff(c.addScaledVector(U,.10).add(V().randomDirection().multiplyScalar(.05)),U,{to:h.w,r:.075,a:.42,life:1.25});}}};
+  if(KCK&&KCK.o&&HOOD.L.length){HOOD.s-=dt;if(HOOD.s<0){HOOD.s=.13;const c=KCK.G.getWorldPosition(V()),U=c.clone().normalize();let h=null;for(const q of HOOD.L){if(!on(q.r))continue;const d=q.w.clone().sub(c),y=d.dot(U);if(y>.2&&y<2.2&&d.addScaledVector(U,-y).length()<1.1)h=q;}if(h)HST.puff(c.addScaledVector(U,.10).add(V().randomDirection().multiplyScalar(.05)),U,{to:h.w,r:.085,a:.62,life:1.25});}}};
 {const a0=avatarUpdate;avatarUpdate=function(dt){safe(HOOD.tick,Math.min(dt,.06));a0(dt);};}
 const show=(k,r)=>{HOOD.t=0;ROOM.lampT=0;HOOD.pl.set(r,performance.now());if(HOOD.pl.size>40)HOOD.pl.delete(HOOD.pl.keys().next().value);};
 HOOD.far=(k,r)=>{show(k,r);cue(r.sw?'hoodOn':'hoodOff',{g:.6});};
