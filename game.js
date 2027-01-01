@@ -98780,7 +98780,7 @@ if(fn(globalThis.LINE_WIRE))globalThis.LINE_WIRE(LINE);
    CO.tick = functions(dt) for every frame while a line is open, CO.pulse = functions for four times a second, also in a covered window (a worker's clock: a hidden window draws nothing). CO.when(event, fn): 'start' (role) 'join' (id) 'leave' (id, why) 'look' (id, look) 'rk' (id, rocket) 'say' (id, text) 'there' (he has landed) 'end' (why, role).
    CO.see() = what the screens show (13zy-co-7screen), CO.watch(fn) is told when it changed. CO.now() = the host's clock. CO.C = cleaners. CO.V = this version of the game (build.py writes it): only equal ones play together.
    Kept (CO.S): the code of one's own planet (the same every day, so friends can come back), one's name, the planets visited. Only in the Windows app; elsewhere nothing of this shows (CO.test = 1 before the start: everywhere, for tests). */
-var CO={role:null,id:'h',st:null,why:null,k:0,V:'c4a3591e975c',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
+var CO={role:null,id:'h',st:null,why:null,k:0,V:'9fa8cb0c783c',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
 {
 const KEY='neon-orbit-friends-settings',MAX=8;
 /* ================= cleaners ================= */
@@ -103001,7 +103001,7 @@ GAM.tick=tick;
 /* ================= the picture ================= K.cam puts it (in the thing's metres), here it gets there softly and not through a wall */
 const RY=new THREE.Raycaster(),pos=V(),look=V();
 GAM.eye=(W,A,o=V())=>{W.S.W(A.x+Math.sin(A.yaw)*.10-Math.sin(A.yaw)*A.lean*-.5,1.13-A.drop-.35*Math.max(0,A.lean-.15),A.z+Math.cos(A.yaw)*.10+Math.cos(A.yaw)*A.lean*.5,o);return o;};
-const view=(H,dt)=>{const{W}=H,S=W.S,C=H.cam,f=W.K.cam(W,H,H.view,pos,look)||50,own=H.view==='fp';
+const view=(H,dt)=>{const{W}=H,S=W.S,C=H.cam,f0=W.K.cam(W,H,H.view,pos,look)||50,f=camera.aspect<1.45?Math.min(88,2*Math.atan(Math.tan(f0*PI/360)*1.45/camera.aspect)*180/PI):f0/* a tall window sees as much from side to side */,own=H.view==='fp';
  if(!own){if((C.rt=(C.rt||0)-dt)<0){C.rt=.2;const d=_a.copy(pos).sub(look),l=d.length();RY.set(look,d.divideScalar(l));RY.near=.5;RY.far=l+.2;let L=[];try{L=RY.intersectObjects([groups.walls,groups.floors].filter(Boolean),true).filter(x=>x.object.visible&&!(x.object.material&&x.object.material.transparent&&x.object.material.opacity<.6)&&!x.object.userData.fine);}catch(e){}C.hit=L.length?Math.max(.8,L[0].distance-.2)/l:1;}C.ck=C.ck==null?C.hit:ez(C.ck,C.hit,7,dt);if(C.ck<.999)pos.sub(look).multiplyScalar(C.ck).add(look);}
  const k=C.p?1-Math.exp(-dt*(own?24:C.rate||5)):1;if(!C.p){C.p=pos.clone();C.l=look.clone();C.f=f;}C.p.lerp(pos,k);C.l.lerp(look,k);C.f=mx(C.f,f,k);camera.up.copy(S.Y);camera.position.copy(C.p);camera.lookAt(C.l);const u=ss(0,.7,H.t);if(u<1){_q.copy(camera.quaternion);camera.position.lerpVectors(H.c0.p,C.p,u);camera.quaternion.slerpQuaternions(H.c0.q,_q,u);}const q=mx(H.c0.f,C.f,u);if(Math.abs(camera.fov-q)>.02){camera.fov=q;camera.updateProjectionMatrix();}};
 {const u0=hsUpdate;hsUpdate=function(dt){return fp.hs&&fp.hs.k==='game'?tick(dt):u0(dt);};const s0=hsStop;hsStop=function(){if(GAM.on)GAM.leave(1);return s0();};const w0=lotCamWanted;lotCamWanted=function(){return GAM.on?false:w0();};}
