@@ -1,0 +1,9 @@
+/* STRIP(fn setup, [times], cam[x,y,z,tx,ty,tz] relative to him in the space, fov, opt) -> contact sheet; no HUD */
+window.STRIP=(setup,times,cam,f=30,cw=320,ch=400,cols=6)=>{const H=BPL.on,W=H.W,me=H.me,S=H.S,t0=H.input;H.input=()=>{};const C=document.createElement('canvas'),n=times.length;C.width=cw*Math.min(cols,n);C.height=ch*Math.ceil(n/cols);const x=C.getContext('2d');const who=setup(H,W,me,S)||me;let t=0,i=0;const cc=new THREE.PerspectiveCamera(f,cw/ch,.05,300),a=new THREE.Vector3(),b=new THREE.Vector3();
+ for(const T of times){while(t<T-1e-6){const d=Math.min(.0167,T-t);if(window.PRE)PRE(t,W,me);W.step(d);for(const A of W.A){A.P.own=false;const TT=A===me?hsAv():A.T;if(TT)BALP.draw(A,S,TT,A===me?avatar:A.g,d);}t+=d;}
+  BAL.show(S,W.B,H.bm);const q=cam.abs?{x:0,z:0}:who;S.W(q.x+cam[0],cam[1],q.z+cam[2],a);S.W(q.x+cam[3],cam[4],q.z+cam[5],b);cc.position.copy(a);S.up(q.x,q.z,cc.up);cc.lookAt(b);cc.updateMatrixWorld();avatar.visible=true;selfNoHead(false);
+  const w0=renderer.domElement.width,h0=renderer.domElement.height;renderer.setRenderTarget(null);const v=new THREE.Vector4();renderer.getViewport(v);renderer.setViewport(0,0,cw,ch);renderer.setScissorTest(false);renderer.render(scene,cc);x.drawImage(renderer.domElement,0,h0-ch*renderer.getPixelRatio(),cw*renderer.getPixelRatio(),ch*renderer.getPixelRatio(),(i%cols)*cw,Math.floor(i/cols)*ch,cw,ch);x.fillStyle='#14112b';x.font='16px sans-serif';x.fillText(T.toFixed(2),(i%cols)*cw+6,Math.floor(i/cols)*ch+18);renderer.setViewport(v);i++;}
+ H.input=t0;return C.toDataURL('image/jpeg',.85);};
+window.TT=(a,b,n)=>Array.from({length:n},(_,i)=>a+(b-a)*i/(n-1));1
+/* n frames without drawing (STEP draws each one: slow here) */
+window.FAST=(n,dt=.025)=>{const q=renderer.render;renderer.render=()=>{};try{STEP(n,dt);}finally{renderer.render=q;}};1

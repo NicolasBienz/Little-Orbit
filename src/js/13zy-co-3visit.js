@@ -125,7 +125,7 @@ const no=()=>toast('Not while you’re visiting');
 {const f0=rkcOpen;rkcOpen=function(){if(COV.on){no();return;}return f0.apply(this,arguments);};}
 /* the keys of menus that are about his own things */
 const OFF=new Set(['KeyE','KeyI','KeyJ','KeyK','KeyB','KeyG','KeyU','KeyN','KeyX','KeyF']);
-keysFirst(e=>{if(e.type!=='keydown'||!COV.on||intro||!OFF.has(e.code)||e.ctrlKey||e.metaKey||e.target&&e.target.closest&&e.target.closest('input,textarea,select')||COB.key(e))return;e.preventDefault();e.stopImmediatePropagation();});
+keysFirst(e=>{if(e.type!=='keydown'||!COV.on||intro||!OFF.has(e.code)||e.ctrlKey||e.metaKey||e.target&&e.target.closest&&e.target.closest('input,textarea,select')||COB.key(e)||typeof BPL!=='undefined'&&BPL.on)return;e.preventDefault();e.stopImmediatePropagation();});
 /* ================= what a guest can do ================= */
 const seat=r=>!!(stySeat(r)||r.type==='chair'||r.type==='sofa2'),fine=A=>{const r=state.items[A.key];return!!r&&(seat(r)&&!!sofaSeatAt()||A.type==='wreck'||!!COV.USE[A.type]&&(!COV.USE[A.type].sign||COV.USE[A.type].sign(A.key,r))||COV.OK.has(A.type));};
 /* put over everybody else's only when the first visit begins: many files that come later give the right click a meaning of their own */
