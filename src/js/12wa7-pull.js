@@ -1,6 +1,6 @@
 /* ---------- pulling a wall, a lot or lowered tiles bigger and smaller (the user's wish) ----------
    Select a wall and pull it (its middle handle, or the wall itself): the walls that meet it stretch or shorten with it, so do floors, the storeys above and the roof's edge; walls and things in the way are pushed along, what finds no room goes to
-   the storage. An end handle on a corner pulls the wall standing there; a free end makes the wall longer or shorter. Shift + pull on an outside wall pulls out a new room (the old way). Diagonal and curved walls only slide (05, 12wa3).
+   the storage. An end handle on a corner pulls the wall standing there; a free end makes the wall longer or shorter. Shift + pull on an outside wall pulls out a new room (the old way). Diagonal and curved walls only slide (05, 12wa3); those that end on the wall you pull go along with it (corners).
    A lot's side works the same: made smaller, the house on it is pushed in. A click on a raised or lowered tile selects all the tiles of that height that touch (PULL.lv), with an arrow on each side; a second click selects the lot.
    How: while you pull, the real thing is shown. The state's maps (walls, doors, windows, floors, items, lots) are kept (`S0`) and every step works on fresh ones; records are never changed in place, only replaced. W = one step: {lot, F, cr ₵ back,
    st what goes to the storage, why it can't, run the wall after it, kv keys of things that moved}. When you let go (pullEnd) the last step becomes one undo step: materials by matSwap (05b), the rest here. */
@@ -43,6 +43,9 @@ function floorOn(W,l,ax,s,from,to,A,B){const bt=s>0?from-1:from;for(let q=A;q<B;
 /* a roof whose edge lies over the wall follows it */
 function roofOn(W,l,ax,from,to,a,b){for(const[k,r]of Object.entries(state.items)){if(r.type!=='roof'||r.lot!==W.lot||(r.l||0)!==l||r.tw||W.ok.has(r))continue;const f=footRect(r),e0=ax?f.y0:f.x0,e1=ax?f.y1:f.x1,q0=ax?f.x0:f.y0,q1=ax?f.x1:f.y1,ov=Math.min(b,q1)-Math.max(a,q0);if(ov<.6*Math.min(b-a,q1-q0))continue;const lo=Math.abs(e0-from)<.3,hi=Math.abs(e1-from)<.3;if(!lo&&!hi)continue;roofTo(W,k,ax,lo?to:e0,lo?e1:to);}}
 function roofTo(W,k,ax,e0,e1){const r=state.items[k];delete state.items[k];if(e1-e0<.9)return;const n={...r},odd=Math.round(r.rot||0)&1,sz=(ax?!odd:odd)?'rd':'rw',std=roofDims({...r,ht:undefined}).ht,auto=r.ht==null||Math.abs(r.ht-std)<.03;n[sz]=e1-e0;n[ax?'gy':'gx']=(e0+e1)/2;[n.i,n.j]=tileOf(W.F,[n.gx,n.gy]);if(auto){delete n.ht;n.ht=roofDims(n).ht;}delete n.trim;while(state.items[itemKeyFor(n)])n.uid=(n.uid||'')+'b';state.items[itemKeyFor(n)]=n;W.ok.add(n);W.rf.push(n);}
+/* cut and round corners: the diagonal and curved walls that end on the wall r go along with it, and so do those that hang on them. Each: [key, its free end] */
+function corners(W,r,ax){const L=[],seen=new Set(),l=r.l||0,pts=[];for(let q=Math.ceil(r.a-E);q<=r.b+E;q++)pts.push([r.line,q]);const C=Object.entries(state.walls).filter(([,w])=>w.lot===W.lot&&(w.l||0)===l&&w.d>1);if(!C.length)return L;
+  while(pts.length){const[m,q]=pts.pop();for(const[k,w]of C){if(seen.has(k))continue;const e=[0,1].map(t=>{const p=wallP(w,t);return ax?[p[1],p[0]]:p;}),n=e.findIndex(p=>Math.abs(p[0]-m)<.01&&Math.abs(p[1]-q)<.01);if(n<0)continue;seen.add(k);const f=e[1-n].map(v=>Math.abs(v-Math.round(v))<.01?Math.round(v):v);L.push([k,f]);if(Math.abs(f[0]-r.line)>.01)pts.push(f);}}return L;}
 /* the straight wall r goes to line `to` */
 function moveRun(W,r,to,dep=0){if(W.why||r.cv||r.d>1)return;const ax=r.d===1?0:1,s=Math.sign(to-r.line),F=W.F,from=r.line,l=r.l||0;if(!s)return;if(to<0||to>(ax?F.h:F.w)||dep>30){W.why='lot';return;}
   const A=Math.floor(r.a+E),B=Math.ceil(r.b-E);
@@ -50,13 +53,14 @@ function moveRun(W,r,to,dep=0){if(W.why||r.cv||r.d>1)return;const ax=r.d===1?0:1
   for(let n=to;s*(n-from)>0;n-=s)for(let q=A;q<B;q++){const k=segKey(runSeg(r,n,q));if(state.walls[k]){moveRun(W,wallRun(k),to+s,dep+1);if(W.why)return;}}
   const UP=[];if(l+1<=maxLv())for(let q=A;q<B;q++){const k=segKey({...runSeg(r,from,q),l:l+1});if(!state.walls[k])continue;const u=wallRun(k);if(u.a<r.a-E||u.b>r.b+E){W.why='above';return;}if(!UP.some(x=>x.a===u.a))UP.push(u);}
   const S=runSegs(r),K=new Set(S.map(segKey)),shut=S.some(g=>{const w=state.walls[segKey(g)];return w&&wallShut(w);}),HG=[];
-  for(const[k,it]of Object.entries(state.items))if(it.lot===W.lot&&(it.l||0)===l&&D_(it).wall&&wallTurn(it)%1===0){const L=hangLie(it);if(K.has(L.key(Math.floor(L.m))))HG.push(k);}
-  const P=[];for(let q=Math.ceil(r.a-E);q<=r.b+E;q++){const be=perp(W,ax,l,q,s>0?from-1:from),ah=perp(W,ax,l,q,s>0?from:from-1),x=state.walls[segKey(be)],y=state.walls[segKey(ah)];if(!!x!==!!y)P.push([q,x&&{...x}]);}
-  const N=S.map(g=>{const k=segKey(g),q=runSeg(r,to,r.d===1?g.j:g.i),o={k,n:segKey({...q,l}),w:{...state.walls[k],i:q.i,j:q.j},d:state.doors[k],v:state.windows[k]};delete state.walls[k];delete state.doors[k];delete state.windows[k];return o;});
+  const CO_=corners(W,r,ax);for(const[k]of CO_)K.add(k);for(const[k,it]of Object.entries(state.items))if(it.lot===W.lot&&(it.l||0)===l&&D_(it).wall&&(CO_.length||wallTurn(it)%1===0)){const L=hangLie(it);if(K.has(L.key(Math.floor(L.m))))HG.push(k);}
+  const P=[];for(let q=Math.ceil(r.a-E);q<=r.b+E;q++){const be=perp(W,ax,l,q,s>0?from-1:from),ah=perp(W,ax,l,q,s>0?from:from-1),x=state.walls[segKey(be)],y=state.walls[segKey(ah)];if(!!x!==!!y)P.push([q,x&&{...x},from]);}
+  for(const[,[f,q]]of CO_){if(Math.abs(f-from)<.01||f%1||q%1)continue;const x=state.walls[segKey(perp(W,ax,l,q,s>0?f-1:f))],y=state.walls[segKey(perp(W,ax,l,q,s>0?f:f-1))];if(!!x===!!y)continue;if(!x)for(let n=1;n<Math.abs(to-from);n++)if(!state.walls[segKey(perp(W,ax,l,q,s>0?f+n:f-1-n))]){W.why='size';return;}P.push([q,x&&{...x},f]);}
+  const N=S.map(g=>{const k=segKey(g),q=runSeg(r,to,r.d===1?g.j:g.i),o={k,n:segKey({...q,l}),w:{...state.walls[k],i:q.i,j:q.j},d:state.doors[k],v:state.windows[k]};delete state.walls[k];delete state.doors[k];delete state.windows[k];return o;});for(const[k]of CO_){const w={...state.walls[k]};w[ax?'j':'i']+=to-from;N.push({k,n:segKey(w),w,d:state.doors[k],v:state.windows[k]});delete state.walls[k];delete state.doors[k];delete state.windows[k];}
   for(const o of N){state.walls[o.n]=o.w;if(o.d)state.doors[o.n]=o.d;if(o.v)state.windows[o.n]=o.v;}
-  const n=Math.abs(to-from),step=x=>s>0?from+x:from-1-x;
-  W.no=new Set(P.flatMap(([q,like])=>like?[]:Array.from({length:n},(_,x)=>segKey(perp(W,ax,l,q,step(x))))));for(const[q,like]of P)for(let x=0;x<n;x++){const g=perp(W,ax,l,q,step(x));if(like)wallMore(W,like,g);else{const w=state.walls[segKey(g)];if(!w)break;openOn(W,g,ax,s,n);wallGone(W,segKey(g));}}
-  if(shut){floorOn(W,l,ax,s,from,to,A,B);if(!UP.length&&l+1<=maxLv())floorOn(W,l+1,ax,s,from,to,A,B);}
+  const n=Math.abs(to-from),step=(x,f)=>s>0?f+x:f-1-x;
+  W.no=new Set(P.flatMap(([q,like,f])=>like?[]:Array.from({length:n},(_,x)=>segKey(perp(W,ax,l,q,step(x,f))))));for(const[q,like,f]of P)for(let x=0;x<n;x++){const g=perp(W,ax,l,q,step(x,f));if(like)wallMore(W,like,g);else{const w=state.walls[segKey(g)];if(!w)break;openOn(W,g,ax,s,n);wallGone(W,segKey(g));}}
+  const A1=Math.min(A,...CO_.map(c=>Math.floor(c[1][1]+E))),B1=Math.max(B,...CO_.map(c=>Math.ceil(c[1][1]-E)));if(shut){floorOn(W,l,ax,s,from,to,A1,B1);if(!UP.length&&l+1<=maxLv())floorOn(W,l+1,ax,s,from,to,A1,B1);}
   roofOn(W,l+1,ax,from,to,r.a,r.b);W.lv.add(l);W.far=Math.max(W.far,n);
   for(const k of HG){const it=state.items[k];if(!it)continue;const q=slid(W,it,...tl(ax,to-from,0));if(state.items[itemKeyFor(q)])out(W,k);else place(W,k,q);}
   W.pl.push([l,ax,s,from,to,r.a,r.b]);if(!UP.length&&shut)W.pl.push([l+1,ax,s,from,to,r.a,r.b]);

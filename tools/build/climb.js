@@ -1,0 +1,7 @@
+/* he walks up stairs on his own feet: CLIMB(type, {sw,sl,so,lk}) → 'up 3.0 m in 2.4 s' (after lot.js). CLIMB.all() = every single flight at three sizes, left, middle and right edge */
+window.CLIMB=(type,q={},side=0)=>{closePop();for(const k in state.items)delete state.items[k];for(const m of['walls','doors','windows','floors'])for(const k in state[m])delete state[m][k];
+ for(let i=2;i<8;i++)for(let j=1;j<5;j++)state.floors[fk('tst',i,j,1)]={lot:'tst',i,j,l:1,style:'oak'};
+ const r={type,lot:'tst',l:0,i:5,j:5,rot:0,...q},k=itemKeyFor(r);state.items[k]=r;DONE();if(!fp)enterFP();fp.tp=false;const F=LF.get('tst'),o=stairSize(r)||{w:1.2,so:0,len:2};
+ fp.p.copy(lp(F,5.5+(o.so+side*(o.w/2-.35))/T,5.5+(o.len-1+.9)/T,0)).normalize();fp.y=0;fp.f.copy(F.ez).negate().addScaledVector(fp.p,F.ez.dot(fp.p)).normalize();fp.pitch=0;
+ const rr=renderer.render;renderer.render=()=>{};let n=0,top=-9,y0;try{STEP(4,.03);y0=fp.y;keys.add('w');keys.add('KeyW');for(;n<200;n++){STEP(1,.03);top=Math.max(top,fp.y);if(top-y0>2.5)break;}}finally{keys.delete('w');keys.delete('KeyW');renderer.render=rr;}return(top-y0>2.5?'up':'STUCK')+' '+(top-y0).toFixed(2)+' m '+(n*.03).toFixed(1)+' s';};
+CLIMB.all=()=>Object.values(ITEM_BY).filter(d=>stairKind({type:d.type||d.id})==='one').map(d=>{const t=d.type||d.id;return t+': '+[{},{sw:2},{sw:.9},{sl:3.4},{sw:2,sl:3.4}].map(q=>JSON.stringify(q)+[-1,0,1].map(s=>{try{return CLIMB(t,q,s)}catch(e){return e.message}}).join(' | ')).join('\n   ');}).join('\n');'ok'
