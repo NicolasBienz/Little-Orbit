@@ -1694,7 +1694,7 @@ function farClear(up,L){if(!fp||!LOTCAM.on)return;const U=fp.up||fp.p,A=fp.p.clo
   for(const k of L){if(!up.has(k))continue;const w=state.walls[k],F=LF.get(w.lot);if(!F)continue;let q=done.get(w.lot);if(!q){const O=lp(F,0,0,LY(F,lvl)),pt=(v,o)=>{const e=v.clone().addScaledVector(cr,o).sub(O);return[e.dot(F.ex)/T,e.dot(F.ez)/T];};q=[-.45,0,.45].map(o=>[pt(A,o),pt(camera.position,o)]);done.set(w.lot,q);}
     const a=wallP(w,0),b=wallP(w,1);for(const[p,c]of q){const dx=c[0]-p[0],dy=c[1]-p[1],ex=b[0]-a[0],ey=b[1]-a[1],m=dx*ey-dy*ex;if(Math.abs(m)<1e-9)continue;const t=((a[0]-p[0])*ey-(a[1]-p[1])*ex)/m,s=((a[0]-p[0])*dy-(a[1]-p[1])*dx)/m;if(t>0&&t<1&&s>=0&&s<=1&&t*h+.5<wallH(w)){up.delete(k);break;}}}}
 function nearSide(rec){const k=wk(rec.lot,rec.i,rec.j,rec.d,rec.l);return !!state.walls[k]&&!farWalls().has(k);}
-const wallCut=rec=>cutaway&&(rec.l||0)===lvl&&(viewMode==='down'||nearSide(rec));
+const wallCut=rec=>cutaway&&!(GRIP&&GRIP.tall&&GRIP.tall(rec))&&(rec.l||0)===lvl&&(viewMode==='down'||nearSide(rec));
 /* follow the camera: re-cut only the walls whose side changed */
 let wallCutT=0;function wallCutStep(dt){if((fp&&!LOTCAM.on)||viewMode!=='up')return;if((wallCutT-=dt)>0)return;wallCutT=.15;
   for(const[k,w]of Object.entries(state.walls)){if((w.l||0)!==lvl)continue;const o=objs.walls.get(k);/* against how it was really built */if(o&&!!o.userData.cutLow!==!!wallCut(w)){removeObj('walls',k);addObj('walls',k,w);}}}
@@ -2654,9 +2654,7 @@ function showWallSel(){wallSelG.clear();wallSelG.visible=true;if(!selWall)return
     /* a bigger invisible pad makes the handle easy to grab */
     const pad=new THREE.Mesh(BOX,new THREE.MeshBasicMaterial({visible:false}));pad.scale.set(two?1.7:1.1,.5,.7);g.add(pad);
     g.userData.wside=side;g.traverse(m=>{m.renderOrder=5;});wallSelG.add(g);return g;};
-  handle(A0.clone().addScaledVector(along,-.8).addScaledVector(up,.25),along.clone().negate(),'start',arrowMat);
-  handle(B0.clone().addScaledVector(along,.8).addScaledVector(up,.25),along.clone(),'end',arrowMat);
-  handle(P((r.a+r.b)/2,L+.25),perp.clone(),'move',moveMat,true);}
+  /* straight and diagonal ones have theirs in 13zy-grip-3wall */}
 function pickWallArrow(){if(!selWall||!wallSelG.visible)return null;for(const h of ray.intersectObjects(wallSelG.children,true)){let a=h.object;while(a&&!a.userData.wside)a=a.parent;if(a)return a.userData.wside;}return null;}
 function wallSelTick(t){if(WSEL.key){const w=state.walls[WSEL.key];if(!w||!state.windows?.[WSEL.key]||fp)winDeselect();}if(!selWall)return;if(!state.walls[selWall.key]){deselectWall();return;}
   wsFill.opacity=.18+.12*(.5+.5*Math.sin(t*4.2));wsLine.opacity=.75+.25*(.5+.5*Math.sin(t*4.2));}
@@ -3130,7 +3128,7 @@ canvas.addEventListener('pointerup',e=>{
   if(drag?.type==='cam'){drag=null;pending=null;return;}finishDrag();});
 canvas.addEventListener('pointerleave',()=>{if(!drag){pointer=null;clearGhost();hoverKey='';hl.visible=marker.visible=foot.visible=selBox.visible=false;}});
 canvas.addEventListener('wheel',e=>{e.preventDefault();if(btWheel(e)||cvWheel(e))return;if(e.shiftKey&&!fp&&tool==='item'&&ITEM_BY[itemType]?.wall){hangStep((e.deltaY||e.deltaX)>0?-1:1);return;}if(tool==='path'&&!fp&&e.shiftKey){pathSize((e.deltaY||e.deltaX)>0?-.2:.2);return;}if(fp&&LOTCAM.on){LOTCAM.dist=Math.max(4,Math.min(18,LOTCAM.dist*Math.pow(1.0012,e.deltaY)));return;}if(scope){scope.fov=Math.max(1.2,Math.min(25,scope.fov*Math.pow(1.0015,e.deltaY)));return;}if(fp&&!intro){hotSelect(((profile.hotSel||0)+(e.deltaY>0?1:-1)+6)%6);return;}if(fp||intro)return;if(tool==='item'&&itemType==='rkpark'){rkpWheel(e.deltaY);return;}cam.dist=Math.max(6,Math.min(maxDist(),cam.dist*Math.pow(1.0015,e.deltaY)));},{passive:false});
-canvas.addEventListener('dblclick',e=>{if(fp||intro)return;aim({x:e.clientX,y:e.clientY});const d=pickSphere();if(d)flyTo=d;});
+canvas.addEventListener('dblclick',e=>{if(fp||intro)return;aim({x:e.clientX,y:e.clientY});if(GRIP.room.dbl(e))return;const d=pickSphere();if(d)flyTo=d;});
 addEventListener('keydown',e=>{
   /* Esc closes whatever inventory or storage is open first, before it would open the Esc menu */
   if(e.code==='Escape'&&!$('rinv').hidden){$('rinvX').click();return;}
@@ -3169,7 +3167,7 @@ addEventListener('keydown',e=>{
   if(k==='PageUp'||k==='BracketRight'){e.preventDefault();setLvl(lvl+1);}
   if(k==='PageDown'||k==='BracketLeft'){e.preventDefault();setLvl(lvl-1);}
   if(k==='Escape'&&GRIP.on){GRIP.cancel();drag=null;return;}
-  if(k==='Escape'&&PULL.on){PULL.stop();drag=null;canvas.style.cursor='';if(selLot)showArrows();if(selWall)showWallSel();return;}if(k==='Escape'&&(popSel||selLot||selWall||PULL.lv)){closePop();deselectLot();deselectWall();return;}
+  if(k==='Escape'&&PULL.on){PULL.stop();drag=null;canvas.style.cursor='';if(selLot)showArrows();if(selWall)showWallSel();return;}if(k==='Escape'&&GRIP.room.at){GRIP.room.off();return;}if(k==='Escape'&&(popSel||selLot||selWall||PULL.lv)){closePop();deselectLot();deselectWall();return;}
   if(k==='Escape'){if(drag){if(drag.type==='path')pathCancel();drag=null;pending=null;clearGhost();setHint();}else if(tool!=='look'&&tool!=='pick'||moving)setTool('look');else openMenu();}
   const dg={Digit1:'look',Digit2:'lot',Digit3:'wall',Digit4:'floor',Digit5:'delete',Digit6:'select'}[k];if(dg){tab='build';setTool(dg);}
 });
@@ -18776,9 +18774,9 @@ function wallHigh(h){if(!selWall)return;const r=wallRun(selWall.key),K=runSegs(r
   begin();changed();const lost=h>1&&K.some(k=>state.doors[k]);for(const k of K){const w=state.walls[k];if(h>1)w.h=h;else delete w.h;}if(lost)doorsFix();if(h===1)autoRoof([r.lot],r.l);houseRedo();commit();selectWall(K[0]);walPan();}
 /* ---- the panel ---- */
 function walPan(){let el=$('walPan');const w=!fp&&tool==='pick'&&selWall?state.walls[selWall.key]:null,on=!fp&&(tool==='wall'||!!w&&(!isFence(w)||w.d===4));if(!on){if(el&&el.classList.contains('on')){el.classList.remove('on');el._k='';}return;}
-  if(!el){el=document.createElement('section');el.id='walPan';el.setAttribute('aria-label','Wall size');$('dock').parentNode.appendChild(el);el.addEventListener('pointerdown',e=>e.stopPropagation());el.addEventListener('click',e=>{const u=e.target.closest('button[data-wl]');if(u){wallStyle=u.dataset.wl;BELT.lastW=wallStyle;BELT.fs=null;hoverKey='~';renderTray();canvas.focus();return;}const b=e.target.closest('button[data-w]');if(!b)return;const[k,v]=b.dataset.w.split(':');if(k==='h'&&selWall&&tool!=='wall')wallHigh(+v);else if(k==='sth')storeyHigh(+v);else if(k==='bend'||k==='flip')cvBendTo(k==='flip'?null:+v);else{WSZ[k]=+v;hoverKey='~';if(tool==='wall')updateHover();}walPan();});}
-  const h=w?w.h||1:WSZ.h,cw=w&&w.d===4,fc=isFence(w||{style:wallStyle}),bd=cw?Math.round(w.cv[3]*180/Math.PI):WSZ.bend,k=h+'/'+WSZ.len+(w?'s':'')+(cw?'c':'')+WSZ.curve+bd+fc+(w?'':wallStyle+(profile.wlU||[]))+(w&&CUZ.on?'z'+sthRow(w):'');if(el._k===k&&el.classList.contains('on'))return;el._k=k;const row=(t,k,cur)=>`<div class="wpr"><b>${t}</b><span>${[[1,'Full'],[2,'1/2'],[3,'1/3']].map(([v,n])=>`<button data-w="${k}:${v}" class="${cur===v?'on':''}" aria-pressed="${cur===v}"><i class="${k}${v}"></i>${n}</button>`).join('')}</span></div>`;
-  el.innerHTML=walHand(w)+(w&&CUZ.on&&!fc?sthRow(w):'')+(fc?'':row('Height','h',h))+(cw||!w&&WSZ.curve?'':fc?'':row('Length','len',WSZ.len))+(w?'':cvShapeRow())+(cw||!w&&WSZ.curve===1?cvBendRow(bd):'')+(w||fc?'':'<div class="wpr"><b>Restyle</b><span class="wsh"><kbd>Shift</kbd> + click a wall</span></div>');el.classList.add('on');}
+  if(!el){el=document.createElement('section');el.id='walPan';el.setAttribute('aria-label','Wall size');$('dock').parentNode.appendChild(el);el.addEventListener('pointerdown',e=>e.stopPropagation());el.addEventListener('click',e=>{const u=e.target.closest('button[data-wl]');if(u){wallStyle=u.dataset.wl;BELT.lastW=wallStyle;BELT.fs=null;hoverKey='~';renderTray();canvas.focus();return;}const b=e.target.closest('button[data-w]');if(!b)return;const[k,v]=b.dataset.w.split(':');if(k==='room')return GRIP.room.ofWall(selWall&&selWall.key);if(k==='h'&&selWall&&tool!=='wall')wallHigh(+v);else if(k==='sth')storeyHigh(+v);else if(k==='bend'||k==='flip')cvBendTo(k==='flip'?null:+v);else{WSZ[k]=+v;hoverKey='~';if(tool==='wall')updateHover();}walPan();});}
+  const h=w?w.h||1:WSZ.h,cw=w&&w.d===4,fc=isFence(w||{style:wallStyle}),bd=cw?Math.round(w.cv[3]*180/Math.PI):WSZ.bend,k=h+'/'+WSZ.len+(w?'s':'')+(cw?'c':'')+WSZ.curve+bd+fc+(w&&GRIP.room.has(w)?'R':'')+(w?'':wallStyle+(profile.wlU||[]))+(w&&CUZ.on?'z'+sthRow(w):'');if(el._k===k&&el.classList.contains('on'))return;el._k=k;const row=(t,k,cur)=>`<div class="wpr"><b>${t}</b><span>${[[1,'Full'],[2,'1/2'],[3,'1/3']].map(([v,n])=>`<button data-w="${k}:${v}" class="${cur===v?'on':''}" aria-pressed="${cur===v}"><i class="${k}${v}"></i>${n}</button>`).join('')}</span></div>`;
+  el.innerHTML=walHand(w)+(w&&GRIP.room.has(w)?'<div class="wpr"><b>Room</b><span><button data-w="room:1">Whole room</button></span></div>':'')+(w&&CUZ.on&&!fc?sthRow(w):'')+(fc?'':row('Height','h',h))+(cw||!w&&WSZ.curve?'':fc?'':row('Length','len',WSZ.len))+(w?'':cvShapeRow())+(cw||!w&&WSZ.curve===1?cvBendRow(bd):'')+(w||fc?'':'<div class="wpr"><b>Restyle</b><span class="wsh"><kbd>Shift</kbd> + click a wall</span></div>');el.classList.add('on');}
 {const r0=renderTray;renderTray=function(){const r=r0.apply(this,arguments);try{walPan();}catch(e){console.error('walPan',e);}return r;};
  const s0=selectWall;selectWall=function(){s0.apply(this,arguments);walPan();};const d0=deselectWall;deselectWall=function(){d0.apply(this,arguments);walPan();};const t0=setTool;setTool=function(){const r=t0.apply(this,arguments);walPan();return r;};}
 /* ---- small things stand on low walls as they do on tables (what may: onTopOk, 12v7). rec.y = the wall's height, rec.wt 1 = on a wall; gone or another height, and they go to the storage ---- */
@@ -19135,7 +19133,7 @@ function start(o){PULL.on={S0:keep(),F0:LF.get(o.lot),lot:o.lot,k:0,want:0,W:nul
 /* what's drawn follows the state: walls and floors by houseRedo, things by record, lots when they changed */
 function draw(P,was){const lots=was.lots[P.lot]!==state.lots[P.lot];if(lots){rebuild();return;}for(const[k,o]of[...objs.items])if(state.items[k]!==was.items[k])removeObj('items',k);for(const[k,r]of Object.entries(state.items))if(!objs.items.has(k)&&ITEM_BY[r.type]&&(!r.lot||LF.has(r.lot)))addObj('items',k,r);houseRedo();}
 /* P.go(W, S0, k) does step k; if it can't, the nearest smaller one that can */
-function step(P,want){if(want===P.want)return;P.want=want;const was=keep();let W=null,why='';for(let k=want,n=0;k&&n<40;k-=Math.sign(k),n++){fresh(P.S0);frame();const b=bare();W=begin_(P.lot);try{P.go(W,P.S0,k);}catch(e){console.error('pull',e);W.why='room';}if(!W.why&&bare()>b)W.why='support';if(!W.why){W.k=k;break;}why=why||W.say||SAY[W.why]||(W.why==='door'?'Tiles beside a door stay level':'No room there');W=null;}
+function step(P,want){if(want===P.want)return;P.want=want;const was=keep();let W=null,why='';for(let k=want,n=0;k&&n<(P.once?1:40);k-=Math.sign(k),n++){fresh(P.S0);frame();const b=bare();W=begin_(P.lot);try{P.go(W,P.S0,k);}catch(e){console.error('pull',e);W.why='room';}if(!W.why&&bare()>b)W.why='support';if(!W.why){W.k=k;break;}why=why||W.say||SAY[W.why]||(W.why==='door'?'Tiles beside a door stay level':'No room there');W=null;}
   if(!W){back(P.S0);frame();}P.W=W;P.why=why;draw(P,was);}
 function tag(P){const W=P.W,n=W?W.st.length:0,a=[P.say?P.say(W):''];if(W){const A=matIn(P.S0),B=matIn(state);for(const k in A)if(B[k]>A[k]&&!CREATIVE)a.push(`${B[k]-A[k]} ${k}`);if(W.cr<0&&!crFree())a.push('₵'+fmt(-W.cr));if(n)a.push(`${n} to storage`);}if(P.why)a.push(P.why);const t=a.filter(Boolean).join(' · ');P.no=!!W&&(Object.entries(matIn(state)).some(([k,v])=>v-matIn(P.S0)[k]>matHave(k))||W.cr<0&&!crFree()&&state.credits+W.cr<0);walTag(t,P.no||P.why);}
 function end(P){PULL.on=null;walTag();const W=P.W;if(!W)return null;const N=keep();back(P.S0);frame();if(W.cr<0&&!crFree()&&state.credits+W.cr<0){draw2(P,N);toast(`That costs ₵${fmt(-W.cr)}`);return null;}
@@ -19149,8 +19147,8 @@ const chain=L=>{const at=new Map(),o=new Map();for(const[a,b]of L){const f=at.ge
 {const p0=showWallRunPlan,a0=applyWallRun;
  showWallRunPlan=d=>{const r=d.r;if(r.cv||r.d>1||d.mode==='box'&&d.e?.shiftKey)return p0(d);if(d.mode==='box')d.mode='move';const g=gridAt(r.lot);if(!g)return;let P=PULL.on;
    if(!P){const c=d.mode!=='move'?corner(r,d.mode):null,u=c||r;P=start({lot:r.lot,r:u});if(c||d.mode==='move'){P.t=()=>Math.round(runOff(u,gridAt(r.lot)||g)-runOff(u,d.g0));P.go=(W,S,k)=>{moveRun(W,u,u.line+k);if(W.why)return;finish(W,S,P.F0,u.d===1?0:1,Math.sign(k));};}
-     else{const n=WSZ.len,st=d.mode==='start';P.t=()=>{const p=wszSnap(runPar(r,gridAt(r.lot)||g));return Math.round((st?Math.min(p,r.b-1/n)-r.a:Math.max(p,r.a+1/n)-r.b)*n);};P.go=(W,S,k)=>{endRun(W,r,st?r.a+k/n:r.a,st?r.b:r.b+k/n);if(!W.why)finish(W,S,P.F0,...(W.end||[0,1]));};P.say=W=>`${+((W&&W.run?W.run.b-W.run.a:r.b-r.a).toFixed(2))} long`;}}
-   const k=P.t();if(k!==P.want){step(P,k);if(P.W?.run){const q=runSegs(P.W.run)[0];d.key=segKey(q);}else d.key=null;}tag(P);};
+     else{const n=WSZ.len,st=d.mode==='start';P.t=()=>{const p=wszSnap(runPar(r,gridAt(r.lot)||g));return Math.round((st?Math.min(p,r.b-1/n)-r.a:Math.max(p,r.a+1/n)-r.b)*n);};P.go=(W,S,k)=>{endRun(W,r,st?r.a+k/n:r.a,st?r.b:r.b+k/n);if(!W.why)finish(W,S,P.F0,...(W.end||[0,1]));};P.say=W=>GRIP.m((W&&W.run?W.run.b-W.run.a:r.b-r.a)*T)+" long";}}
+   const k=P.t();if(k!==P.want){const l0=(P.W?.run||P.r).line;step(P,k);const r1=P.W?.run||P.r;if(r1.line!==l0&&r1.d<2)GRIP.glide(runSegs(r1).map(q=>objs.walls.get(segKey(q))),g.F,r1.d===1?l0-r1.line:0,r1.d===1?0:l0-r1.line);if(P.W?.run){const q=runSegs(P.W.run)[0];d.key=segKey(q);}else d.key=null;}tag(P);};
  applyWallRun=d=>{const P=PULL.on;if(!P)return a0(d);const W=end(P),k=d.key;d.plan=W&&k&&state.walls[k]?{segs:[state.walls[k]],bad:''}:null;};}
 /* ---- lots and tiles by hand ---- */
 resizePreview=()=>{const d=drag;let P=PULL.on;const F=P?P.F0:LF.get(d.lot),S=SIDES[d.side],ax=S.ax==='ex'?0:1,h=d.lv?PULL.lv.h:0,q=rayLot(F,h);if(!q)return;const v=q[ax]/3;
@@ -19172,7 +19170,7 @@ PULL.click=()=>{const a=lvAim(),G=PULL.lv;if(!a||G&&G.lot===a.lot&&G.S.has(a.i+'
  /* a lot drawn anew keeps the tiles' frame */const r0=rebuild;rebuild=function(){const r=r0.apply(this,arguments);if(PULL.lv&&!PULL.on){const c=PULL.lv.C.find(c=>lvAt(PULL.lv.lot,...c)===PULL.lv.h);PULL.lv=c&&state.lots[PULL.lv.lot]?region(PULL.lv.lot,...c):null;lvArrows();}return r;};}
 /* put back as it was: Esc, leaving build mode */
 PULL.stop=()=>{const P=PULL.on;if(!P)return;PULL.on=null;walTag();const N=keep();back(P.S0);frame();draw(P,N);};
-PULL.move=moveRun;PULL.region=region;PULL.go=(o,k)=>{const P=start(o);step(P,k);return P;};PULL.end=end;PULL.mk={wall:(key)=>{const r=wallRun(key),P={lot:r.lot,r};P.go=(W,S,k)=>{moveRun(W,r,r.line+k);if(!W.why)finish(W,S,PULL.on.F0,r.d===1?0:1,Math.sign(k));};return P;},lot:(id,side)=>({lot:id,go:(W,S,k)=>lotStep(W,S,side,k)}),lv:(lot,i,j,side)=>{const G=region(lot,i,j);return{lot,G,go:(W,S,k)=>lvStep(W,S,G,side,k)};}};
+PULL.kit={slid,out,finish,wallMore,wallGone,settle,near,step,tag,start,keep};PULL.move=moveRun;PULL.region=region;PULL.go=(o,k)=>{const P=start(o);step(P,k);return P;};PULL.end=end;PULL.mk={wall:(key)=>{const r=wallRun(key),P={lot:r.lot,r};P.go=(W,S,k)=>{moveRun(W,r,r.line+k);if(!W.why)finish(W,S,PULL.on.F0,r.d===1?0:1,Math.sign(k));};return P;},lot:(id,side)=>({lot:id,go:(W,S,k)=>lotStep(W,S,side,k)}),lv:(lot,i,j,side)=>{const G=region(lot,i,j);return{lot,G,go:(W,S,k)=>lvStep(W,S,G,side,k)};}};
 }
 /* ---------- a room under a roof is open up to the roof (the user's rule: a roof makes no floor or ceiling, and only the roof itself limits how tall things are) ----------
    Closing a room puts floor tiles over it (autoRoof, 05). Under a roof those are in nobody's way until something tall stands there: they counted as a ceiling at 3 m. roofOpen(lots, l) takes the tiles of storey l away that lie under a roof of that storey and that nobody uses:
@@ -97683,7 +97681,7 @@ if(fn(globalThis.LINE_WIRE))globalThis.LINE_WIRE(LINE);
    CO.tick = functions(dt) for every frame while a line is open, CO.pulse = functions for four times a second, also in a covered window (a worker's clock: a hidden window draws nothing). CO.when(event, fn): 'start' (role) 'join' (id) 'leave' (id, why) 'look' (id, look) 'rk' (id, rocket) 'say' (id, text) 'there' (he has landed) 'end' (why, role).
    CO.see() = what the screens show (13zy-co-7screen), CO.watch(fn) is told when it changed. CO.now() = the host's clock. CO.C = cleaners. CO.V = this version of the game (build.py writes it): only equal ones play together.
    Kept (CO.S): the code of one's own planet (the same every day, so friends can come back), one's name, the planets visited. Only in the Windows app; elsewhere nothing of this shows (CO.test = 1 before the start: everywhere, for tests). */
-var CO={role:null,id:'h',st:null,why:null,k:0,V:'4c1c7b3e1d5c',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
+var CO={role:null,id:'h',st:null,why:null,k:0,V:'a80f9de88544',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
 {
 const KEY='neon-orbit-friends-settings',MAX=8;
 /* ================= cleaners ================= */
@@ -101596,6 +101594,7 @@ const SH={};const shape=k=>{if(SH[k])return SH[k];const L=[],cone=(y,s)=>{const 
   if(k==='a'){L.push(new THREE.CylinderGeometry(.17,.17,.62,16).translate(0,-.28,0).toNonIndexed(),cone(.30,1));}
   else if(k==='A'){L.push(new THREE.CylinderGeometry(.15,.15,.60,16).toNonIndexed(),cone(.52,1),cone(.52,-1));}
   else if(k==='r'){L.push(new THREE.TorusGeometry(.46,.12,10,30,Math.PI*1.45).toNonIndexed());const c=new THREE.ConeGeometry(.30,.46,16).toNonIndexed();c.translate(.46,-.16,0);c.rotateZ(Math.PI*0);c.rotateX(0);c.applyMatrix4(new THREE.Matrix4().makeRotationX(Math.PI).setPosition(0,0,0));c.translate(0,-.32,0);L.push(c);}
+  else if(k==='m'){for(let q=0;q<4;q++){const c=new THREE.ConeGeometry(.34,.44,4).toNonIndexed();c.rotateY(Math.PI/4);c.scale(1,1,.5);c.translate(0,.86,0);c.rotateX(Math.PI/2);c.rotateY(q*Math.PI/2);L.push(c);}for(const q of[0,1])L.push(new THREE.BoxGeometry(q?.20:1.4,.20,q?1.4:.20).toNonIndexed());}
   else L.push(new THREE.SphereGeometry(.36,22,16).toNonIndexed());
   return SH[k]=mergeGeometries(L);};
 /* its own label beside the mouse: the walls' one (walTag) is cleared with every new thing under the mouse */
@@ -101605,7 +101604,7 @@ GRIP.clear=el=>{if(!GRIP.L.length||!GRIP.g||!GRIP.g.visible)return;const b=el.ge
 const near=h=>_p.copy(h.p).project(camera).z<1;
 GRIP.hide=()=>{GRIP.L=[];GRIP.s=GRIP.S=GRIP.hot=null;GRIP.sig='';if(GRIP.g)GRIP.g.visible=false;};
 GRIP.draw=()=>{const g=GRIP.g||(GRIP.g=new THREE.Group(),scene.add(GRIP.g),GRIP.g);g.visible=GRIP.L.length>0;GRIP.L.forEach((h,i)=>{let o=g.children[i];if(!o){o=new THREE.Group();const a=new THREE.Mesh(SH.a||shape('a'),INK),b=new THREE.Mesh(SH.a,MT[0]);a.scale.setScalar(1.24);a.renderOrder=996;b.renderOrder=997;a.raycast=b.raycast=()=>{};a.frustumCulled=b.frustumCulled=false;o.add(a,b);g.add(o);}
-   const[a,b]=o.children;a.geometry=b.geometry=shape(h.k);b.material=h===GRIP.hot?HOT:MT[h.m||0];a.position.y=h.k==='a'?-.02:0;o.visible=true;o.position.copy(h.p);o.quaternion.setFromUnitVectors(UP,_q.copy(h.d).normalize());const d=Math.max(1,h.p.distanceTo(camera.position)),z=d*Math.tan(camera.fov*Math.PI/360)*.074*(h===GRIP.hot?1.28:1)*(h.k==='o'?.8:1);o.scale.setScalar(z);});for(let i=GRIP.L.length;i<g.children.length;i++)g.children[i].visible=false;};
+   const[a,b]=o.children;a.geometry=b.geometry=shape(h.k);b.material=h===GRIP.hot?HOT:MT[h.m||0];a.position.y=h.k==='a'?-.02:0;o.visible=true;o.position.copy(h.p);if(h.q)o.quaternion.copy(h.q);else o.quaternion.setFromUnitVectors(UP,_q.copy(h.d).normalize());const d=Math.max(1,h.p.distanceTo(camera.position)),z=d*Math.tan(camera.fov*Math.PI/360)*.074*(h===GRIP.hot?1.28:1)*(h.k==='o'?.8:h.k==='A'?1.3:1);o.scale.setScalar(z);});for(let i=GRIP.L.length;i<g.children.length;i++)g.children[i].visible=false;};
 /* every frame in build mode */
 GRIP.tick=()=>{const D=GRIP.on;let S=null,s=null;if(D){S=D.S;s=D.s;}else if(!fp&&!intro&&tool==='pick'&&!drag&&!moving&&state)for(const q of GRIP.src){try{s=q.sel();}catch(e){s=null;}if(s){S=q;break;}}
   if(!S){if(GRIP.L.length){if(GRIP.hot)gTag();GRIP.hide();}return;}const sig=S.id+S.sig(s);if(sig!==GRIP.sig||S!==GRIP.S||s!==GRIP.s){GRIP.sig=sig;GRIP.S=S;GRIP.s=s;const id=GRIP.hot&&GRIP.hot.id;GRIP.L=S.list(s);GRIP.hot=D?GRIP.L.find(h=>h.id===D.h.id)||null:GRIP.L.find(h=>h.id===id)||null;}
@@ -101615,13 +101614,17 @@ GRIP.tick=()=>{const D=GRIP.on;let S=null,s=null;if(D){S=D.S;s=D.s;}else if(!fp&
 GRIP.pick=(x,y)=>{if(!GRIP.L.length||!GRIP.g||!GRIP.g.visible)return null;const r=cvRect();let b=null,bd=25;for(const h of GRIP.L){if(!near(h))continue;const d=Math.hypot(r.left+(_p.x+1)/2*r.width-x,r.top+(1-_p.y)/2*r.height-y);if(d<bd){bd=d;b=h;}}return b;};
 /* how far along the line through p the mouse is: the point of it nearest to the mouse's ray; seen nearly end on, up and down with the mouse instead */
 const along=(D,e)=>{const o=ray.ray.origin,v=ray.ray.direction,d=D.d,w=_r.copy(D.p).sub(o),b=d.dot(v),k=1-b*b;if(k<.045){return(D.y0-e.clientY)*D.mpp*(b>0?1:-1);}return(b*w.dot(v)-w.dot(d))/k;};
-GRIP.down=e=>{if(e.button!==0||tool!=='pick'||!GRIP.L.length)return null;const h=GRIP.pick(e.clientX,e.clientY);if(!h)return null;aim({x:e.clientX,y:e.clientY});const S=GRIP.S,s=GRIP.s,D={type:'grip',S,s,h,p:h.p.clone(),d:h.d.clone().normalize(),y0:e.clientY,mpp:2*h.p.distanceTo(camera.position)*Math.tan(camera.fov*Math.PI/360)/canvas.clientHeight,t0:0,at:0,ms:0};D.t0=along(D,e);if(S.take&&S.take(s,h)===false)return null;GRIP.on=D;GRIP.hot=h;try{sample('foley-wood-touch',{g:.12,rate:1.3});}catch(x){}return D;};
+GRIP.down=e=>{if(e.button!==0||tool!=='pick'||!GRIP.L.length)return null;const h=GRIP.pick(e.clientX,e.clientY);if(!h)return null;aim({x:e.clientX,y:e.clientY});const S=GRIP.S,s=GRIP.s,D={type:'grip',S,s,h,p:h.p.clone(),d:h.d.clone().normalize(),y0:e.clientY,mpp:2*h.p.distanceTo(camera.position)*Math.tan(camera.fov*Math.PI/360)/canvas.clientHeight,t0:0,at:0,ms:0};D.t0=along(D,e);if(S.own){const d=S.own(s,h,e);if(d)return d;}if(S.take&&S.take(s,h)===false)return null;GRIP.on=D;GRIP.hot=h;try{sample('foley-wood-touch',{g:.12,rate:1.3});}catch(x){}return D;};
 GRIP.move=(D,e)=>{D.e=e;const t=along(D,e)-D.t0;D.t=Math.max(-60,Math.min(60,t));D.dirty=1;GRIP.step(D);};
 /* at most as often as the machine can draw it */
 GRIP.step=(D,all)=>{if(!D.dirty)return;const a=performance.now();if(!all&&a-D.at<D.ms*1.4){clearTimeout(D.tm);D.tm=setTimeout(()=>{if(GRIP.on===D)GRIP.step(D);},D.ms*1.4+2);return;}D.dirty=0;let r='';try{r=D.S.pull(D.s,D.h,D.t,D.e);}catch(x){console.error('grip',x);}D.at=performance.now();D.ms=Math.min(120,D.at-a);if(r&&r.t!=null)gTag(r.t,r.no);else gTag(r||'');GRIP.sig='';};
 GRIP.up=D=>{clearTimeout(D.tm);GRIP.step(D,true);GRIP.on=null;gTag();canvas.style.cursor='';try{D.S.drop(D.s,D.h);}catch(x){console.error('grip',x);}GRIP.sig='';hoverKey='~';};
 GRIP.cancel=()=>{const D=GRIP.on;if(!D)return false;clearTimeout(D.tm);GRIP.on=null;gTag();canvas.style.cursor='';D.S.back(D.s,D.h);GRIP.sig='';return true;};
-{const b0=bhnTick;bhnTick=function(){b0();GRIP.tick();};}
+{const b0=bhnTick;bhnTick=function(){b0();GRIP.slide();GRIP.tick();};}
+/* things just set to another place come gliding from where they were: (di, dj) tiles away */
+{let G=null;const at=q=>{for(const[o,p]of G.L){if(!o.parent)continue;o.position.copy(p).addScaledVector(G.v,q);o.updateMatrix();o.updateMatrixWorld(true);}};
+ GRIP.glide=(L,F,di,dj)=>{if(G)at(0);G={L:L.filter(Boolean).map(o=>[o,o.position.clone()]),v:F.ex.clone().multiplyScalar(di*T).addScaledVector(F.ez,dj*T),t:performance.now()};at(1);};
+ GRIP.slide=()=>{if(!G)return;const q=(performance.now()-G.t)/140;if(q>=1){at(0);G=null;return;}at((1-q)*(1-q));};}
 /* metres on a label */GRIP.m=v=>(Math.round(v*100)/100).toFixed(2).replace(/0$/,'')+' m';
 /* a value drawn to the nearest of these lines when it is close, else to steps of st */
 GRIP.snap=(v,L,near,st,free)=>{if(free)return Math.round(v*100)/100;let b=null,d=near;for(const x of L){const q=Math.abs(x-v);if(q<d){d=q;b=x;}}return b!=null?b:Math.round(v/st)*st;};
@@ -101675,7 +101678,7 @@ const beside_=(r,s,n)=>{const q=Math.round(r.rot||0)&3,d=[[1,0],[0,-1],[-1,0],[0
 /* the railing of a row: outside only */
 const rail=(r,s,n,i)=>{const d=ITEM_BY[r.type],L=styLook(d,r),v=L.r;if(!n||v==null)return r.lk;const a=v==='both'||v==='gal',lf=a||v==='l',rt=a||v==='r';/* i 0 = the piece pulled, n = the last one */const l=s>0?i===0&&lf:i===n&&lf,q=s>0?i===n&&rt:i===0&&rt;return{...L,r:l&&q?'both':l?'l':q?'r':'none'};};
 GRIP.add({id:'stairs',sel,sig:k=>{const r=cur(k);return k+row(k).length+[r.i,r.j,r.rot,r.sw,r.so,r.sl,lotY(r)].join();},list,
- take:(k,h)=>{const W=row(k);if(h.id==='l')k=W[0];else if(h.id==='r')k=W[W.length-1];const r=state.items[k];if(storeBlocks(r.lot))return false;K={key:k,W:h.id==='f'?W.filter(q=>q!==k).map(q=>[q,state.items[q]]):[],r0:r,n:r,o:stairSize(r),kd:stairKind(r),A:[],add:[],x:0,y:pointer?.y||0};},
+ take:(k,h)=>{const W=row(k);if(h.id==='l')k=W[0];else if(h.id==='r')k=W[W.length-1];const r=state.items[k];if(storeBlocks(r.lot))return false;K={key:k,W:h.id==='f'?W.filter(q=>q!==k).map(q=>[q,state.items[q]]):[],ow:W.filter(q=>q!==k).reduce((a,q)=>a+stairSize(state.items[q]).w,0),r0:r,n:r,o:stairSize(r),kd:stairKind(r),A:[],add:[],x:0,y:pointer?.y||0};},
  pull:(k,h,t,e)=>{k=K.key;const r=K.r0,o=K.o,F=LF.get(r.lot),both=e&&e.shiftKey,free=e&&e.altKey;let n={...r},say='',no=false;
   if(h.id==='t'){const q=(((Math.round(r.rot||0)+Math.round((e.clientX-K.y0x)/90))%4)+4)%4;n.rot=q;delete n.sw;const f=lotFits(F,{...n,sw:r.sw},k);if(r.sw!=null)n.sw=r.sw;if(!f.ok){no=true;n=K.n;say='No room that way';}else say=`${q*90}°`;if(JSON.stringify(n)!==JSON.stringify(K.n)){K.n=n;redo(k,n);}return{t:say,no};}
   if(h.id==='f'){const v=cl(GRIP.snap(o.len+t,[2],.07,.05,free),1.4,3.4);if(Math.abs(v-2)<.01)delete n.sl;else n.sl=R2(v);const f=lotFits(F,n,k);for(const[q,m]of K.W){const v={...m};if(n.sl==null)delete v.sl;else v.sl=n.sl;if((state.items[q].sl||2)!==(v.sl||2))redo(q,v);}if(!f.ok)return{t:f.why==='edge'?'The lot ends here':`${f.why[0].toUpperCase()+f.why.slice(1)} is in the way`,no:true};const H=LY(r.lot,(r.l||0)+1)-lotY(r);say=`${GRIP.m(v)} long · ${Math.round(Math.atan2(H,v)*180/Math.PI)}°`;}
@@ -101684,11 +101687,90 @@ GRIP.add({id:'stairs',sel,sig:k=>{const r=cur(k);return k+row(k).length+[r.i,r.j
     if(s>0){b=Math.max(v,a+.7);if(both)a=Math.max(-1,Math.min(a,-0+2*o.so-b));}else{a=Math.min(v,b-.7);if(both)b=Math.min(1,Math.max(b,2*o.so-a));}if(both){const m=Math.max(.35,Math.min(1,Math.abs(v-o.so)));a=Math.max(-1,o.so-m);b=Math.min(1,o.so+m);}
     let w=b-a,c=(a+b)/2;if(w>2)w=2;n.sw=R2(w);if(Math.abs(c)<.01)delete n.so;else n.so=R2(c);let B={O:[]};if(q){n.sw=R2(s>0?1-a:b+1);n.so=R2(s>0?(1+a)/2:(b-1)/2);if(Math.abs(n.so)<.01)delete n.so;B=beside(r,s,q);}
     const N=B.O.length;if(N!==K.x||(K.s||s)!==s){more();K.x=N;K.s=s;K.add=[];B.O.forEach((m,i)=>{const lk=rail(r,s,N,i+1);if(lk)m.lk=lk;const nk=itemKeyFor(m);state.items[nk]=m;put(nk,m);K.A.push(nk);K.add.push(m);});}const lk=rail(r,s,N,0);if(lk)n.lk=lk;
-    const pay=N*ITEM_BY[r.type].price;say=`${GRIP.m(n.sw+N*2)} wide`+(N&&!crFree()?` · ₵${fmt(pay)}`:'')+(B.why?' · '+B.why:'');no=!!B.why||N>0&&!crFree()&&crHave()<pay;}
+    const pay=N*ITEM_BY[r.type].price;say=`${GRIP.m(n.sw+N*2+K.ow)} wide`+(N&&!crFree()?` · ₵${fmt(pay)}`:'')+(B.why?' · '+B.why:'');no=!!B.why||N>0&&!crFree()&&crHave()<pay;}
   if(JSON.stringify(n)!==JSON.stringify(K.n)){K.n=n;redo(k,n);}return{t:say,no};},
  back:()=>{if(!K)return;more();redo(K.key,K.r0);for(const[q,m]of K.W)redo(q,m);K=null;},
  drop:()=>{const{key:k,r0,n,add}=K,V=K.W.map(([q,m])=>[q,state.items[q],m]);more();for(const[q,,m]of V)state.items[q]=m;state.items[k]=r0;const pay=add.length*ITEM_BY[r0.type].price;if(JSON.stringify(r0)===JSON.stringify(n)&&!add.length||add.length&&!crCan(pay,'the stairs')){K=null;redo(k,r0);for(const[q,,m]of V)redo(q,m);return;}K=null;begin();changed();if(pay)crTake(pay);redo(k,n);for(const[q,m]of V)redo(q,m);for(const m of add){const q=itemKeyFor(m);state.items[q]=m;put(q,m);}commit();}});
 /* the ring is pulled sideways */{const S=GRIP.src[GRIP.src.length-1],t0=S.take;S.take=(k,h)=>{const r=t0(k,h);if(K)K.y0x=pointer?.x||0;return r;};}
+}
+/* ---------- a wall's handles and a whole room's (13zy-grip-0core; what pulling does to the rest of the house: 12wa7) ----------
+   Wall: blue = longer and shorter, yellow = moves it, green = how high: any height from 50 cm up in steps of 10 cm (w.h = 3 m / height, 04 wallH), from the full height on the whole storey (3, 4, 5 m; 13zy-storeys).
+   Room (GRIP.room): double click on its floor or one of its walls, or "Whole room" in the wall's panel. An arrow on every side with a straight wall, green = the storey's height, yellow cross = the room goes somewhere else on the lot with everything in it, doors, windows, floors, roof, what stands on top.
+   A wall shared with the room next door stays there and the moving room gets one of its own (paid like any other). Not over another room, not when walls stand on it. */
+{const wob=(F,i,j,Y)=>lp(F,i,j,Y),K_=PULL.kit;let K=null;
+const mid=(F,r,l)=>{const q=runSeg(r,r.line,(r.a+r.b)/2);return[q.i,q.j];};
+/* ---- one wall ---- */
+const segs=k=>runSegs(wallRun(k)).map(segKey),over=S=>S.some(k=>{const w=state.walls[k];return w&&state.walls[wk(w.lot,w.i,w.j,w.d,(w.l||0)+1)];});
+GRIP.add({id:'wall',sel:()=>{const w=selWall&&!GRIP.room.at&&state.walls[selWall.key];return w&&w.d!==4&&LF.has(w.lot)?selWall.key:null;},
+ sig:k=>{const w=state.walls[k],r=wallRun(k);return k+[r.a,r.b,r.line,w.h,wallCut(w),K&&K.v].join();},
+ list:k=>{const w=state.walls[k],r=wallRun(k),F=LF.get(r.lot),L0=LY(r.lot,r.l),pt=t=>{const q=runSeg(r,r.line,t);return[q.i,q.j];},m=pt((r.a+r.b)/2),A=lp(F,...pt(r.a),L0),B=lp(F,...pt(r.b),L0),al=B.clone().sub(A).normalize(),up=lotUp(F,...m,L0),pp=new V3().crossVectors(up,al).normalize(),h=K&&K.v||(wallCut(w)?.7:wallH(w)),L=[];
+  const y=Math.min(.45,h*.5);L.push({id:'start',k:'a',m:0,p:lp(F,...pt(r.a),L0+y).addScaledVector(al,-.42),d:al.clone().negate(),tip:'Length'},{id:'end',k:'a',m:0,p:lp(F,...pt(r.b),L0+y).addScaledVector(al,.42),d:al,tip:'Length'},{id:'move',k:'A',m:1,p:lp(F,...m,L0+y),d:pp,tip:'Move'});
+  if(!isFence(w))L.push({id:'h',k:'a',m:2,p:lp(F,...m,L0+h+.42),d:up,tip:'Height'});return L;},
+ own:(k,h,e)=>{if(h.id==='h')return null;const r=wallRun(k),g=r&&gridAt(r.lot);if(!g)return null;wallSelG.visible=false;return{type:'wallrun',r,mode:h.id==='move'?(r.d>1||wallSplits(r)?'move':'box'):h.id,g0:g,sx:e.clientX,sy:e.clientY,moved:false,door:null,sel:true};},
+ take:k=>{const w=state.walls[k];if(storeBlocks(w.lot))return false;const S=segs(k);K={key:k,S:S.map(q=>[q,state.walls[q]]),h0:wallH(w),full:SH(w.lot,w.l),up:over(S),v:0,st:-1};/* seen in full while it's pulled */const C=new Set(S);GRIP.tall=q=>C.has(segKey(q));S.forEach(q=>put(q,state.walls[q]));},
+ pull:(k,h,t,e)=>{const free=e&&e.altKey,v=K.h0+t;K.st=-1;if(v>K.full+.45||v>3.4&&K.full<=3||K.full>3&&v>K.full-.35&&v>3.2){const i=STH.reduce((b,m,n)=>Math.abs(m-v)<Math.abs(STH[b]-v)?n:b,0);if(STH[i]!==K.full){K.st=i;K.v=STH[i];set(K.full);return{t:`${STH[i]} m · the whole floor`};}}
+  let x=Math.max(.5,Math.min(K.full,GRIP.snap(v,[1,1.5,K.full],.09,.1,free)));x=Math.round(x*100)/100;if(K.up&&x<K.full){K.v=K.full;set(K.full);return{t:'There is a wall on top of this one',no:true};}K.v=x;set(x);return{t:x>=K.full?`${GRIP.m(x)} · full`:GRIP.m(x)+(K.S.some(q=>state.doors[q[0]])?' · the door goes to storage':'')};},
+ back:()=>{if(!K)return;K.S.forEach(([q,w])=>put(q,w));done();},
+ drop:k=>{const{S,v,st,full}=K,N=S.map(([q])=>state.walls[q]);if(st>=0){S.forEach(([q,w])=>put(q,w));done();storeyHigh(st,k);return;}const same=!v||S.every(([,w],i)=>(w.h||0)===(N[i].h||0));S.forEach(([q,w])=>{state.walls[q]=w;});if(same){S.forEach(([q,w])=>put(q,w));done();return;}
+  begin();changed();S.forEach(([q],i)=>{state.walls[q]=N[i];});if(v<full)doorsFix();else autoRoof([N[0].lot],N[0].l||0);done();houseRedo();commit();selectWall(k);}});
+const put=(q,w)=>{state.walls[q]=w;removeObj('walls',q);addObj('walls',q,w);};
+const set=x=>{for(const[q,w]of K.S){const n={...w};if(x<K.full-.001)n.h=Math.abs(WALL_H/x-1)<.002?1.002:Math.round(WALL_H/x*1e4)/1e4;else delete n.h;if((state.walls[q].h||0)!==(n.h||0))put(q,n);}showWallSel();};
+const done=()=>{const S=K?K.S.map(q=>q[0]):[];K=null;GRIP.tall=null;for(const q of S)if(state.walls[q])put(q,state.walls[q]);showWallSel();};
+/* ---- a whole room ---- */
+const R_=GRIP.room={at:null};let G=null;
+/* the room as it is now: its number, quarters, sides */
+const see=()=>{const a=R_.at;if(!a||!state.lots[a.lot]||!LF.has(a.lot))return null;const n=roomNr(a.lot,a.l,a.x,a.y);if(n<0)return null;const S=new Set();for(const[c,m]of roomTris(a.lot,a.l).id)if(m===n)S.add(c);return{...a,id:n,S};};
+const sidesOf=(w,l=w.l||0)=>{const p=wallP(w,.5),e=wallP(w,.52),z=Math.hypot(e[0]-p[0],e[1]-p[1])||1;return[-.12,.12].map(s=>[p[0]-(e[1]-p[1])/z*s,p[1]+(e[0]-p[0])/z*s]);};
+R_.has=w=>!!w&&!isFence(w)&&wallShut(w)&&sidesOf(w).some(p=>roomNr(w.lot,w.l||0,...p)>=0);
+R_.pick=(lot,l,x,y)=>{if(roomNr(lot,l,x,y)<0)return false;closePop();deselectLot();deselectWall();R_.at={lot,l,x,y};G=null;paint();cue('place');return true;};
+R_.off=()=>{if(!R_.at)return;R_.at=null;G=null;paint();};
+R_.ofWall=key=>{const w=key&&state.walls[key];if(!w)return false;const F=LF.get(w.lot),L=sidesOf(w).filter(p=>roomNr(w.lot,w.l||0,...p)>=0).sort((a,b)=>lp(F,...a,1).distanceTo(camera.position)-lp(F,...b,1).distanceTo(camera.position));return !!L.length&&R_.pick(w.lot,w.l||0,...L[0]);};
+R_.dbl=e=>{if(tool!=='pick'||CUZ.on)return false;const wo=clickable()?.userData.kind==='items'?null:pickWall();if(wo)return R_.ofWall(wo.userData.key);for(const[id,F]of LF){const q=rayLot(F,LY(F,lvl));if(!q)continue;const x=q[0]/3,y=q[1]/3;if(x>0&&y>0&&x<F.w&&y<F.h&&R_.pick(id,lvl,x,y))return true;}return false;};
+{const a=selectWall;selectWall=function(k){R_.off();return a.apply(this,arguments);};const b=selectLot;selectLot=function(){R_.off();return b.apply(this,arguments);};const c=openPop;openPop=function(){R_.off();return c.apply(this,arguments);};const d=setTool;setTool=function(t){if(t!=='pick')R_.off();return d.apply(this,arguments);};const s=setLvl;setLvl=function(){R_.off();return s.apply(this,arguments);};
+ const u=deselectWall;deselectWall=function(){if(!PULL.on)R_.off();return u.apply(this,arguments);};}
+/* its floor glows */
+const RG=new THREE.Group(),tint=new THREE.MeshBasicMaterial({color:0x7ff6ff,transparent:true,opacity:.26,depthTest:false,side:THREE.DoubleSide});scene.add(RG);
+const paint=()=>{for(const m of RG.children)m.geometry.dispose();RG.clear();const g=see();if(!g)return;const F=LF.get(g.lot),Y=LY(F,g.l)+.07,p=[];for(const c of g.S){const[i,j,t]=c.split(',').map(Number),C=[[i,j],[i+1,j],[i+1,j+1],[i,j+1]];for(const q of[[i+.5,j+.5],C[t],C[(t+1)&3]])p.push(...lp(F,...q,Y).toArray());}const b=new THREE.BufferGeometry();b.setAttribute('position',new THREE.Float32BufferAttribute(p,3));const m=new THREE.Mesh(b,tint);m.renderOrder=3;m.raycast=()=>{};RG.add(m);};
+const box=g=>{let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const q of g.S){const[i,j]=q.split(',').map(Number);a=Math.min(a,i);b=Math.min(b,j);c=Math.max(c,i+1);d=Math.max(d,j+1);}return{x0:a,y0:b,x1:c,y1:d};},size=g=>{const b=box(g);return`${(b.x1-b.x0)*T} × ${(b.y1-b.y0)*T} m`;};
+/* on every side the straight wall furthest out, the longest of those */
+const SD=[['nx',1,-1],['px',1,1],['nz',0,-1],['pz',0,1]];
+const walls=g=>{const O={},done=new Set();for(const[k,w]of Object.entries(state.walls)){if(w.lot!==g.lot||(w.l||0)!==g.l||w.d>1||!wallShut(w)||done.has(k))continue;const e=sidesOf(w).map(p=>roomNr(g.lot,g.l,...p)===g.id);if(e[0]===e[1])continue;const r=wallRun(k);/* only the pieces along this room */let a=1e9,b=-1e9;for(const s of runSegs(r)){const q=segKey(s);if(!state.walls[q])continue;done.add(q);const f=sidesOf(state.walls[q]).map(p=>roomNr(g.lot,g.l,...p)===g.id);if(f[0]===f[1])continue;const t=r.d===1?s.j:s.i;a=Math.min(a,t);b=Math.max(b,t+1);}
+   const tl=sidesOf(w)[e[0]?0:1],out=r.d===1?(tl[0]<r.line?1:-1):(tl[1]<r.line?1:-1);for(const[id,d,s]of SD)if(d===r.d&&s===out){const o=O[id];if(!o||s*(r.line-o.line)>0||r.line===o.line&&b-a>o.b-o.a)O[id]={id,key:k,line:r.line,a,b,d,s};}}return O;};
+GRIP.add({id:'room',sel:()=>{if(!R_.at)return null;if(PULL.on||K)return'room';const g=see();if(!g){R_.off();return null;}G=g;return'room';},
+ sig:()=>{const g=K&&K.g||G;return g.lot+g.l+[...g.S].length+[...g.S][0]+(K&&K.h?K.h:'')+DMV+SH(g.lot,g.l);},
+ list:()=>{const g=see()||G,F=LF.get(g.lot),L0=LY(F,g.l),c=rmMid(g.S),up=lotUp(F,...c,L0),L=[],b_=box(g),/* beside the middle, or it lies under the back wall's arrow */hi=[c[0]+(b_.x1-b_.x0)*.3,c[1]];if(!PULL.on)paint();
+  for(const o of Object.values(walls(g))){const m=(o.a+o.b)/2,q=o.d===1?[o.line,m]:[m,o.line],d=(o.d===1?F.ex:F.ez).clone().multiplyScalar(o.s),u=lotUp(F,...q,L0);d.addScaledVector(u,-d.dot(u)).normalize();L.push({id:o.id,k:'a',m:0,p:lp(F,...q,L0+.9).addScaledVector(d,.5),d,o,tip:'Bigger · smaller'});}
+  L.push({id:'mv',k:'m',m:1,p:lp(F,...c,L0+.35),d:up,q:new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(F.ex,F.n||up,F.ez)),tip:'Move the room'},{id:'h',k:'a',m:2,p:lp(F,...hi,L0+(K&&K.h||SH(g.lot,g.l))+.3),d:up,tip:'Height'});return L;},
+ take:(s,h)=>{const g=see();if(!g||storeBlocks(g.lot))return false;K={g,id:h.id,h:0,q0:null,n:0,S0:null};},
+ pull:(s,h,t,e)=>{const g=K.g,F=LF.get(g.lot);
+  if(h.id==='h'){const v=SH(g.lot,g.l)+t,i=STH.reduce((b,m,n)=>Math.abs(m-v)<Math.abs(STH[b]-v)?n:b,0);K.h=STH[i];K.st=i;return{t:`${STH[i]} m high · the whole floor`};}
+  let P=PULL.on;
+  if(h.id==='mv'){const q=rayLot(F,LY(F,g.l));if(!q)return'';if(!K.q0)K.q0=q;const di=Math.round((q[0]-K.q0[0])/3),dj=Math.round((q[1]-K.q0[1])/3),key=di+','+dj;if(!P)P=K_.start({lot:g.lot,once:1,say:()=>size(g)});if(key!==K.at){const was=K.to||[0,0];K.at=key;K.d=[di,dj];P.go=(W,S0)=>roomTo(W,S0,g,di,dj,P.F0);K_.step(P,di||dj?++K.n:0);K.to=P.W?[di,dj]:[0,0];/* where it stands now */move(K.to);if(!K.warn&&(K.to[0]!==was[0]||K.to[1]!==was[1]))GRIP.glide(shown(P),F,was[0]-K.to[0],was[1]-K.to[1]);}}
+  else{const o=h.o,k=Math.round(t/T);if(!P){const r=wallRun(o.key);P=K_.start({lot:g.lot,r,say:()=>{const n=see();return n?size(n):'';},go:(W,S,k)=>{PULL.move(W,r,r.line+k*o.s);if(!W.why)K_.finish(W,S,P.F0,r.d===1?0:1,Math.sign(k*o.s));}});}
+   if(k!==P.want){const l0=(P.W?.run||P.r).line;/* the point that stands for the room stays inside it */K_.step(P,k);const r1=P.W?.run||P.r,sh=(r1.line-o.line)*1;R_.at={...R_.at,...inner(g,o,r1.line)};if(r1.line!==l0)GRIP.glide(runSegs(r1).map(q=>objs.walls.get(segKey(q))),F,r1.d===1?l0-r1.line:0,r1.d===1?0:l0-r1.line);paint();}}
+  K_.tag(P);const w=EASE.tag,tx=w&&!w.hidden?w.textContent:'',no=w&&w.classList.contains('no');walTag();return{t:tx||size(see()||g),no};},
+ back:()=>{const a=K&&K.g;K=null;if(PULL.on)PULL.stop();if(a)R_.at={lot:a.lot,l:a.l,x:a.x,y:a.y};G=null;paint();},
+ drop:()=>{const k=K;K=null;const a=R_.at,g0=k.g;if(k.id==='h'){if(k.h&&k.h!==SH(g0.lot,g0.l)){const w=Object.entries(state.walls).find(([,w])=>w.lot===g0.lot&&(w.l||0)===g0.l&&wallShut(w));if(w)storeyHigh(k.st,w[0]);}R_.at=a;G=null;paint();return;}
+  const P=PULL.on;if(P&&!PULL.end(P))R_.at={lot:g0.lot,l:g0.l,x:g0.x,y:g0.y};else R_.at=a;G=null;paint();}});
+/* a point of the room that is in it whatever side moved: near the middle of it, kept off the walls */
+const inner=(g,o,line)=>{const b=box(g),ax=o.d===1?'x':'y',far=o.d===1?(o.s>0?b.x0:b.x1):(o.s>0?b.y0:b.y1);let x=g.x,y=g.y;const m=(o.a+o.b)/2+.01;if(ax==='x'){x=line-o.s*.3;y=m;}else{y=line-o.s*.3;x=m;}return Math.abs(line-o.line)<1e-6?{x:g.x,y:g.y}:{x,y};};
+const move=d=>{const g=K.g;R_.at={lot:g.lot,l:g.l,x:g.x+d[0],y:g.y+d[1]};paint();},shown=P=>P.W&&P.W.mv?P.W.mv.map(([a,k])=>objs[a].get(k)):[];
+/* the room goes di, dj tiles further with all that's in it */
+function roomTo(W,S0,g,di,dj,F0){const lot=g.lot,l=g.l,F=W.F,id=g.id,I=c=>c.split(',').map(Number),D=t=>ITEM_BY[t.type]||{},T4=roomTris(lot,l).id,at=(x,y)=>roomNr(lot,l,x,y)===id;
+ const tiles=new Map();for(const c of g.S){const[i,j,t]=I(c),q=i+','+j;tiles.set(q,(tiles.get(q)||0)+1);const a=i+di,b=j+dj;if(a<0||b<0||a>=F.w||b>=F.h){W.why='lot';return;}const n=T4.get(a+','+b+','+t);if(n!==undefined&&n!==id){W.why='room';W.say='Another room is in the way';return;}}
+ if(F.hs)for(const q of tiles.keys()){const[i,j]=I(q);if((lvAt(lot,i,j)||0)!==(lvAt(lot,i+di,j+dj)||0)){W.why='room';W.say='The ground there is higher or lower';return;}}
+ const MW=[],CP=[],mine=new Set(),both=new Set();for(const[k,w]of Object.entries(state.walls)){if(w.lot!==lot||(w.l||0)!==l)continue;const s=sidesOf(w),e=s.map(p=>at(...p));if(!e[0]&&!e[1])continue;mine.add(k);if(!(e[0]&&e[1])&&wallShut(w)&&roomNr(lot,l,...s[e[0]?1:0])>=0){both.add(k);CP.push(w);}else MW.push([k,w,state.doors[k],state.windows[k]]);
+  const u=wk(lot,w.i,w.j,w.d,l+1);if(state.walls[u]){W.why='above';return;}}
+ const IT=[];for(const[k,r]of Object.entries(state.items)){if(r.lot!==lot||r.y||r.type==='steps'||r.path||D(r).pipe||r.type==='fwline')continue;const q=r.l||0;if(q!==l&&q!==l+1)continue;let yes=false;if(D(r).wall&&q===l){let key=null;try{const L=hangLie(r);key=L.key(Math.floor(L.m));}catch(x){}yes=key&&mine.has(key)?!both.has(key)||tiles.has(r.i+','+r.j):false;}else yes=at(...itemC(r));if(yes)IT.push([k,r,topsOn(k,r).map(t=>[t,state.items[t]])]);}
+ const FL=[];for(const[q,n]of tiles){const[i,j]=I(q);for(const[a,c]of[[l,''],[l,'|c'],[l+1,'']]){const k=fk(lot,i,j,a)+c,f=state.floors[k];if(f)FL.push([k,f,a,c,n<4]);}}
+ W.mv=[];for(const[k]of MW){delete state.walls[k];delete state.doors[k];delete state.windows[k];}for(const[k,,T_]of IT){delete state.items[k];for(const[t]of T_)delete state.items[t];}for(const[k,f,,,part]of FL)if(!part)delete state.floors[k];
+ const wall=(w,d,v)=>{const n={...w,i:w.i+di,j:w.j+dj},k=wk(lot,n.i,n.j,n.d,n.l),o=state.walls[k];if(o){/* one stands there already (the room next door's): it does for both */if(w.pw===2&&!both.has(wk(lot,w.i,w.j,w.d,w.l)))W.cr+=wallCost([w]);if(d&&!state.doors[k]&&!state.windows[k])state.doors[k]=d;else if(d)W.st.push({type:d.type,_d:1});if(v&&!state.doors[k]&&!state.windows[k])state.windows[k]=v;else if(v)W.st.push({type:v.type,_d:1});return;}state.walls[k]=n;if(d)state.doors[k]=d;if(v)state.windows[k]=v;W.mv.push(['walls',k]);return n;};
+ for(const[,w,d,v]of MW)wall(w,d,v);for(const w of CP){const q={...w};delete q.bp;delete q.pw;const k=wk(lot,w.i+di,w.j+dj,w.d,w.l);if(!state.walls[k]){W.cr-=wallCost([wallMark(q)]);wall(q);}}
+ for(const[,f,a,c,part]of FL){const n={...f,i:f.i+di,j:f.j+dj},k=fk(lot,n.i,n.j,a)+c,o=state.floors[k];if(part){if(o)continue;delete n.bp;W.cr-=n.pd||0;}else if(o)W.cr+=o.pd||0;state.floors[k]=n;W.mv.push(['floors',k]);}
+ roomCache=new Map();const put=[];for(const[k,r,T_]of IT){const n=K_.slid(W,r,di,dj);let nk=itemKeyFor(n);if(state.items[nk]){if(r.type==='roof'){while(state.items[nk]){n.uid=(n.uid||'')+'b';nk=itemKeyFor(n);}}else{W.why='room';W.say=`The ${(D(state.items[nk]).name||'thing there').toLowerCase()} is in the way`;return;}}state.items[nk]=n;W.kv.push([k,nk]);W.ok.add(n);W.mv.push(['items',nk]);put.push([nk,n,r]);for(const[t,q]of T_){const m=K_.slid(W,q,di,dj),mk=t===k+'|t'?nk+'|t':itemKeyFor(m);state.items[mk]=m;W.kv.push([t,mk]);W.ok.add(m);W.mv.push(['items',mk]);}}
+ for(const[nk,n]of put){if(n.type==='roof'||D(n).wall||D(n).ceil||(n.l||0)!==l)continue;const f=lotFits(F,n,nk);if(!f.ok&&/^the /.test(f.why)){W.why='room';W.say=`${f.why[0].toUpperCase()+f.why.slice(1)} is in the way`;return;}}
+ const L=state.lots[lot];if(L.rm&&L.rm.some(m=>(m.l||0)===l&&g.S.has(rmTri(m.x,m.y))))state.lots[lot]={...L,rm:L.rm.map(m=>(m.l||0)===l&&g.S.has(rmTri(m.x,m.y))?{...m,x:m.x+di,y:m.y+dj}:m)};
+ W.lv.add(l);W.far=Math.max(Math.abs(di),Math.abs(dj));K_.finish(W,S0,F0,Math.abs(dj)>Math.abs(di)?1:0,Math.sign(Math.abs(dj)>Math.abs(di)?dj:di)||1);}
 }
 /* ---------- guns at home (13zy-gun-home) ---------- House → Decorations: 'gcabinet' weapon cabinet (right click: the Armory's list, buy there too), 'gunrack' on the wall, 'gtarget' things to shoot at. All in styles (zxStyled).
    Cabinet and rack show the guns you own, the dearest first, as one mesh + one ink a kind (GHM.show); they change when you get another. Targets are only in ENEMIES while you hold a gun near them; they get up again by themselves and pay nothing. */
@@ -105203,14 +105285,14 @@ const ico=k=>{const t=[10,6,2][k];return`<svg width="22" height="22" viewBox="0 
 window.sthRow=w=>{const l=w.l||0,k0=state.lots[w.lot]?.fh?.[l]|0;return`<div class="wpr sth"><b>Floor height</b><span>${STH.map((m,k)=>`<button data-w="sth:${k}" class="${k===k0?'on':''}" aria-pressed="${k===k0}">${ico(k)}${m} m</button>`).join('')}</span></div>`;};
 /* what stands or hangs on the storey that wouldn't fit under h */
 const tooTall=(lot,l,rec)=>{const F0=LF.get(lot),L0=state.lots[lot];state.lots[lot]=rec;LF.set(lot,prepLot(rec));try{for(const r of Object.values(state.items)){if(r.lot!==lot||(r.l||0)!==l||r.bp||r.y||ITEM_BY[r.type]?.ceil||r.type==='roof')continue;const d=ITEM_BY[r.type];if(!d||!SIZE_OPT[r.type]||!d.sty||(r.sz||1)<=1)continue;if(!headOk(r,r.sz))return d.name;}}finally{state.lots[lot]=L0;LF.set(lot,F0);}return'';};
-window.storeyHigh=k=>{const w=selWall&&state.walls[selWall.key];if(!w||storeBlocks(w.lot))return;const l=w.l||0,L=state.lots[w.lot],k0=L.fh?.[l]|0;if(k===k0)return;
+window.storeyHigh=(k,key=selWall&&selWall.key)=>{const w=key&&state.walls[key];if(!w||storeBlocks(w.lot))return;const l=w.l||0,L=state.lots[w.lot],k0=L.fh?.[l]|0;if(k===k0)return;
   const fh={...(L.fh||{})};if(k)fh[l]=k;else delete fh[l];const rec={...L};if(Object.keys(fh).length)rec.fh=fh;else delete rec.fh;
   if(k<k0){const t=tooTall(w.lot,l,rec);if(t)return toast(`${t} is too tall for that`);}
   /* strip lights right under the ceiling go along with it, upright ones from floor to ceiling get longer or shorter */
-  const key=selWall.key,here=r=>r.lot===w.lot&&(r.l||0)===l,strips=()=>Object.entries(state.items).filter(([,r])=>here(r)&&LST.wall.has(r.type)),up=new Set(),full=new Set();for(const[q,r]of strips()){const[a,b]=hangLim(r),h=r.hy||0;if(b-h<.05){up.add(q);if(h-a<.05)full.add(q);}}
+  const here=r=>r.lot===w.lot&&(r.l||0)===l,strips=()=>Object.entries(state.items).filter(([,r])=>here(r)&&LST.wall.has(r.type)),up=new Set(),full=new Set();for(const[q,r]of strips()){const[a,b]=hangLim(r),h=r.hy||0;if(b-h<.05){up.add(q);if(h-a<.05)full.add(q);}}
   begin();changed();state.lots[w.lot]=rec;LF.set(w.lot,prepLot(rec));for(const[q,r]of Object.entries(state.items))if(here(r)&&(r.hy||up.has(q))){const n={...r};if(full.has(q))delete n.ln;const[a,b]=hangLim(n);n.hy=up.has(q)&&!full.has(q)?b:Math.max(a,Math.min(b,r.hy||0));if(n.hy!==r.hy)state.items[q]=n;}
   for(const[q,r]of strips()){const k=itemKeyFor(r);if(k!==q&&!state.items[k]){delete state.items[q];state.items[k]=r;if(up.delete(q))up.add(k);}}
-  rebuild();for(const q of up)if(state.items[q])LST.refit(q);commit();selectWall(key);walPan();cue('place');};
+  rebuild();for(const q of up)if(state.items[q])LST.refit(q);commit();if(selWall){selectWall(key);walPan();}cue('place');return true;};
 }
 /* ---------- the third-person camera in the water ---------- the user's wish (29 Dec): it goes under with him instead of staying stuck over the surface. First person asks none of this.
    SWC.put(cp,eye,U,dt) (updateCamera, 05, before its rays): cp = where the camera wants to be, moved to where it may be. true: done, false: no water here, the old rule (over the ground and the surface) holds.

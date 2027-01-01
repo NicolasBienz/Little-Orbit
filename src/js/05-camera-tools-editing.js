@@ -534,9 +534,7 @@ function showWallSel(){wallSelG.clear();wallSelG.visible=true;if(!selWall)return
     /* a bigger invisible pad makes the handle easy to grab */
     const pad=new THREE.Mesh(BOX,new THREE.MeshBasicMaterial({visible:false}));pad.scale.set(two?1.7:1.1,.5,.7);g.add(pad);
     g.userData.wside=side;g.traverse(m=>{m.renderOrder=5;});wallSelG.add(g);return g;};
-  handle(A0.clone().addScaledVector(along,-.8).addScaledVector(up,.25),along.clone().negate(),'start',arrowMat);
-  handle(B0.clone().addScaledVector(along,.8).addScaledVector(up,.25),along.clone(),'end',arrowMat);
-  handle(P((r.a+r.b)/2,L+.25),perp.clone(),'move',moveMat,true);}
+  /* straight and diagonal ones have theirs in 13zy-grip-3wall */}
 function pickWallArrow(){if(!selWall||!wallSelG.visible)return null;for(const h of ray.intersectObjects(wallSelG.children,true)){let a=h.object;while(a&&!a.userData.wside)a=a.parent;if(a)return a.userData.wside;}return null;}
 function wallSelTick(t){if(WSEL.key){const w=state.walls[WSEL.key];if(!w||!state.windows?.[WSEL.key]||fp)winDeselect();}if(!selWall)return;if(!state.walls[selWall.key]){deselectWall();return;}
   wsFill.opacity=.18+.12*(.5+.5*Math.sin(t*4.2));wsLine.opacity=.75+.25*(.5+.5*Math.sin(t*4.2));}
