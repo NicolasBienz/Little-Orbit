@@ -478,6 +478,19 @@ def redpics():
         if b('!!BOSS.grab')=='true':break
     a("fp.tp=false;RM3.in(4,27);(()=>{fp.pitch=.62;const v=BOSS.C.clone().sub(fp.p);v.addScaledVector(fp.p,-v.dot(fp.p));fp.f.copy(v.normalize())})();1");until(b,'BOSS.grab&&BOSS.grab.t>GR.up','true',5);shots('red-fist');live();time.sleep(4);a("(()=>{const q=COP.at('1');const v=q.p.clone().sub(fp.p);v.addScaledVector(fp.p,-v.dot(fp.p));fp.f.copy(v.normalize());fp.pitch=0})();1");time.sleep(1);say(a('RM3.near()'));shots('red-after');live();return True
 @case
+def redhit():
+    """both stand still and really get hit, each on his own screen; the friend in his fist from the side (picture red-grip)"""
+    ok=[rready()]
+    for f in(a,b):f('HL.length=0;M9.safe=0;window.HPI=setInterval(()=>{profile.hp=hpMax();if(!VIT.down&&!BOSS.grab&&BOSS.mode==="fight"&&Math.hypot(bhMe()?.x||0,bhMe()?.z||0)>36)RM3.in(Math.random()*12-6,24);},400);1')
+    time.sleep(40);x=[f('HL.join()')for f in(a,b)];say('   host hit by',x[0],'· guest by',x[1]);ok+=[bool(q.strip('"'))for q in x]
+    for f in(a,b):f('clearInterval(HPI);M9.safe=1;1')
+    both('RM3.to(0)');time.sleep(.7)
+    for i in range(8):
+        b('if(!BOSS.grab&&!BOSS.eyes[0].shut){RM3.to(0);RM3.hit(0);}1');time.sleep(.35)
+        if b('!!BOSS.grab')=='true':break
+    a('RM3.in(8,30);1');until(b,'BOSS.grab&&BOSS.grab.t>GR.up-.2','true',5);a("FRDlive(0);document.body.classList.add('picN');document.head.insertAdjacentHTML('beforeend','<style>body.picN>*:not(canvas){visibility:hidden}</style>');window.C0=updateCamera;updateCamera=function(dt){C0(dt);const F=[...COMR.films.values()][0];if(!F)return;const w=grW(F.p),e=grW(F.p.clone().add(new THREE.Vector3(1.5,1,4.6)));camera.up.copy(w).normalize();camera.position.copy(e);camera.lookAt(w);camera.updateMatrixWorld();};STEP(2,.02);1")
+    import urllib.request as u;open(os.environ.get('PICS','/tmp/pics')+'/red-grip.jpg','wb').write(u.urlopen(u.Request(f'http://localhost:{P}/shot',data=b''),timeout=90).read());say(a('JSON.stringify([...COMR.films].map(([i,F])=>[i,F.t,F.p.toArray()]))'),a('RM3.near()'));a("updateCamera=C0;document.body.classList.remove('picN');1");live();say('  ',ok,both('window.PE||0'));return all(ok)
+@case
 def redfour():
     """four: two come later through the shut gates; the same slaps for all; each has his own blows; one's line breaks and comes back into the running fight; one flies home; he falls, all are paid"""
     ok=[rready()];ok+=comes(c,'c','Flint');ok+=comes(d_,'d','Slate');A=[a,b,c,d_];J=open(os.path.join(_d,'out3.js')).read();ALL=lambda e:[f(e)for f in A]
