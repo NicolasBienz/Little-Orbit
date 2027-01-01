@@ -1,5 +1,5 @@
 /* ---------- basketball: the ball, the hoop's ring and net, the room it is played in ----------
-   Files: -0core (here) · -1things (ball, hoops, courts in the build menu) · -2body (how a player moves) · -3play (he plays: keys, camera, shooting) · -4moves (dunks) · -5match (computer players, rules, score) · -6net (friends).
+   Files: -0core (here) · -1things (ball, hoops, courts in the build menu) · -2body (how a player moves) · -3play (he plays: keys, camera, shooting) · -4moves (dunks) · -5match (computer players, rules, score) · 13zy-co-ball (friends).
    Everything is reckoned in the metres of the thing it is played at (S, a "space"): x across, y up from its floor, z along; flat on a lot, bent round the planet for a hoop in the open.
      BAL.space(o, rec) → S {o, rec, flat, W(x,y,z,out) → the world, F(x,z,Object3D) a frame standing there, L(world) → [x,y,z], hoops:[{x,y,z,f the way its board faces (+1 = +z), net, bend}], K a court's measures or null, floor its height}
    A ball B: {p, v, w spin, q, held, last who touched it}. BAL.fly(S,B,dt,ev) moves a free one: floor, ring, board, post, net; ev(name, strength, hoop) for 'floor' 'rim' 'board' 'net' 'in'.

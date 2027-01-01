@@ -19,7 +19,7 @@ const dribY=(u,h)=>{const a=.064*(h-r)*1.35;if(u<.30){const x=u/.30;return h+4*a
 /* a player's hand against the ball: n from the palm into the ball, d where the fingers point */
 const HB=()=>BALP.hb||(BALP.hb=carMixV(HANDS.open,HANDS.palm,.9)),HR=()=>BALP.hr||(BALP.hr=carMixV(HANDS.open,HANDS.fist,.42)),HO=()=>HANDS.open;
 const onBall=(b,n,d,rr=r)=>({p:[b[0]-n[0]*rr,b[1]-n[1]*rr,b[2]-n[2]*rr],n,d,v:HB(),lock:1});
-BALP.onBall=onBall;
+BALP.onBall=onBall;BALP.shapes=()=>[HB(),HR(),HO(),HANDS.fist];
 const TOP=i=>{const s=i?1:-1;return[[s*-.16,-1,-.14],[s*-.10,-.16,1]];};/* palm down on it, fingers ahead */
 /* ================= what he does when nothing special goes on ================= */
 const basic=(A,S,dt,K)=>{const v=Math.hypot(A.vx,A.vz),s=Math.sin(A.ph*2*PI),c=Math.cos(A.ph*2*PI),run=ss(2.2,4.6,v),wk=ss(.2,1.2,v),t=A.t;
