@@ -114,6 +114,22 @@
 - **SCREEN:** That is still being built
 - **SCREEN:** Not unlocked on this planet
 
+## Flying out together
+
+*When you pick the War Zone on your rocket's screen, every friend on your planet gets a card. Whoever flies along lands beside you; out there he plays with his own game, his own class and his own things.*
+
+- **SCREEN:** [your name] flies to the · War Zone
+- **SCREEN:** [your name] is in the · War Zone *(when you are there already)*
+- **YOU:** Fly along / Stay
+
+| *When* | What the screen says |
+|---|---|
+| *A friend waits in his place until you take off* | Waiting for [your name] |
+| *One who had stayed comes after all, on your screen* | [name] comes along |
+| *One changes his mind* | [name] stays |
+| *You fly back, on your friends' screens* | [your name] flies home |
+| *A friend wants to begin a new war* | Only your host can start it |
+
 ## Home again
 
 - **YOU:** Fly home

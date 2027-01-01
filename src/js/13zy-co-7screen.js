@@ -197,7 +197,7 @@ fm.append(svg('coPap','0 0 560 76',ART.paper(560,76,9),'preserveAspectRatio="non
 /* a brush stroke to write on: round where it was set down, dry hairs where it was lifted (border-image: its ends keep their shape) */
 {const R=rnd(23),n=15;let d='';for(let i=0;i<n;i++){const y=2.6+i*2.56,v=Math.abs(i/(n-1)*2-1),a=1.5+v*v*9+R()*2.4,b=250+R()*36-v*v*8,h=1.95,j=R()-.5,q=(x,y)=>f1(x)+' '+y.toFixed(2);d+=`M${q(a,y)}C${q(a,y-h)} ${q(a+3,y-h)} ${q(a+7,y-h)}L${q(236,y-h)}C${q(244,y-h)} ${q(b-14,y-1.2+j)} ${q(b,y+j)}C${q(b-14,y+1.1+j)} ${q(244,y+h)} ${q(236,y+h)}L${q(a+7,y+h)}C${q(a+3,y+h)} ${q(a,y+h)} ${q(a,y)}Z`;}hud.style.setProperty('--co-ink',`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="290" height="41" viewBox="0 0 290 41" preserveAspectRatio="none"><path d="${d}" fill="#1c1322" fill-opacity=".86"/></svg>`)}")`);}
 /* everybody's name in a colour of his own, the same for all who look: the host yellow */
-const HUE=['#ffd24a','#8fd8ff','#ffa9c9','#a6e08a','#ffb066','#cdb4ff','#7fe3cf','#ff9a8a'],hue=(id,h)=>HUE[h||id==='h'?0:1+((+id>0?+id-1:hash(id))%7|0)];
+const HUE=['#ffd24a','#8fd8ff','#ffa9c9','#a6e08a','#ffb066','#cdb4ff','#7fe3cf','#ff9a8a'],hue=(id,h)=>HUE[h||id==='h'?0:1+((+id>0?+id-1:hash(id))%7|0)];COS.hue=hue;/* on the map too: 13zy-co-4people3-map */
 /* new ones since last time: from the end back to the last one known */
 const sig=m=>m.id+'|'+m.t+'|'+m.text;let popT=0;
 const said=s=>{const L=(Array.isArray(s.log)?s.log:[]).slice(-50);if(!L.length)return;const l=sig(L[L.length-1]);if(l===COS.log)return;let i=L.length;while(i>0&&sig(L[i-1])!==COS.log)i--;const N=L.slice(COS.log===null?L.length:i);COS.log=l;
