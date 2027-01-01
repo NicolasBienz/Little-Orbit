@@ -16,6 +16,8 @@ const BAR=new Map();/* bodies are kept for the next game */
 const body=(id,team)=>{const k=id+team;let q=BAR.get(k);if(q&&q.length)return q.pop();const C0=TOON.cfg,L=(NPL.LOOK||{})[id]||{},{sc,ar,ht,wear,...lk}=L,c=KIT[team],w={top:['tank','number',c],bottom:['sportshorts','basket',c],shoes:['sneaker','basket',[c[1],c[0],c[2],'#f2c14a']]};let t=null;TOON.cfg={...C0,...lk,model:'little',top:'none',hat:'none',armor:null,wear:w};try{t=newToon();}finally{TOON.cfg=C0;}t.own=false;t.wear=w;const g=new THREE.Group();g.add(t.root);g.traverse(o=>{if(o.isMesh)o.raycast=()=>{};});return{T:t,g,k};};
 const giveBack=q=>{scene.remove(q.g);const L=BAR.get(q.k)||[];if(L.length<2&&BAR.size<16){L.push(q);BAR.set(q.k,L);}else q.g.traverse(o=>{if(o.isMesh&&o.geometry&&!o.geometry.userData.shared&&o.geometry.dispose)try{o.geometry.dispose();}catch(e){}});};
 BPL.body=body;BPL.giveBack=giveBack;
+/* the teams' clothes are cut while he still plays alone: then nobody stands there without */
+let cut=0;BPL.warm=()=>{if(!cut)try{cut=CLO.ready({top:['tank','number'],bottom:['sportshorts','basket'],shoes:['sneaker','basket']})?1:0;}catch(e){cut=1;}};
 const clock=t=>{t=Math.max(0,Math.ceil(t));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0');};
 /* ================= a game ================= */
 BPL.match=(H,q)=>{if(H.match)H.match.end();const{W,S,me}=H,n=q.n,full=!!(q.full&&S.hoops.length>1),L=LV[q.lv],h0=S.hoops.length>1&&!full?(hyp(me.x-S.hoops[0].x,me.z-S.hoops[0].z)<hyp(me.x-S.hoops[1].x,me.z-S.hoops[1].z)?S.hoops[0]:S.hoops[1]):S.hoops[0],K=S.K,C=BAL.C;
