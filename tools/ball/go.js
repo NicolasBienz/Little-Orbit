@@ -1,0 +1,3 @@
+(()=>{if(BPL.on)BPL.leave();if(window.KC&&state.items[KC]){removeObj('items',KC);delete state.items[KC];}window.KC=PUT(window.CT||'balhalf',5,5,0,{lk:{s:window.CS||'indoor'}});DONE();for(let i=0;i<4;i++)finRun(1e9);STEP(2,.05);
+window.PAT=(x,z)=>{const S=BAL.space(objs.items.get(KC),state.items[KC]),v=S.W(x,0,z,new THREE.Vector3()),l=v.length();fp.p.copy(v).divideScalar(l);fp.y=l-R;const w=S.W(x,0,z-1,new THREE.Vector3()).sub(v);w.addScaledVector(fp.p,-w.dot(fp.p)).normalize();fp.f.copy(w);};PAT(0,0);
+profile.ball={view:window.VW||'behind'};const r=BPL.start(KC);STEP(40,.025);return [r,!!BPL.on,BAL.err&&BAL.err.stack,BPL.on&&BPL.on.me.has?'has':'no'].join()})()
