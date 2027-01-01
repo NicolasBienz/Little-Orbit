@@ -1829,6 +1829,14 @@ body.title #coOut,body.title #coOutS{display:none}
 #coNames{position:fixed;inset:0;pointer-events:none;z-index:2;overflow:hidden}
 #coNames span{position:absolute;left:0;top:0;width:max-content;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:2px 9px 3px;border-radius:11px;border:2.5px solid #14112b;background:#ffd84a;color:#14112b;font:600 15px/1.15 Fredoka,system-ui,sans-serif;transform-origin:50% 100%}
 #coNames p{position:absolute;left:0;top:0;margin:0;width:max-content;max-width:250px;overflow-wrap:anywhere;background:#fff8e6;color:#14112b;border:3px solid #14112b;border-radius:16px;padding:6px 12px;font:600 16px/1.25 Fredoka,system-ui,sans-serif;text-align:center;transform-origin:50% 100%}
+/* on the map: a coin in his colour with his letter; its point = where he looks, at the map's edge where he is (13zy-co-4people3-map) */
+#mmFr{position:absolute;inset:0;z-index:2;pointer-events:none}
+.mmFrd{position:absolute;box-sizing:border-box;width:18px;height:18px;margin:-9px 0 0 -9px;display:flex;align-items:center;justify-content:center;border:2px solid #1c120c;border-radius:50%;box-shadow:inset 1.500px 1.500px 0 rgba(255,255,255,.55);color:#1c120c;font:700 11px/1 Fredoka,system-ui,sans-serif}
+.mmFrd::after{content:"";position:absolute;left:50%;top:50%;width:10px;height:8px;margin:-4px 0 0 -5px;background:#1c120c;clip-path:polygon(50% 0,100% 100%,0 100%);transform:rotate(var(--a,0rad)) translateY(-11px);z-index:-1}
+#minimap.big .mmFrd{width:22px;height:22px;margin:-11px 0 0 -11px;font-size:13px}#minimap.big .mmFrd::after{transform:rotate(var(--a,0rad)) translateY(-13px)}
+#minimap.big .mmFrd[data-n]:not([data-n=""]):not(.edge)::before{content:attr(data-n);position:absolute;bottom:calc(100% + 3px);left:50%;transform:translateX(-50%);white-space:nowrap;font:600 13px/1.1 Fredoka,system-ui,sans-serif;color:#fff;text-shadow:0 1.500px 0 #1c120c,1.500px 0 0 #1c120c,-1.500px 0 0 #1c120c,0 -1.500px 0 #1c120c,0 0 3px #1c120c}
+/* the big map lies over the names in the world */
+body:has(#minimap.big) #coNames{visibility:hidden}
 /* on a friend's planet: nothing of his own game on the screen (13zy-co-3visit) */
 body.visiting :is(#quests,#needs,#xpBar,#skHud,#buffs,#enB,#mailChip){display:none!important}
 /* playing with friends (13zy-co-7screen.js): the page "Friends" of the Esc menu, all in --u and in the menu's own colours and letters (z-escmenu.css), and the few things over the game (#coHud) */

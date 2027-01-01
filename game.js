@@ -97657,7 +97657,7 @@ if(fn(globalThis.LINE_WIRE))globalThis.LINE_WIRE(LINE);
    CO.tick = functions(dt) for every frame while a line is open, CO.pulse = functions for four times a second, also in a covered window (a worker's clock: a hidden window draws nothing). CO.when(event, fn): 'start' (role) 'join' (id) 'leave' (id, why) 'look' (id, look) 'rk' (id, rocket) 'say' (id, text) 'there' (he has landed) 'end' (why, role).
    CO.see() = what the screens show (13zy-co-7screen), CO.watch(fn) is told when it changed. CO.now() = the host's clock. CO.C = cleaners. CO.V = this version of the game (build.py writes it): only equal ones play together.
    Kept (CO.S): the code of one's own planet (the same every day, so friends can come back), one's name, the planets visited. Only in the Windows app; elsewhere nothing of this shows (CO.test = 1 before the start: everywhere, for tests). */
-var CO={role:null,id:'h',st:null,why:null,k:0,V:'460df9a88510',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
+var CO={role:null,id:'h',st:null,why:null,k:0,V:'d43697977108',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
 {
 const KEY='neon-orbit-friends-settings',MAX=8;
 /* ================= cleaners ================= */
@@ -98405,6 +98405,23 @@ COP.car=(X,F,dt)=>{/* only the host has cars there: from a guest it would move t
 const place=new Set(['p','f','at','dr']);
 COW.on.beetle=(k,r,old)=>{for(const q of new Set([...Object.keys(r),...Object.keys(old)]))if(!place.has(q)&&JSON.stringify(r[q])!==JSON.stringify(old[q]))return false;for(const X of COP.all())if(X.ck===k){NEW.add(k);return true;}return stands(k,r);};
 }
+/* ---------- playing with friends: where the others are, on the map (13zy-co-4people3-map) ----------
+   Every friend whose figure is drawn on this planet (COP.at, 13zy-co-4people) has a coin on the corner map and on the big one (M): his colour and the first letter of his name, the same colour as his name in the messages (COS.hue, 13zy-co-7screen).
+   Its little point shows which way he looks. Further off than the map reaches he sits at its edge, like the pins (08, renderMap): there the point shows where to go. On the big map his name stands under it.
+   Names over the heads are gone at 42 m and behind walls; the coin isn't. Looks: css/z-friends-people.css. */
+{
+let B=null,n=0;const d=new THREE.Vector3(),e=new THREE.Vector3(),q=new THREE.Vector3();
+const off=()=>{if(n){n=0;B.replaceChildren();}};
+const draw=()=>{if(!fp||CIN.on||LND.on||typeof CO==='undefined'||!CO.role){if(B)off();return;}const L=[];for(const X of COP.all()){const a=COP.at(X.id);if(a&&a.p)L.push([X,a]);}if(!L.length){if(B)off();return;}
+ const el=$('minimap'),r=mapRect(el),w=r.width-8,h=r.height-8;if(w<10)return;if(!B){B=document.createElement('div');B.id='mmFr';B.setAttribute('aria-hidden','true');el.insertBefore(B,$('mmPins').nextSibling);}
+ while(B.childElementCount>L.length)B.lastChild.remove();while(B.childElementCount<L.length){const c=document.createElement('div');c.className='mmFrd';B.appendChild(c);}n=L.length;
+ L.forEach(([X,a],i)=>{const c=B.children[i];d.copy(a.p).normalize();const back=d.dot(fp.p)<0;q.copy(d).multiplyScalar(R).project(mapCam);let x=q.x,y=q.y;const m=Math.max(Math.abs(x),Math.abs(y))/.88,far=back||m>1;
+  if(far){let u=x,v=y;const t=Math.hypot(u,v)||1;if(back){u=u/t||0;v=v/t||1;}const k=.88/Math.max(Math.abs(u),Math.abs(v),1e-6);x=u*k;y=v*k;c.style.setProperty('--a',Math.atan2(x,y).toFixed(2)+'rad');}
+  else if(a.f){e.copy(d).addScaledVector(a.f,.5/R).normalize().multiplyScalar(R).project(mapCam);c.style.setProperty('--a',Math.atan2(e.x-q.x,e.y-q.y).toFixed(2)+'rad');}
+  c.classList.toggle('edge',far);if(c._h!==X.id){c._h=X.id;c.style.background=COS.hue(X.id);}if(c._n!==X.n){c._n=X.n;c.textContent=([...(X.n||'')][0]||'?').toUpperCase();c.dataset.n=X.n||'';}
+  c.style.left=((x+1)/2*w).toFixed(1)+'px';c.style.top=((1-y)/2*h).toFixed(1)+'px';});};
+const m0=renderMap;renderMap=function(){const r=m0.apply(this,arguments);safe(draw);return r;};
+}
 /* ---------- playing with friends: what one player uses, all of them see, hear and can use (13zy-co-5use) ---------- thing by thing: notes/friends.md
    Two ways, by where it is kept.
    IN THE RECORD (lamps, televisions, fountains, windows…): the host's own use reaches the guests as every change does (COW). A guest's click works at once at his place (diff: what his click changed) and goes to the host as a wish: 'use' {k, t table, f {field: value}}; COW.OK[type][field](value, rec) → the clean value, or undefined = no. COW.on[type] draws such a change without building the thing anew (SW).
@@ -99045,7 +99062,7 @@ fm.append(svg('coPap','0 0 560 76',ART.paper(560,76,9),'preserveAspectRatio="non
 /* a brush stroke to write on: round where it was set down, dry hairs where it was lifted (border-image: its ends keep their shape) */
 {const R=rnd(23),n=15;let d='';for(let i=0;i<n;i++){const y=2.6+i*2.56,v=Math.abs(i/(n-1)*2-1),a=1.5+v*v*9+R()*2.4,b=250+R()*36-v*v*8,h=1.95,j=R()-.5,q=(x,y)=>f1(x)+' '+y.toFixed(2);d+=`M${q(a,y)}C${q(a,y-h)} ${q(a+3,y-h)} ${q(a+7,y-h)}L${q(236,y-h)}C${q(244,y-h)} ${q(b-14,y-1.2+j)} ${q(b,y+j)}C${q(b-14,y+1.1+j)} ${q(244,y+h)} ${q(236,y+h)}L${q(a+7,y+h)}C${q(a+3,y+h)} ${q(a,y+h)} ${q(a,y)}Z`;}hud.style.setProperty('--co-ink',`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="290" height="41" viewBox="0 0 290 41" preserveAspectRatio="none"><path d="${d}" fill="#1c1322" fill-opacity=".86"/></svg>`)}")`);}
 /* everybody's name in a colour of his own, the same for all who look: the host yellow */
-const HUE=['#ffd24a','#8fd8ff','#ffa9c9','#a6e08a','#ffb066','#cdb4ff','#7fe3cf','#ff9a8a'],hue=(id,h)=>HUE[h||id==='h'?0:1+((+id>0?+id-1:hash(id))%7|0)];
+const HUE=['#ffd24a','#8fd8ff','#ffa9c9','#a6e08a','#ffb066','#cdb4ff','#7fe3cf','#ff9a8a'],hue=(id,h)=>HUE[h||id==='h'?0:1+((+id>0?+id-1:hash(id))%7|0)];COS.hue=hue;/* on the map too: 13zy-co-4people3-map */
 /* new ones since last time: from the end back to the last one known */
 const sig=m=>m.id+'|'+m.t+'|'+m.text;let popT=0;
 const said=s=>{const L=(Array.isArray(s.log)?s.log:[]).slice(-50);if(!L.length)return;const l=sig(L[L.length-1]);if(l===COS.log)return;let i=L.length;while(i>0&&sig(L[i-1])!==COS.log)i--;const N=L.slice(COS.log===null?L.length:i);COS.log=l;
@@ -99489,7 +99506,7 @@ const build=()=>{const{ART,svg,el,btn}=COS.part;card=el('div');card.id='coOut';c
   strip=el('div');strip.id='coOutS';strip.hidden=true;strip.setAttribute('role','status');document.body.appendChild(strip);
   addEventListener('keydown',e=>{if(card.hidden)return;if(e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();f.x.click();return;}if(e.code==='Enter'&&document.activeElement!==f.x){e.preventDefault();e.stopImmediatePropagation();f.y.click();return;}if(!['Tab','Enter','Space'].includes(e.code))e.stopImmediatePropagation();},true);};
 const draw=()=>{if(!COS.part)return;if(!card){if(!T)return;build();}const{el,cut,disc,face}=COS.part,q=guest()&&T&&A&&!GO&&!OUT&&A.a===null&&!A.cl,F=card.F;
-  if(q){F.n.textContent=cut(hostN(),14)+(T.ph==='on'?' is in the':' flies to the');F.h.textContent=TO(T.to).replace(/^The /,'');F.s.textContent=A.s?String(Math.max(0,Math.ceil(A.t))):'';if(card.hidden){F.fc.replaceChildren(F.d=disc(''));card.hidden=false;keys.clear();try{document.exitPointerLock();}catch(e){}cue('open');F.y.focus({preventScroll:true});}safely(face,F.d,{id:'h'});if(!F.lk){F.lk=setInterval(()=>{if(card.hidden){clearInterval(F.lk);F.lk=0;return;}safely(face,F.d,{id:'h'});},400);}}else hide();
+  if(q){F.n.textContent=cut(hostN(),14)+(T.ph==='on'?' is in the':' flies to the');F.h.textContent=TO(T.to).replace(/^The /,'');F.s.textContent=A.s?String(Math.max(0,Math.ceil(A.t))):'';if(card.hidden){F.fc.replaceChildren(F.d=disc(''));card.hidden=false;keys.clear();try{document.exitPointerLock();}catch(e){}cue('open');F.y.focus({preventScroll:true});}safely(face,F.d,{id:'h'});if(!F.lk){F.lk=setInterval(()=>{if(card.hidden){clearInterval(F.lk);F.lk=0;return;}/* nobody else makes his portrait while the Friends page is shut */safely(COS.face.step);safely(face,F.d,{id:'h'});},120);}}else hide();
   /* host: who comes along; a guest who waits: for whom */let L=[];if(host()&&T&&(T.ph==='ask'||T.ph==='up'))L=[...CO.P.values()].filter(p=>T.a.has(p.id)).map(p=>[cut(p.n,14),T.a.get(p.id)]);else if(guest()&&T&&A&&A.a===1&&!GO&&T.ph==='ask')L=[['Waiting for '+cut(hostN(),14),null]];
   const s=JSON.stringify(L);if(s===seen)return;seen=s;strip.replaceChildren(...L.map(([n,a])=>{const e=el('span',a===0?'no':a?'yes':'',n);return e;}));strip.hidden=!L.length;};
 COT.draw=draw;
