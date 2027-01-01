@@ -1,6 +1,6 @@
 # Basketball
 
-[Index](../README.md) › [Everywhere](README.md) · ← [Work and contracts](30-work-and-contracts.md)
+[Index](../README.md) › [Everywhere](README.md) · ← [Work and contracts](30-work-and-contracts.md) · [Games at home](32-games-at-home.md) →
 
 *A hoop, a half court or a full court on your lot; a right click on it or on the ball and you play.*
 
@@ -42,4 +42,4 @@ Behind him · Court side · From above · His eyes
 
 ---
 
-[Index](../README.md) › [Everywhere](README.md) · ← [Work and contracts](30-work-and-contracts.md)
+[Index](../README.md) › [Everywhere](README.md) · ← [Work and contracts](30-work-and-contracts.md) · [Games at home](32-games-at-home.md) →
