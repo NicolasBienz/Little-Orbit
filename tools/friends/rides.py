@@ -29,6 +29,9 @@ def track(home,there,secs,keys):
     """keys(True/False): the rider starts and stops"""
     home(TRK);there(TRK);home('window.RDL=[];1');there('window.RDL=[];1');keys(True);time.sleep(secs);keys(False);time.sleep(1.2);h=json.loads(home('JSON.stringify(RDL)'));s=json.loads(there('JSON.stringify(RDL)'));e=home('window.RDE||""')+there('window.RDE||""')
     if e:print('     ',e)
+    if os.environ.get('LEAPS'):   # the largest steps from one picture to the next: at what moment, after how many ms, how far; and the pictures around the largest
+        for n,L in(('home',h),('friend',s)):
+            q=[(round(L[i][0]-L[0][0]),round(L[i][0]-L[i-1][0],1),round(sum((x-y)**2 for x,y in zip(L[i][1],L[i-1][1]))**.5,2))for i in range(1,len(L))];big=sorted(range(len(q)),key=lambda i:-q[i][2]/max(1,q[i][1]))[:4];print('     ',n,'leaps',[q[i]for i in big],'around the largest',q[max(0,big[0]-4):big[0]+4])
     return h,s
 there=False
 try:there=b("typeof COV!=='undefined'&&COV.on&&CO.st==='there'?1:0")=='1'

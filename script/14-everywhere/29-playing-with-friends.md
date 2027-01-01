@@ -78,12 +78,41 @@
 | *You want to use something that needs him* | [name] is away |
 | *in the window* | [name] is away just now |
 | *You want to sit or play where somebody else does* | Taken |
-| *You want to build* | No building here |
 | *You want the storage, the repairs or the paint of your own rocket* | Not while you’re visiting |
 
 *With Enter you can write to the others. Your words stand over your head and at the edge of the screen. The window shows you the key and beside it:*
 
 - **SCREEN:** Say something
+
+## Building together
+
+*Your friends can build on your planet when you allow it, with your coins and what lies in your storage. On the Friends page you choose who may:*
+
+- **SCREEN:** Friends may build
+- **YOU:** Off / The ones I choose / Everybody
+- **YOU:** Let build *(the hammer on a friend's picture; once he may, it says:* May build*)*
+
+| *When* | What the screen says |
+|---|---|
+| *A friend wants to build and may not yet, on his screen* | [your name] has to allow building |
+| *and on yours* | [name] would like to build |
+| *You allow it* | You may build · [the key for building] |
+| *You take it back while he is building* | [your name] has stopped building |
+| *A friend has built something, now and then on your screen* | [name] · [how many] things · [what it cost] |
+| *Somebody else is moving that thing* | [name] has that |
+| *or he was faster by a moment* | Somebody has that in their hands |
+| *Two change the same thing, the other one was faster* | Somebody changed that first |
+| *or he has put something in that place* | Somebody built there first |
+| *You undo something that has been changed since* | Somebody has changed that since |
+| *Far too many things in one go* | Too much at once |
+
+*What a friend can't take away or change on your planet:*
+
+- **SCREEN:** There is something in it *(a full storage, a fridge)*
+- **SCREEN:** That’s [name]’s rocket / That’s [name]’s mailbox / That’s [name]’s harvest
+- **SCREEN:** Only [name] can change that *(the label of a shop)*
+- **SCREEN:** That is still being built
+- **SCREEN:** Not unlocked on this planet
 
 ## Home again
 

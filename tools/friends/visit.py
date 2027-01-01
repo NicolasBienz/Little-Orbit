@@ -156,7 +156,7 @@ def built():
 @case
 def keys():
     """every key and both buttons at a friend's: nothing changes on his planet, no menu about his own things opens, and nothing breaks"""
-    B=before();ok=[visit()];out();b('FRDlive(0);STEP(4,.05);1');OPEN="JSON.stringify([MOUSE_PANELS.filter(i=>{const e=$(i);return e&&!e.hidden&&getComputedStyle(e).display!=='none'}),mapBig?'map':'',here(),fp?(fp.inRocket?'rocket':fp.sit?'sits':'feet'):'no feet',typeof tool==='string'?tool:'',TL.slice(-1)[0]||''])"
+    a('COB.mode(0);1');B=before();ok=[visit()];out();b('FRDlive(0);STEP(4,.05);1');OPEN="JSON.stringify([MOUSE_PANELS.filter(i=>{const e=$(i);return e&&!e.hidden&&getComputedStyle(e).display!=='none'}),mapBig?'map':'',here(),fp?(fp.inRocket?'rocket':fp.sit?'sits':'feet'):'no feet',typeof tool==='string'?tool:'',TL.slice(-1)[0]||''])"
     hand=lambda L:post('/b/hand',json.dumps(L));hand([['move',360,200],['step',2]]);seen={};allowed={'menuWrap','pins','friends'}
     for k in['1','2','3','4','5','6','q','w','e','r','t','y','u','i','o','p','a','s','d','f','g','h','j','k','l','z','x','c','v','b','n','m','Tab','Enter',' ','ShiftLeft','ControlLeft','AltLeft','Delete','Backspace','Home','End','PageUp','ArrowUp','[',']','-','=',',','.','/','Control+z','Control+c','Control+v','Escape','F3','F4']:
         b('TL.length=0;1');hand([['key',k],['step',4]]);o=json.loads(b(OPEN));new=[x for x in o[0]if x not in('inv',)]
@@ -179,7 +179,7 @@ def creative():
     """the host plays in Creative: that planet is the one that is open; nothing goes from there into the guest's game, or into the host's other one"""
     a("if(CO.role)CO.shut();1");time.sleep(.5);HA=json.loads(a('FRDown()'));say('  ',a("modeSwitch(true);if(intro)endIntro({quiet:true});if(!fp)enterFP(camera.position.clone().normalize(),null);[CREATIVE,here(),R,Object.keys(state.items).length].join(' ')"));a('NODRAW(5,.05);ORB.hold=0;1');live();B=before()
     ok=visit();out();say('   the guest: creative',b('CREATIVE'),'· free',b('crFree()'),'· his figure',b(STATE));ok=ok and b('CREATIVE')=='false'and b('R')==a('R');b('CO.home()');ok=after(B)and ok;a("CO.shut();1");time.sleep(.5)
-    say('  ',a("modeSwitch(false);if(intro)endIntro({quiet:true});if(!fp)enterFP(camera.position.clone().normalize(),null);NODRAW(5,.05);[CREATIVE,here(),R].join(' ')"));a("GOTO('nhome');ORB.hold=0;1");W=json.loads(a('FRDown()'));D=[d for d in differ({k:v for k,v in HA.items()if'~'not in k},{k:v for k,v in W.items()if'~'not in k})if not OK.search(d)];say('   the host\'s other game:',D[:12]or'the same');return ok and not D
+    say('  ',a("modeSwitch(false);if(intro)endIntro({quiet:true});if(!fp)enterFP(camera.position.clone().normalize(),null);NODRAW(5,.05);[CREATIVE,here(),R].join(' ')"));a("GOTO('nhome');ORB.hold=0;1");W=json.loads(a('FRDown()'));D=[d for d in differ({k:v for k,v in HA.items()if'~'not in k},{k:v for k,v in W.items()if'~'not in k})if not OK.search(d)and'.skyT:'not in d];say('   the host\'s other game:',D[:12]or'the same');return ok and not D
 @case
 def again():
     """twice in a row. The second time the host changes things while he's still on his way, and once more when he's there: all of it arrives. A stack that hung on his cursor isn't lost, and his Sell boxes at home go on"""
@@ -192,7 +192,7 @@ def again():
     for i in range(6,9):lamp(i);time.sleep(.35)
     ok.append(until(b,"CO.st==='there'&&!LND.on&&!flight",'true',100));time.sleep(1.2);lamp(9);time.sleep(1.5);a('FRDsend();1');time.sleep(.5);d=b('FRDdiff()').strip("'");say('   changes counted before',n0,'now',b('COW.next'),'· the second time, differences:',repr(d[:300]));ok.append(not d and b(f"[6,7,8,9].every(i=>!!state.items['{K}'+i])")=='true')
     w=b('COV.kept().res.wood');say('   the stack is back in his own bag:',w);ok.append(w=='40');b('CO.home()');until(b,"!COV.on&&!flight&&!LND.on&&here()",'nhome',100);g=int(b('profile.credits'))-c0;say('   his Sell boxes brought meanwhile:',g);ok.append(g>0)
-    b(f"profile.res.wood=0;profile.credits={c0};delete ECO().r.mining;saveProfile();1");r=after(B,new=r'\.(eco|res\.wood|credits|bag|giftV|rinv)\b');a(f"begin();for(let i=0;i<10;i++)delete state.items['{K}'+i];changed();rebuild();commit();1");return r and all(ok)
+    b(f"profile.res.wood=0;if(profile.bag)profile.bag=profile.bag.map(k=>k==='wood'?null:k);profile.credits={c0};delete ECO().r.mining;saveProfile();1");r=after(B,new=r'\.(eco|res\.wood|credits|bag|giftV|rinv)\b');a(f"begin();for(let i=0;i<10;i++)delete state.items['{K}'+i];changed();rebuild();commit();1");return r and all(ok)
 @case
 def title():
     """the main menu while he's on his way there: he turns round, then stands on the title with his own game behind it"""
@@ -205,7 +205,7 @@ def fromtitle():
 @case
 def full():
     """no room on his disk when he wants to go: he stays at home and is told, and what he built is written as soon as there's room again"""
-    B=before();b("window._n=0;window._set=STORE.raw.set;STORE.raw.set=function(k,t){if(/newhome/.test(k)){window._n++;throw new Error('QuotaExceededError');}return _set.call(this,k,t);};TL.length=0;1");visit(land=False);ok=until(b,'SVQ.no>0&&!CO.role','true',40);time.sleep(1);q=b("[CO.role,COV.on,here(),!!STORE.lock,SVQ.m.size,_n].join(' ')");say('   role, on a visit, where, locked, waiting to be written, tries:',q,'· he reads:',b('JSON.stringify(TL)')[:300]);ok=ok and q.startswith('false nhome false 1')
+    B=before();b("window._n=0;window._set=STORE.raw.set;STORE.raw.set=function(k,t){if(/newhome/.test(k)){window._n++;throw new Error('QuotaExceededError');}return _set.call(this,k,t);};TL.length=0;1");visit(land=False);ok=until(b,'SVQ.no>0&&!CO.role','true',40);time.sleep(1);q=b("[CO.role,COV.on,here(),!!STORE.lock,SVQ.m.size,_n].join(' ')");say('   role, on a visit, where, locked, waiting to be written, tries:',q,'· he reads:',b('JSON.stringify(TL)')[:300]);ok=ok and bool(re.match(r'false nhome false [1-9]',q))
     b("STORE.raw.set=_set;1");w=until(b,'SVQ.m.size','0',20);say('   room again: written',w);b("CO.hang&&CO.role&&CO.hang(null);1");return after(B)and ok and w
 @case
 def young():

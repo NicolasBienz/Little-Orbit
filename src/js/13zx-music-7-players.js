@@ -1,7 +1,7 @@
 /* ---------- things that play music at home: record player, radio, music box (House → Living room) ----------
    'recplayer' stands on the floor, 'radio' and 'musbox' also on tables (onTopOk). Right click: the record player puts the next record on, after the last one it stops · the radio goes to the next station and plays on from tune to tune until it's switched off;
    it takes cassettes like the jukebox (JBX.tapes, -6-tapes) · the music box is wound up and plays one tune, a right click stops it.
-   The tunes are the jukebox's six (JB_SONGS, 12q2), played by the recorded instruments (MUS, -0-sound): MPLR.song(i, how) makes a real piece of 16 bars out of the two bars that the jukebox knows, for piano, bass and drums ('band'), or high up on its own ('box').
+   The tunes are the jukebox's six (JB_SONGS, 12q2), played by the recorded instruments (MUS, -0-sound): MPLR.song(i, how) makes a real piece of 16 bars out of the two bars that stand there, for piano, bass and drums ('band'), or high up on its own ('box'). The jukebox itself and the car's radio (13zy-car-sound) play the band too.
    One thing plays at a time: JB.play = {rec, cas: the MUS player}, as with the jukebox, so parties, animals and dancers hear it too (PLAY.music). rec.song = the tune. Parts that move while it plays: disc, arm, needle, cone, spin, cyl, crank (MPLR.anim). */
 var MPLR={T:new Set(['recplayer','radio','musbox']),sg:{}};
 {const PI=Math.PI,TAU=PI*2,two=f=>{f(-1);f(1);},{swp,rr}=SHP;
@@ -16,9 +16,9 @@ MPLR.song=(i,how='band')=>{const q=how+i;if(MPLR.sg[q])return MPLR.sg[q];const s
  const S={id:'plm_'+q,n:s.t,bpm:how==='box'?Math.round(s.bpm*.72):s.bpm,bars:form.length*2,sw:how==='box'?0:.45,k:((s.k%12)+12)%12,m:'maj',tr:how==='box'?[{i:'pno',s:'grand',v:.85,e:MUS.enc('pno',L)}]:[{i:'pno',s:'saloon',v:.95,e:MUS.enc('pno',L)},{i:'gtr',s:'arch',v:.85,e:MUS.enc('gtr',B)},{i:'dru',s:'band',v:.55,e:MUS.enc('dru',D)}]};return MPLR.sg[q]=S;};
 /* ================= playing ================= */
 const keyOf=r=>{for(const k in state.items)if(state.items[k]===r)return k;return null;},on=r=>!!(r&&JB.play&&JB.play.rec===r);MPLR.on=on;
-const S_=(n,o)=>{try{sample(n,o);}catch(e){}},noise={recplayer:()=>{S_('mechanical-latch-light',{g:.22,rate:1.1});S_('mechanical-switch-heavy',{g:.12,rate:.7,at:.35});},radio:()=>S_('mechanical-switch-heavy',{g:.18,rate:1.5}),musbox:()=>S_('mechanical-ratchet-heavy',{g:.16,rate:1.9,dur:.5})};
-const start=(rec,quiet)=>{jbStop();const k=keyOf(rec);if(!k)return;const box=rec.type==='musbox',P=MUS.play(MPLR.song((rec.song|0)%6,box?'box':'band'),k,{bus:'mus',old:box?0:1,reach:box?12:18,vol:box?.62:.80,lead:quiet?.15:box?.7:.6});if(!quiet)noise[rec.type]();if(P)JB.play={rec,A:P.A,cas:P,out:{gain:{setTargetAtTime(){}}},end:1e9};};
-{const p0=jbPlay;jbPlay=function(rec){if(!MPLR.T.has(rec.type)||(rec.song|0)>5)return p0(rec);start(rec);};
+const S_=(n,o)=>{try{sample(n,o);}catch(e){}},noise={recplayer:()=>{S_('mechanical-latch-light',{g:.22,rate:1.1});S_('mechanical-switch-heavy',{g:.12,rate:.7,at:.35});},radio:()=>S_('mechanical-switch-heavy',{g:.18,rate:1.5}),musbox:()=>S_('mechanical-ratchet-heavy',{g:.16,rate:1.9,dur:.5}),jukebox:()=>S_('mechanical-lock-heavy',{g:.2,rate:1.6})};
+const start=(rec,quiet)=>{jbStop();const k=keyOf(rec);if(!k)return;const box=rec.type==='musbox',P=MUS.play(MPLR.song((rec.song|0)%6,box?'box':'band'),k,{bus:'mus',old:box?0:1,reach:box?12:18,vol:box?.62:.80,lead:quiet?.15:box?.7:.6});if(!quiet)noise[rec.type]();if(P)JB.play={rec,A:P.A,cas:P,out:{gain:{setTargetAtTime(){}}},end:1e9};const c=JB.cv.get(rec);if(c)jbDraw(rec,c);};
+{const p0=jbPlay;jbPlay=function(rec){if((rec.song|0)>5)return p0(rec);start(rec);};
  /* the radio goes on with the next tune by itself */const t0=jbTick;jbTick=function(){const P=JB.play;if(P&&P.cas&&P.cas.done&&P.rec.type==='radio'&&(P.rec.song|0)<6&&keyOf(P.rec)){const r=P.rec;JB.play=null;r.song=((r.song|0)+1)%6;start(r,1);return;}return t0();};
  const k0=jbPick;jbPick=function(k){const r=state.items[k];if(!r||!MPLR.T.has(r.type))return k0(k);const T=r.type,say=()=>toast(JB_SONGS[r.song|0].t,true),set=n=>{r.song=n;try{changed();}catch(e){}};
   if(T==='radio'&&((r.tapes&&r.tapes.length)||CAS.any()))return k0(k);

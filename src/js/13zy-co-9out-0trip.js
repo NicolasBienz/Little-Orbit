@@ -82,6 +82,8 @@ COT.leave=()=>{if(!COT.in()||host()||VIT.down||fp&&fp.hs)return false;lost=home=
 /* the host has gone: back to his planet, as if he came for a visit */
 const back=()=>{if(CO.st!=='out')return;CO.to('loading');CO.k=0;CO.changed();CO.send('want',1);};
 /* ================= his sky ================= the same sun and night for all out there */
+/* his own profile is in place from the moment he comes along: no more building at the host's (it would be dressed up with the host's things) */
+{const m0=COB.may;COB.may=()=>!COV.owned()&&m0();}
 {const f0=orbNow;orbNow=function(){return OUT&&OUT.sk!=null&&!ORB.hold&&!flight&&!(COT.host())?Date.now()/1000+(OUT.off=guest()?CO.off/1000:OUT.off||0)+OUT.sk:f0();};}
 /* his class counts out there, not while his profile is put away */
 {const f0=CLAS.tick;CLAS.tick=()=>{if(COV.on)return;f0();};}

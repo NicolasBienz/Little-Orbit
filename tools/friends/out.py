@@ -653,7 +653,7 @@ def host():
     ok.append(goes('covered'));a(SHOW);time.sleep(1);ok.append(goes('open again'));a('openMenu();1');ok.append(goes('pause menu'));a('closeMenu();1')
     a('hurt(9999);1');time.sleep(.3);say('    the host is down:',a('!!VIT.down'));ok.append(goes('host down'));ok.append(until(a,'!VIT.down','true',60));ok.append(back_home());b('CO.home();1');ok.append(until(b,"!COV.on&&!flight&&here()==='nhome'&&!LND.on",'true',60));return all(ok)
 BUSY={'sits':"(()=>{const k='fsit';state.items[k]={type:'chair',p:fp.p.clone().addScaledVector(fp.f,1/R).normalize().toArray(),f:fp.f.toArray()};rebuild();return 1})()",
- 'pause menu':'openMenu();1','bag open':'openInv();1','map open':'togglePins();1','writes a word':"CO.fire&&dispatchEvent(new KeyboardEvent('keydown',{code:'Enter',key:'Enter'}));1",'swims':"fp.swim=1;fp.y=-.6;1",'building menu':'exitFP(true);1','just landed':'1'}
+ 'pause menu':'openMenu();1','bag open':'openInv();1','map open':'togglePins();1','writes a word':"CO.fire&&dispatchEvent(new KeyboardEvent('keydown',{code:'Enter',key:'Enter'}));1",'swims':"fp.swim=1;fp.y=-.6;1",'building menu':'exitFP(true);1','builds':'exitFP();1','just landed':'1'}
 @case
 def busy():
     """whatever he's doing when the time runs out, he comes along: no error, his own things, and home again whole"""
@@ -662,9 +662,12 @@ def busy():
         if os.environ.get('BUSY')and n not in os.environ['BUSY'].split(','):continue
         B=before();ok=[visit()]
         if n!='just landed':out()
+        if n=='builds':a("COB.allow('all',1);1");ok.append(until(b,'COB.may()','true',15))
         launch();ok.append(card());
         if n=='sits':b("(()=>{const s=typeof sofaSeatAt==='function'&&sofaSeatAt();if(s)sofaSit(s,1);else fp.sit={key:'x',f:fp.f.clone(),hy:fp.y,x:0,zo:0};return 1})()")
         else:b(js_)
+        if n=='builds':time.sleep(1);ok.append(b('COB.on')=='true')
+        if n=='builds':say('    his menu is open:',b('JSON.stringify([COB.on,CREATIVE,!!fp,profile.credits])'))
         host_go();ok.append(arrived(b,120));ok.append(arrived(a));time.sleep(1);s=b("JSON.stringify([!!fp&&!fp.sit,!!COV.on,!!STORE.lock,['menuWrap','inv','pins','bigScr'].filter(i=>$(i)&&!$(i).hidden),!!profile.clOn])");ok.append(js(s)==[True,False,False,[],True]);b('CO.home();1');ok.append(after(B,new=WAR));host_home();ok.append(until(a,"here()==='nhome'&&!flight&&!LND.on",'true',90));say('   ',n,s,'ok'if all(ok)else ok);allok=allok and all(ok)
     return allok
 @case
