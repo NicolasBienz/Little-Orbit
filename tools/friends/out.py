@@ -168,7 +168,7 @@ def mzsee():
     """what he sees stands where it stands at the host's"""
     mready();c=js(a('JSON.stringify(M9.lane(60,4))'));a(f'profile.hp=hpMax();VIT.inv=99;M9.at({c[0]});1');b(f'profile.hp=hpMax();VIT.inv=99;M9.at({c[1]});1');time.sleep(3);ok=[]
     for i in range(4):w=mzworlds();say('   seen, middle, farthest m, other mode, only his:',w);ok+=[w[0]>4,w[1]<.6,w[4]<2];time.sleep(1)
-    for f in(a,b):f('VIT.inv=0;1')# shielded, nobody wakes a mini boss (playerIgnored)
+    for f in(a,b):f('M9.safe=1;VIT.inv=0;1')# the shield off: with it nobody wakes a mini boss (playerIgnored)
     return all(ok)
 HP="M9.by(%s)?M9.by(%s).part.map(x=>+x.toFixed(2)).join(' '):'gone'"
 @case
@@ -203,7 +203,7 @@ def both(e):
 @case
 def mzlair(kind=os.environ.get('K','')):
     """a mini boss (mzlair:nest): the guest walks in, the gate falls for both, the host far away; the host goes in through the gate; it does the same thing at the same place in both; its health is one; it hurts whom it reaches; beaten: a chest for each"""
-    mready();ok=[];K=kind or js(a("JSON.stringify(state.mzRm.filter(r=>MZRM.K[r.t].lair).map(r=>r.t))"))[0];a("M9.at(new V3(...state.landing));1");b(f"MZRM.go('{K}')");for_=until(b,f"!!M9.Q('{K}')&&!M9.Q('{K}').q.length&&!!(M9.Q('{K}').B||{{}}).B",'true',40);ok.append(for_);ok.append(until(a,f"!!M9.Q('{K}')",'true',20));time.sleep(1);say('  ',K,a(f"M9.boss('{K}')"),b(f"M9.boss('{K}')"))
+    mready();a('M9.safe=1;1');b('M9.safe=1;1');ok=[];K=kind or js(a("JSON.stringify(state.mzRm.filter(r=>MZRM.K[r.t].lair).map(r=>r.t))"))[0];a("M9.at(new V3(...state.landing));1");b(f"MZRM.go('{K}')");for_=until(b,f"!!M9.Q('{K}')&&!M9.Q('{K}').q.length&&!!(M9.Q('{K}').B||{{}}).B",'true',40);ok.append(for_);ok.append(until(a,f"!!M9.Q('{K}')",'true',20));time.sleep(1);say('  ',K,a(f"M9.boss('{K}')"),b(f"M9.boss('{K}')"))
     b(f"M9.log();M9.gone();profile.hp=hpMax();M9.safe=1;M9.in('{K}',0,3);1");ok.append(until(b,f"M9.Q('{K}').st",'2',12));ok.append(until(a,f"M9.Q('{K}').st",'2',6));say('   the gate:',a(f"M9.boss('{K}')"),b(f"M9.boss('{K}')"))
     a(f"MZRM.go('{K}');1");time.sleep(1);u=a("MZRN.things.some(h=>typeof h.t==='function'&&h.t()==='Go in')");a(f"M9.log();M9.safe=1;M9.in('{K}',2,4);1");time.sleep(2);say('   both in:',u,a(f"M9.boss('{K}')"),b(f"M9.boss('{K}')"))
     D=[];S=0;N=0
@@ -338,7 +338,7 @@ def mzhall(L=os.environ.get('D','3,4,6,9,12,15')):
         for f in(a,b):f('M9.safe=0;VIT.inv=0;HL.length=0;1')
         t0=time.time()
         while time.time()-t0<40 and'0'in(a('HL.length'),b('HL.length')):
-            for f in(a,b):f('profile.hp=hpMax();MZRD.run.rel.ghost=0;if(!HL.length&&performance.now()-(window.HT||0)>5000){HT=performance.now();const E=M9.role("boss");E?M9.to(E,2.2):M9.hall(1);}1')
+            for f in(a,b):f('profile.hp=hpMax();MZRD.run.rel.ghost=0;if(HL.length)VIT.inv=3;/* had his: nobody goes for him now, so it must turn to the other */if(!HL.length&&performance.now()-(window.HT||0)>5000){HT=performance.now();const E=M9.role("boss");E?M9.to(E,2.2):M9.hall(1);}1')
             time.sleep(.25)
         say('      hit me: host',a('HL.join()'),'· guest',b('HL.join()'),round(time.time()-t0),'s',a('JSON.stringify([VIT.inv,playerIgnored(),HID.on,+(fp.y||0).toFixed(2),M9.role("boss")?+(M9.role("boss").p.angleTo(fp.p)*R).toFixed(1):0,profile.hp])'),b('JSON.stringify([MZRN.shown(),VIT.inv,playerIgnored(),HID.on,+(fp.y||0).toFixed(2),M9.role("boss")?+(M9.role("boss").p.angleTo(fp.p)*R).toFixed(1):0,mousePanel(),profile.hp,hpMax()])'))
         if g:o.append('0'not in(a('HL.length'),b('HL.length')))
@@ -407,6 +407,18 @@ def mzfour():
     for f in(a,b,d_):f("M9.safe=0;VIT.inv=0;profile.hp=1;hurt(50);1")
     for f in(a,b,d_):ok.append(until(f,'!MZRD.on&&!VIT.down','true',25))
     say('   all down: over;',a('M9.depth()'),b('M9.depth()'),d_('M9.depth()'),'errors',[f('window.PE||0')for f in(a,b,d_)]);say('  ',ok);d_('CO.home();1');post('/c/close');time.sleep(6);post('/d/close');return all(ok)
+@case
+def mzup():
+    """the Depths: one falls in the second in which the other is just set on his feet again: the run goes on for both; then both lie there: over for both"""
+    mready();ok=[];r,t=deep(2);ok.append(r)
+    for f,g,w in((b,a,'the guest gets up, the host falls:'),(a,b,'the host gets up, the guest falls:')):
+        for q in(a,b):q('M9.safe=1;MZRN.shut();1')
+        f('profile.hp=0;hpDown();1');ok.append(until(f,'!!VIT.down&&!!VIT.down.moved','true',16));g('profile.hp=0;hpDown();1');L=[];e=time.time()+12
+        while time.time()<e:L.append((a('M9.depth()'),b('M9.depth()'),f('!!VIT.down'),g('!!VIT.down')));time.sleep(.7)
+        say('  ',w,sorted(set(L),key=L.index));ok+=[all(js(q[i])[0]==2 for q in L for i in(0,1)),L[0][3]=='true',L[-1][2:]==('false','false')]
+    for f in(a,b):f('profile.hp=0;hpDown();1')
+    for f in(a,b):ok.append(until(f,'!MZRD.on&&!VIT.down','true',25))
+    say('   both down: over;',a('M9.depth()'),b('M9.depth()'),ok,both('window.PE||0'));return all(ok)
 @case
 def mzpics2():
     """pictures below: the vote, the guardian and both players in the hall"""
@@ -484,6 +496,17 @@ def reddown():
     n=x['n'];a('RM3.in(0,26);1');ok.append(until(a,'BOSS.shut>.95','true',15));time.sleep(1);b('RM3.out();1');time.sleep(1);z=b("(()=>{const h=MZRN.things.filter(o=>typeof o.t==='function'&&o.t()==='Go in');if(!h.length)return 0;h[0].use();return h.length+' '+bossInRoom()})()");time.sleep(3);x,y=[js(q)for q in both('RM3.pack()')];say('   go in',z,b('bossInRoom()'),x['up'],y['n'],n,b('RM3.near()'));ok+=['true'in z,b('bossInRoom()')=='true',len(x['up'])==2,x['n']==n+1==y['n']]
     for f in(a,b):f('M9.safe=1;1')
     say('  ',ok,both('window.PE||0'),b('JSON.stringify(window.NANL)'));return all(ok)
+@case
+def redup():
+    """one falls in the second in which the other is just set on his feet again (his picture still opens): the fight goes on, no eye opens, he gets up inside too; both ways round"""
+    ok=[rready()];a('BOSS.eyes[5].shut=true;1');time.sleep(.8)
+    for f,g,w in((b,a,'the guest gets up, the host falls:'),(a,b,'the host gets up, the guest falls:')):
+        for q in(a,b):q('M9.safe=1;VIT.inv=0;profile.hp=hpMax();1')
+        n=js(a('RM3.pack()'))['n'];f('M9.safe=0;profile.hp=0;bossKO();1');ok.append(until(f,'!!VIT.down&&!!VIT.down.moved','true',16));f('M9.safe=1;1')
+        g('M9.safe=0;profile.hp=0;bossKO();1');L=[];e=time.time()+12
+        while time.time()<e:x=js(a('RM3.pack()'));L.append((x['m'],x['n'],x['eyes'],len(x['up']),x['dn'],f('bossInRoom()'),g('bossInRoom()'),g('!!VIT.down')));time.sleep(.7)
+        g('M9.safe=1;1');say('  ',w,n,sorted(set(L),key=L.index));ok+=[all(q[0]=='fight'and q[1]==n and q[2].count('1')==1 for q in L),all(q[5]=='true'==q[6]for q in L),L[0][7]=='true',L[-1][7]=='false']
+    say('  ',ok,both('window.PE||0'));return all(ok)
 @case
 def redhostile():
     """spoilt copies of every message of the fight, both ways"""

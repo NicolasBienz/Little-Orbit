@@ -20,7 +20,7 @@ let UP=[],DN=0,N=0,NEED=1,part=-1,ST=null,stT=0,said='';const SL=new Map();/* on
 const slot=id=>{let s=SL.get(id);if(!s)SL.set(id,s={atkT:2.5,vel:{x:0,z:0,px:0,pz:0,n:1},clapT:0,on:null,stood:null,stoodT:9});return s;};
 /* the hand he stands on */const under=q=>{if(!(q.y>.25)||!B.hands)return null;const W=bossToLocal(_a.copy(q.p).multiplyScalar(R+q.y),new V3());let b=null,bd=.6;for(const h of B.hands){if(h.held||Math.abs(h.P.x-W.x)>7||Math.abs(h.P.z-W.z)>7)continue;const d=Math.abs(bhTopAt(h,W,q.y)-q.y);if(d<bd){bd=d;b=h;}}return b;};
 let ON=new Set();COMR.stands=h=>ON.has(h);
-const count=dt=>{UP=[];DN=0;ON=new Set();if(ME()){if(VIT.down)DN++;else UP.push(me());}for(const q of PL()){const i=inHall(q.p);if(!i){q.rin=0;continue;}q.rin=1;if(q.dn)DN++;else UP.push(q.id);const h=FILMS.has(q.id)?null:under(q);if(h)ON.add(h);if(!COMZ.g){const s=slot(q.id);s.on=h;if(h){s.stood=h;s.stoodT=0;}else s.stoodT+=dt;}}};
+const count=dt=>{UP=[];DN=0;ON=new Set();if(ME()){if(VIT.down&&!VIT.down.moved)DN++;else UP.push(me());}for(const q of PL()){const i=inHall(q.p);if(!i){q.rin=0;continue;}q.rin=1;if(q.dn)DN++;else UP.push(q.id);const h=FILMS.has(q.id)?null:under(q);if(h)ON.add(h);if(!COMZ.g){const s=slot(q.id);s.on=h;if(h){s.stood=h;s.stoodT=0;}else s.stoodT+=dt;}}};
 /* where somebody stands (his floor), which way he looks */
 COMR.me=co=>{if(co===me())return bhMe();const q=COF.PL.get(co);return q&&q.fp.p?{x:q.p.dot(B.X)*R,z:q.p.dot(B.F)*R,y:q.y}:null;};
 COMR.view=co=>{if(co===me())return fp?bhView():0;const q=COF.PL.get(co);return q&&q.fp.p?Math.atan2(q.fp.f.dot(B.X),q.fp.f.dot(B.F)):0;};
@@ -31,9 +31,10 @@ COMR.fight=()=>B.mode==='fight'&&!B.dead;COMR.quiet=()=>!ME();COMR.busy=()=>!!B.
 COMR.shut=()=>COMZ.g?!!(ST&&ST.w):MZX.doors.every(D=>UP.every(id=>{const p=id==='h'?fp.p:COF.PL.get(id).p;return p.angleTo(D.F.up)*R>HALL_IN;}));
 COMR.gaps=H=>{const m=ST&&COMR.fight()?ST.gp:0;H.gaps.forEach((g,i)=>{const on=!!(m>>i&1);if(on&&!g.on){g.on=1;g.t=0;}else if(!on)g.on=0;});};
 /* ================= the host: the fight ================= */
-COMR.mode=()=>{if(COMZ.g||B.dead)return;const n=UP.length;
+let allT=0;/* since when nobody stands: lost only after half a second, somebody may just have got up and his word is still on the line */
+COMR.mode=()=>{if(COMZ.g||B.dead)return;const n=UP.length;if(n||!DN)allT=0;
   if(B.mode==='sleep'&&n){B.mode='fight';N++;NEED=0;for(const s of SL.values())s.atkT=2.5;B.roarT=6;woke();}
-  else if(B.mode==='fight'&&!n){B.mode='sleep';if(DN){const k=bossRest();tell('xl',k);lost(k);}state0();}
+  else if(B.mode==='fight'&&!n){if(DN){const t=performance.now();allT=allT||t;if(t-allT<500)return;allT=0;}B.mode='sleep';if(DN){const k=bossRest();tell('xl',k);lost(k);}state0();}
   if(B.mode==='fight')NEED=Math.max(NEED,Math.ceil(mzHp(1)*(1+.6*(n-1))-1e-6));};
 const woke=()=>{B.roar={t:0,d:2.4,k:1};if(ME()){bossSnd('roar',1);B.shake=.8;toast(B.met?'The Red Monster again! Shut his eyes: hit them up close':'The Red Monster wakes! Climb his hands and hit his eyes up close',true);B.met=1;}};
 const lost=n=>{if(!VIT.down||!VIT.down.red)return;toast('All of you are down'+(n?` · ${n===1?'one of his eyes opens':n+' of his eyes open'} again`:''),false);};

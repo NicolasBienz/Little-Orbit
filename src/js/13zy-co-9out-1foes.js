@@ -116,7 +116,7 @@ let is='';CO.kind('zi',{from:'guest',clean:d=>Array.isArray(d)?[d[0]?1:0,d[1]?1:
 let zt=0;const begin=dt=>{const on=COT.in()&&(host()?COT.L.size>0:guest()||!!CO.role);if(on!==COF.on){COF.on=on;if(!on){if(E_.size)wipe();PL.clear();G.clear();later=[];ALL=[];for(const f of COF.END)safely(f);}is='';}
   if(!on)return;look(dt);const C=WZ.C;ALL=all();HOME={fp,dn:VIT.down,C:C?{me:C.me,out:C.out,ign:C.ign,can:C.can,cam:C.cam,vel:C.vel,quiet:C.quiet}:{}};
   /* how many have somebody by the collar: each has his own four */near1={};for(const E of SP.list)if(!E.dead&&E.wind){const id=(E.sq?E.sq.co:E.co)??'h';near1[id]=(near1[id]||0)+1;}for(const q of ALL)near1[q[0]]=near1[q[0]]||0;
-  if(guest()){const s=[typeof playerIgnored==='function'&&playerIgnored()?1:0,VIT.down?1:0],k=s.join();if((zt-=dt)<0||k!==is){zt=3;is=k;CO.send('zi',s);}const t=CO.now()-LATE;while(later.length&&later[0][0]<=t){const e=later.shift();safely(()=>EV[e[1]](e[2]));}}};COF.END=[];COF.HOST=[];
+  if(guest()){const s=[typeof playerIgnored==='function'&&playerIgnored()?1:0,VIT.down&&!VIT.down.moved?1:0/* lies there: not any more once he's set on his feet, though his picture still opens */],k=s.join();if((zt-=dt)<0||k!==is){zt=3;is=k;CO.send('zi',s);}const t=CO.now()-LATE;while(later.length&&later[0][0]<=t){const e=later.shift();safely(()=>EV[e[1]](e[2]));}}};COF.END=[];COF.HOST=[];
 const end=dt=>{if(!COF.on)return;if(guest()){if(HB.length){CO.send('zh',HB);HB=[];}return;}if((ht-=dt)>0)return;ht=ht<-HZ?HZ:ht+HZ;for(const f of COF.HOST)safely(f);if(SP.live)source();};
 {const f0=spartaTick;spartaTick=function(dt){safe(begin,dt);f0(dt);safe(end,dt);};}
 {const f0=spClear;spClear=function(){f0.apply(this,arguments);E_.clear();byId.clear();G.clear();later=[];};}

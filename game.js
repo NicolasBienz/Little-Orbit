@@ -97674,7 +97674,7 @@ if(fn(globalThis.LINE_WIRE))globalThis.LINE_WIRE(LINE);
    CO.tick = functions(dt) for every frame while a line is open, CO.pulse = functions for four times a second, also in a covered window (a worker's clock: a hidden window draws nothing). CO.when(event, fn): 'start' (role) 'join' (id) 'leave' (id, why) 'look' (id, look) 'rk' (id, rocket) 'say' (id, text) 'there' (he has landed) 'end' (why, role).
    CO.see() = what the screens show (13zy-co-7screen), CO.watch(fn) is told when it changed. CO.now() = the host's clock. CO.C = cleaners. CO.V = this version of the game (build.py writes it): only equal ones play together.
    Kept (CO.S): the code of one's own planet (the same every day, so friends can come back), one's name, the planets visited. Only in the Windows app; elsewhere nothing of this shows (CO.test = 1 before the start: everywhere, for tests). */
-var CO={role:null,id:'h',st:null,why:null,k:0,V:'5014cfe199dd',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
+var CO={role:null,id:'h',st:null,why:null,k:0,V:'462f66ae028e',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
 {
 const KEY='neon-orbit-friends-settings',MAX=8;
 /* ================= cleaners ================= */
@@ -99649,7 +99649,7 @@ let is='';CO.kind('zi',{from:'guest',clean:d=>Array.isArray(d)?[d[0]?1:0,d[1]?1:
 let zt=0;const begin=dt=>{const on=COT.in()&&(host()?COT.L.size>0:guest()||!!CO.role);if(on!==COF.on){COF.on=on;if(!on){if(E_.size)wipe();PL.clear();G.clear();later=[];ALL=[];for(const f of COF.END)safely(f);}is='';}
   if(!on)return;look(dt);const C=WZ.C;ALL=all();HOME={fp,dn:VIT.down,C:C?{me:C.me,out:C.out,ign:C.ign,can:C.can,cam:C.cam,vel:C.vel,quiet:C.quiet}:{}};
   /* how many have somebody by the collar: each has his own four */near1={};for(const E of SP.list)if(!E.dead&&E.wind){const id=(E.sq?E.sq.co:E.co)??'h';near1[id]=(near1[id]||0)+1;}for(const q of ALL)near1[q[0]]=near1[q[0]]||0;
-  if(guest()){const s=[typeof playerIgnored==='function'&&playerIgnored()?1:0,VIT.down?1:0],k=s.join();if((zt-=dt)<0||k!==is){zt=3;is=k;CO.send('zi',s);}const t=CO.now()-LATE;while(later.length&&later[0][0]<=t){const e=later.shift();safely(()=>EV[e[1]](e[2]));}}};COF.END=[];COF.HOST=[];
+  if(guest()){const s=[typeof playerIgnored==='function'&&playerIgnored()?1:0,VIT.down&&!VIT.down.moved?1:0/* lies there: not any more once he's set on his feet, though his picture still opens */],k=s.join();if((zt-=dt)<0||k!==is){zt=3;is=k;CO.send('zi',s);}const t=CO.now()-LATE;while(later.length&&later[0][0]<=t){const e=later.shift();safely(()=>EV[e[1]](e[2]));}}};COF.END=[];COF.HOST=[];
 const end=dt=>{if(!COF.on)return;if(guest()){if(HB.length){CO.send('zh',HB);HB=[];}return;}if((ht-=dt)>0)return;ht=ht<-HZ?HZ:ht+HZ;for(const f of COF.HOST)safely(f);if(SP.live)source();};
 {const f0=spartaTick;spartaTick=function(dt){safe(begin,dt);f0(dt);safe(end,dt);};}
 {const f0=spClear;spClear=function(){f0.apply(this,arguments);E_.clear();byId.clear();G.clear();later=[];};}
@@ -100186,7 +100186,7 @@ CO.kind('ml2',{from:'guest',clean:d=>int(d,1,1e9),do:(d,by)=>{const E=host()&&CO
 CO.kind('mx',{from:'host',clean:d=>Array.isArray(d)&&d.length>6&&d.length<14&&['g','w','z'].includes(d[2])&&d.every((x,i)=>i===2||fin(x))?d:null,do:d=>{if(COMZ.g&&d[1]===lay()&&later.length<60)later.push(d);}});
 const evs=()=>{const t=CO.now()-LATE;while(later.length&&(later[0][0]<=t||later[0][0]>t+3000)){const d=later.shift(),k=d[2],p=new V3(d[4],d[5],d[6]).multiplyScalar(.01),E=k!=='z'&&COMZ.byId(d[3]);if(p.length()<R*.8||p.length()>R*1.3)continue;remote(()=>{if(k==='g'){if(E&&d.length===9)MZRN.spit(E,p,num(d[7],20,300)/10,num(d[8],0,400)/10);}else if(k==='w'){if(E)MZRN.ring(p,E);}else if(d.length===12){const K=ZK[int(d[3],0,3)],r=num(d[7],20,500)/100,o={k:K};if(d[10])o.up=num(d[10],0,150)/10;if(d[11])o.h=num(d[11],0,60)/10;const z=MZRN.zone(p,r,num(d[8],10,400)/100,num(d[9],0,600)/10,o);if(z&&K==='rock'&&r<2)MZRN.stoneFor(z);}});}};
 /* ================= every frame ================= */
-const over=()=>{/* all of them lie there */if(!co()||!M||!M.k||!VIT.down)return;for(const id of COT.L.keys()){const q=COF.PL.get(id);if(!q||!q.dn||(q.lay||0)!==lay())return;}M={...M,k:0,w:0};};
+let overT=0;const over=()=>{/* all of them lie there, for half a second: somebody may just have got up and his word is still on the line */const t=performance.now(),no=()=>{overT=0;};if(!co()||!M||!M.k||!VIT.down||VIT.down.moved)return no();for(const id of COT.L.keys()){const q=COF.PL.get(id);if(!q||!q.dn||(q.lay||0)!==lay())return no();}overT=overT||t;if(t-overT<500)return;no();M={...M,k:0,w:0};};
 {const t0=MZRN.tick;MZRN.tick=dt=>{t0(dt);if(co()&&M){const t=(CO.now()-M.t0)/1000;if(t>=0)MZRD.t=t;}};
  let was='';const m0=mazeTick;mazeTick=function(dt){if(COMZ.on&&MZ.on)safely(evs);m0(dt);const on=COMZ.on,s=on?COMZ.g?'g':'h':'';if(s!==was){const w=was;was=s;V=see=null;told='';mylay=-1;if(on)M=null;else{later=[];const r=MZRD.run;/* the host goes on alone: his own run now, if he has no other */if(MZRD.on&&r&&r.co&&w==='h'&&!MZRN.S().run){r.co=0;MZRN.S().run=r;}if(r)r.cn=0;M=null;}}
   if(!on||!MZ.on){strip();return;}safely(follow,dt);if(host()){safely(over);safely(voting);}if(co()&&FS){if(FS.l!==lay())FS.l=lay();if(host())safely(told2);else safely(floorIn);}safely(strip);};}
@@ -100214,7 +100214,7 @@ let UP=[],DN=0,N=0,NEED=1,part=-1,ST=null,stT=0,said='';const SL=new Map();/* on
 const slot=id=>{let s=SL.get(id);if(!s)SL.set(id,s={atkT:2.5,vel:{x:0,z:0,px:0,pz:0,n:1},clapT:0,on:null,stood:null,stoodT:9});return s;};
 /* the hand he stands on */const under=q=>{if(!(q.y>.25)||!B.hands)return null;const W=bossToLocal(_a.copy(q.p).multiplyScalar(R+q.y),new V3());let b=null,bd=.6;for(const h of B.hands){if(h.held||Math.abs(h.P.x-W.x)>7||Math.abs(h.P.z-W.z)>7)continue;const d=Math.abs(bhTopAt(h,W,q.y)-q.y);if(d<bd){bd=d;b=h;}}return b;};
 let ON=new Set();COMR.stands=h=>ON.has(h);
-const count=dt=>{UP=[];DN=0;ON=new Set();if(ME()){if(VIT.down)DN++;else UP.push(me());}for(const q of PL()){const i=inHall(q.p);if(!i){q.rin=0;continue;}q.rin=1;if(q.dn)DN++;else UP.push(q.id);const h=FILMS.has(q.id)?null:under(q);if(h)ON.add(h);if(!COMZ.g){const s=slot(q.id);s.on=h;if(h){s.stood=h;s.stoodT=0;}else s.stoodT+=dt;}}};
+const count=dt=>{UP=[];DN=0;ON=new Set();if(ME()){if(VIT.down&&!VIT.down.moved)DN++;else UP.push(me());}for(const q of PL()){const i=inHall(q.p);if(!i){q.rin=0;continue;}q.rin=1;if(q.dn)DN++;else UP.push(q.id);const h=FILMS.has(q.id)?null:under(q);if(h)ON.add(h);if(!COMZ.g){const s=slot(q.id);s.on=h;if(h){s.stood=h;s.stoodT=0;}else s.stoodT+=dt;}}};
 /* where somebody stands (his floor), which way he looks */
 COMR.me=co=>{if(co===me())return bhMe();const q=COF.PL.get(co);return q&&q.fp.p?{x:q.p.dot(B.X)*R,z:q.p.dot(B.F)*R,y:q.y}:null;};
 COMR.view=co=>{if(co===me())return fp?bhView():0;const q=COF.PL.get(co);return q&&q.fp.p?Math.atan2(q.fp.f.dot(B.X),q.fp.f.dot(B.F)):0;};
@@ -100225,9 +100225,10 @@ COMR.fight=()=>B.mode==='fight'&&!B.dead;COMR.quiet=()=>!ME();COMR.busy=()=>!!B.
 COMR.shut=()=>COMZ.g?!!(ST&&ST.w):MZX.doors.every(D=>UP.every(id=>{const p=id==='h'?fp.p:COF.PL.get(id).p;return p.angleTo(D.F.up)*R>HALL_IN;}));
 COMR.gaps=H=>{const m=ST&&COMR.fight()?ST.gp:0;H.gaps.forEach((g,i)=>{const on=!!(m>>i&1);if(on&&!g.on){g.on=1;g.t=0;}else if(!on)g.on=0;});};
 /* ================= the host: the fight ================= */
-COMR.mode=()=>{if(COMZ.g||B.dead)return;const n=UP.length;
+let allT=0;/* since when nobody stands: lost only after half a second, somebody may just have got up and his word is still on the line */
+COMR.mode=()=>{if(COMZ.g||B.dead)return;const n=UP.length;if(n||!DN)allT=0;
   if(B.mode==='sleep'&&n){B.mode='fight';N++;NEED=0;for(const s of SL.values())s.atkT=2.5;B.roarT=6;woke();}
-  else if(B.mode==='fight'&&!n){B.mode='sleep';if(DN){const k=bossRest();tell('xl',k);lost(k);}state0();}
+  else if(B.mode==='fight'&&!n){if(DN){const t=performance.now();allT=allT||t;if(t-allT<500)return;allT=0;}B.mode='sleep';if(DN){const k=bossRest();tell('xl',k);lost(k);}state0();}
   if(B.mode==='fight')NEED=Math.max(NEED,Math.ceil(mzHp(1)*(1+.6*(n-1))-1e-6));};
 const woke=()=>{B.roar={t:0,d:2.4,k:1};if(ME()){bossSnd('roar',1);B.shake=.8;toast(B.met?'The Red Monster again! Shut his eyes: hit them up close':'The Red Monster wakes! Climb his hands and hit his eyes up close',true);B.met=1;}};
 const lost=n=>{if(!VIT.down||!VIT.down.red)return;toast('All of you are down'+(n?` · ${n===1?'one of his eyes opens':n+' of his eyes open'} again`:''),false);};
