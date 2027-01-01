@@ -63,6 +63,7 @@ const row=(ts,ok,on)=>{for(const t of ts){COW.OK[t]={...COW.OK[t],...ok};SW[t]={
 const onRec=(k,r,old)=>{const F=SW[r.type],L=[...new Set([...Object.keys(r),...Object.keys(old)])].filter(q=>J(r[q])!==J(old[q]));return L.length>0&&L.every(q=>F[q]&&F[q](k,r,old)!==false);};
 let ready=0;const rows=()=>{if(ready)return;ready=1;wraps();const lamps=[...LAMP_AUTO];
   row(lamps,{sw:v=>v===0?0:one(v)},{sw:(k,r)=>{ROOM.lampT=0;if(r.sw!=null)click(k);}});
+  row(['devspk','devspw','devspc'],{spo:v=>v===null||v===1?v:undefined},{spo:(k,r)=>click(k,r.spo?.9:1.2)});
   row(['tvset','tvwall'],{tv:v=>v===null||Number.isInteger(v)&&v>0&&v<=TVC.ch.length?v:undefined},{tv:(k,r)=>click(k,r.tv?1.1:.85)});
   row(['robovac'],{off:one},{off:(k,r)=>{const S=VAC.m.get(k);if(S&&!r.off)S.go=1;click(k,1.3);}});
   row([...PLAYS],{song:(v,r)=>Number.isInteger(v)&&v>=0&&v<=5+(r.tapes||[]).length?v:undefined},{song:(k,r)=>screen(r)});
