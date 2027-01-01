@@ -25,7 +25,7 @@ Last: speed and memory (tour of 11 planets: no leak, 81 to 201 MB heap with ever
 - Seen, left as it is: a right click on the bare floor inside a light ring switches the ring.
 
 ## Running now
-1 January, 00:45 UTC. Online and in main (92effab): everything up to there, with playing with friends step 1 (visits) and step 2 (building together), 24 new dishes, the restaurant's own menu card, power lines, the recorded band in jukebox and car radio. On this branch and next in line: flying to the War Zone together (step 3, first part), friends on the map.
+1 January, 00:55 UTC. Online (1798764692-fdba) and in main (6f962cb): everything up to there, with playing with friends step 1 (visits), step 2 (building together), the War Zone together and friends on the map (step 3, first part).
 | what (the user's words) | who | where |
 |---|---|---|
 | friends: flying out and fighting together (step 3): the War Zone works, now the Maze, then the Red Monster | helper | claude/items-friends-out, 13zy-co-9out-* |
