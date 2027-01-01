@@ -388,7 +388,13 @@ def mzfour():
     for f in(c,d_):f("(()=>{const D=MZRD.F.hall.doors.find(d=>d.k==='grate');MZRN.stand(mzCellDir(D.n,new V3()),D.W.o);const q=MZRN.things.find(q=>typeof q.t==='function'&&q.t()==='Go in');if(q)q.use();return 1})()")
     IN="MZRD.F.hall.cells.includes(mzCellOf(fp.p))";time.sleep(.6);x=ALL(IN);say('   inside:',x);ok.append(x==['true']*4);h=a("(()=>{const E=M9.role('boss');return E?[E.hp,E.hp0]:MZ.mons.length})()");say('   guardian',h)
     M=[js(f('M9.mon()'))for f in A];say('   how many each sees',[len(m)for m in M])
-    d_("M9.safe=0;VIT.inv=0;profile.hp=1;hurt(50);1");ok.append(until(d_,'!!VIT.down','true',4));ok.append(until(d_,'!VIT.down','true',20));time.sleep(.6);x=d_(IN);say('   up again, inside:',x,d_('MZRN.hall().st'));ok.append(x=='true'or d_('MZRN.hall().st')!='1');d_('M9.safe=1;1')
+    # a relic of his may take one blow (block, ghost), and while he still picks relics he can't be hit
+    d_("M9.safe=0;1")
+    for i in range(8):
+        x=d_("(()=>{VIT.inv=0;profile.hp=1;const q=[MZRN.shown(),playerIgnored(),HID.on,!!VIT.down],r=hurt(50);return JSON.stringify([...q,r,profile.hp,!!VIT.down])})()")
+        if js(x)[6]:break
+        time.sleep(.3)
+    say('   the blow:',i+1,x);ok.append(until(d_,'!!VIT.down','true',4));ok.append(until(d_,'!VIT.down','true',20));time.sleep(.6);x=d_(IN);say('   up again, inside:',x,d_('MZRN.hall().st'));ok.append(x=='true'or d_('MZRN.hall().st')!='1');d_('M9.safe=1;1')
     X=ALL('M9.xp()')
     for i in range(200):
         for f in(b,c,d_,a):f("(()=>{for(const E of MZ.mons)if(E.hall||E.role==='boss'){const i=E.part.findIndex(v=>v>0);if(i>=0)mzHitPart(E,i,{dmg:30,dir:E.h.clone().negate()});}return 1})()")
@@ -443,7 +449,9 @@ def rwatch(q,t,f='RM3.pack()'):
 def redeyes():
     """blows of both count for the same eye; the one who shuts it is thrown, the other sees it; dizzy, a wave out of the walls, the same monsters"""
     ok=[rready()];time.sleep(1);p0=js(a('RM3.pack()'));say('   blows for an eye',p0['need'])
-    both('RM3.to(0)');time.sleep(.6);a('RM3.to(0);RM3.hit(0);1');time.sleep(.5);b('RM3.to(0);RM3.hit(0);1');time.sleep(.6);x,y=[js(q)for q in both('RM3.pack()')];say('   took',x['took'],y['took'],b("$('toast').innerText"));ok+=[x['took'][0]==2,y['took'][0]==2]
+    both('RM3.to(0)');time.sleep(.6);a('RM3.to(0);RM3.hit(0);1');time.sleep(.2)
+    b('RM3.to(0);1');time.sleep(.3)# he has fallen from the eye by now: the host must see him up there before the blow
+    b('RM3.to(0);RM3.hit(0);1');time.sleep(.6);x,y=[js(q)for q in both('RM3.pack()')];say('   took',x['took'],y['took'],b("$('toast').innerText"));ok+=[x['took'][0]==2,y['took'][0]==2]
     for i in range(p0['need']-2):b('RM3.to(0);RM3.hit(0);1');time.sleep(.5)
     L=[];e=time.time()+7
     while time.time()<e:L.append([js(q)for q in both('RM3.pack()')]+[a('RM3.near()'),b("[+(fp.y).toFixed(1),document.body.classList.contains('grabbed')].join()")]);time.sleep(.35)

@@ -21,7 +21,8 @@ body.title #coOut,body.title #coOutS,body.title #coDeep{display:none}
 /* the Maze: the host has chosen how hard */
 #clsPan .d:disabled{cursor:default}#clsPan .d:disabled:not(.on){opacity:.42}
 /* down the hatch together (13zy-co-9out-6deep): where to, how long still, who has chosen what */
-#coDeep{position:fixed;left:50%;top:calc(96*var(--u));transform:translateX(-50%);z-index:62;display:flex;align-items:center;gap:calc(18*var(--u));padding:calc(8*var(--u)) calc(26*var(--u)) calc(11*var(--u));background:var(--ink);color:var(--cr);pointer-events:none;border-radius:calc(24*var(--u)) calc(18*var(--u)) calc(26*var(--u)) calc(16*var(--u))}
+#coDeep{position:fixed;left:50%;top:max(96px,calc(96*var(--u)));/* below the floor's own signs (z-maze-runs); messages go below it */transform:translateX(-50%);z-index:62;display:flex;align-items:center;gap:calc(18*var(--u));padding:calc(8*var(--u)) calc(26*var(--u)) calc(11*var(--u));background:var(--ink);color:var(--cr);pointer-events:none;border-radius:calc(24*var(--u)) calc(18*var(--u)) calc(26*var(--u)) calc(16*var(--u))}
 #coDeep b{color:var(--yel);font-weight:400;font-size:max(calc(56*var(--u)),30px);line-height:1;min-width:1.2em;text-align:center}
 #coDeep div{display:flex;flex-direction:column;gap:calc(2*var(--u))}#coDeep h4{margin:0;font-weight:400;font-size:max(calc(31*var(--u)),17px);line-height:1.1}
 #coDeep p{margin:0;display:flex;flex-wrap:wrap;gap:0 calc(16*var(--u));font-size:max(calc(23*var(--u)),14px);line-height:1.2;opacity:.85}#coDeep .ok{color:var(--yel)}
+body:has(#coDeep:not([hidden])) #toast#toast{top:max(172px,calc(17.6vh + 6px))}

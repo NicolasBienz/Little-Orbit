@@ -12,7 +12,7 @@
  boil(E){for(let i=0;i<9;i++)for(const b of E.balls)if(b[6]&&!b.off)E.api.hit({dmg:9,p:E.api.pos(),spot:b[4],k:'gun',dir:E.h.clone(),gun:'finger'});return 1;},
  kill(E){if(E.role==='tower')return W.boil(E);for(let i=0;i<9&&!E.dead;i++)W.hit(E,E.thing||E.boss?90:9);return E.coId||0;},
  /* one of the big ones, made at the host's: p before me */
- big(k){const p=wzAt(W.me(),fp.f,0,9),h=fp.f.clone().negate(),q=wzAt(W.me(),fp.f,0,40);const E=({dog:()=>wzDog(p,h,3),cat:()=>wzCatapult(p,h,3),chariot:()=>wzChariot(p,h,3),ele:()=>wzElephant(p,h,3),rooster:()=>wzRooster(p,h,3),egg:()=>wzEgg(p,h,3),tower:()=>wzTower(p,q,3),cart:()=>wzCart({i:3,lv:3},p,q)})[k]();E.awake=1;return E;},
+ big(k){const p=wzAt(W.me(),fp.f,0,9),h=fp.f.clone().negate(),q=wzAt(W.me(),fp.f,0,40);const E=({dog:()=>wzDog(p,h,3),cat:()=>wzCatapult(p,h,3),chariot:()=>wzChariot(p,h,3),ele:()=>wzElephant(p,h,3),rooster:()=>wzRooster(p,h,3),/* it runs at him and bursts: from 9 m it's gone before the test looks */egg:()=>wzEgg(q,h,3),tower:()=>wzTower(p,q,3),cart:()=>wzCart({i:3,lv:3},p,q)})[k]();E.awake=1;return E;},
  by:i=>[...SP.list].find(E=>E.coId===i),
  one(i){const E=W.by(i);return E?JSON.stringify([E.role||'boss',E.st||'',+(+E.hp).toFixed(1),+E.maxHp.toFixed(1),E.dead?1:0,E.balls?E.balls.map(b=>b.off?1:0).join(''):'',...E.p.toArray().map(x=>+x.toFixed(5))]):'null';},
  cr:()=>state.credits||0};return 1;})()
