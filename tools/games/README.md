@@ -7,3 +7,4 @@ Darts, pool, table tennis (13zy-game-*) in the test browser of `tools/items` (`u
 - Everything a player does with the thing in the build menu: `tools/build/bm.py`.
 - `whole.js`, then `WHOLE('gampool',op,{options},seconds)`: a whole game without drawing → how long, which words, who won, errors.
 - `node tools/games/pool.mjs`: the balls, the rules and the computer player without the game.
+- `node tools/games/pong.mjs`: serves and strokes by timing, and the levels of table tennis against each other.
