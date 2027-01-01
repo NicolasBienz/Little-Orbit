@@ -672,6 +672,26 @@
    "why": "words in the frame of a window or a panel",
    "file": "^13zx-pline-3tool",
    "ctx": "=net>a\\(0\\)$|=e\\.innerHTML>hole$|^hole>hole$|hole>hole$"
+  },
+  {
+   "why": "names of looks: stools, shelves, rugs, towels",
+   "file": "^13zx-home-",
+   "ctx": "."
+  },
+  {
+   "why": "names of looks and things: speakers, gym, smoke alarm, cameras",
+   "file": "^13zy-dev-",
+   "ctx": "sty\\(1\\)$|^$|=WHO>"
+  },
+  {
+   "why": "names of handles and measures while building",
+   "file": "^13zy-grip-",
+   "ctx": "\\.tip$|>\\.t$"
+  },
+  {
+   "why": "how a repetition at the gym went",
+   "file": "^13zy-dev-2gym",
+   "ctx": "=H\\.say$"
   }
  ],
  "lines": {

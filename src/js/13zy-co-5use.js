@@ -63,6 +63,7 @@ const row=(ts,ok,on)=>{for(const t of ts){COW.OK[t]={...COW.OK[t],...ok};SW[t]={
 const onRec=(k,r,old)=>{const F=SW[r.type],L=[...new Set([...Object.keys(r),...Object.keys(old)])].filter(q=>J(r[q])!==J(old[q]));return L.length>0&&L.every(q=>F[q]&&F[q](k,r,old)!==false);};
 let ready=0;const rows=()=>{if(ready)return;ready=1;wraps();const lamps=[...LAMP_AUTO];
   row(lamps,{sw:v=>v===0?0:one(v)},{sw:(k,r)=>{ROOM.lampT=0;if(r.sw!=null)click(k);}});
+  row(['coffeemaker'],{cup:one},{cup:(k,r)=>{CFM.far(k,r);}});row(['hood'],{sw:one},{sw:(k,r)=>{HOOD.far(k,r);}});
   row(['devbench'],{gpl:v=>v===null||Number.isInteger(v)&&v>0&&v<=6?v:undefined},{gpl:()=>{}});
   row(['devspk','devspw','devspc'],{spo:v=>v===null||v===1?v:undefined},{spo:(k,r)=>click(k,r.spo?.9:1.2)});
   row(['devsmk'],{al:v=>v===null||Number.isInteger(v)&&Math.abs(v-Date.now()/1000)<60?v:undefined},{al:(k,r)=>click(k,1.3)});
@@ -89,7 +90,7 @@ CO.kind('use',{from:'any',clean:(d,by)=>{d=C.obj(d);const f=d&&C.obj(C.val(d.f,6
     for(const q of Object.keys(f).slice(0,4)){if(!has(O,q))continue;const v=O[q](f[q],r);if(v===undefined||J(v)===J(r[q]??null))continue;if(v===null)delete r[q];else r[q]=v;n++;}if(!n)return;
     if((t==='items'?COW.on[r.type]:COW.on[t])(k,r,old)!==true&&t==='items'){removeObj('items',k);addObj('items',k,r);}/* strips of light go on together */if(t==='items'&&'sw'in f&&LST.on.has(r.type))for(const q of LST.kin(k))if(it(q))it(q).sw=r.sw;save();}});
 /* === pokes === */
-/* the owner's, or it costs or gives something: nothing for a guest */const NO=/^(mgstall\|(fruit|cheese)|bgfruit|bzinfo|fireplace|freactor|fbatt|fsolar)/,/* its own doing is only to look at */SHOW=/^(ht\w+|rq(?!stage)\w+|bzfeed|bzhut|bzice|bzsouv|luclock|mdclock|kcounter1|campfire)$/;
+/* the owner's, or it costs or gives something: nothing for a guest */const NO=/^(mgstall\|(fruit|cheese)|bgfruit|bzinfo|fireplace|freactor|fbatt|fsolar)/,/* its own doing is only to look at */SHOW=/^(ht\w+|rq(?!stage)\w+|bzfeed|bzhut|bzice|bzsouv|luclock|mdclock|kcounter1|campfire|rubbishbin)$/;
 const pkRow=r=>POKE[r.type+'|'+MPL.styleOf(r)]||POKE[r.type];
 let poke0;
 CO.kind('pk',{from:'any',pass:1,clean:(d,by)=>{if(!Array.isArray(d)||typeof d[0]!=='string'||d[0].length>90)return null;if(CO.role==='host'&&(!may(by,'pk',6)||CO.home1()&&!near(by,wpos('items',d[0]))))return null;return[d[0],C.num(d[1],0,1)];},
@@ -148,7 +149,7 @@ const wraps=()=>{
  {const f0=MPL.start;MPL.start=(o,k)=>{if(TT.size&&COU.taken(k,0)){toast('Taken');return false;}hush(k);return f0(o,k);};}
  {const f0=MPL.sustain;MPL.sustain=on=>{const h=MPL.on,a=h&&h.sus;f0(on);if(h&&h.sus!==a)note(2,on?1:0,0,{});};}
  {const f0=MUS.show;MUS.show=x=>{const r=f0(x),h=MPL.on;if(r&&h&&h.show&&CO.role&&here1())PF={P:h.show.P,k:h.key,w:h.show.W.map(q=>[q.key,[...q.tr]])};return r;};}
- poke0=pokeGo;pokeGo=function(q){if(IN||!CO.role||!here1())return poke0(q);const r=guest()?diff(q.k,()=>poke0(q)):poke0(q),t=q.r.type;if(CO.on()&&!COW.OK[t]?.tv&&!COW.OK[t]?.lk&&t!=='robovac'){if(t==='bgstrike')setTimeout(()=>{const h=STRK.by[q.k];if(h&&CO.on())CO.send('pk',[q.k,h.h],{at:1});},260);else if(!q.P[3]||SHOW.test(t))CO.send('pk',[q.k,0],{u:1,at:1});}return r;};
+ COW.far=()=>IN;/* is this a friend's doing that is only played back here? */poke0=pokeGo;pokeGo=function(q){if(IN||!CO.role||!here1())return poke0(q);const r=guest()?diff(q.k,()=>poke0(q)):poke0(q),t=q.r.type;if(CO.on()&&!COW.OK[t]?.tv&&!COW.OK[t]?.lk&&t!=='robovac'){if(t==='bgstrike')setTimeout(()=>{const h=STRK.by[q.k];if(h&&CO.on())CO.send('pk',[q.k,h.h],{at:1});},260);else if(!q.P[3]||SHOW.test(t))CO.send('pk',[q.k,0],{u:1,at:1});}return r;};
  MPL.heard.push((k,v,x,on)=>note(on?1:0,k,v,x||{}));
 };
 /* === the frame === */
