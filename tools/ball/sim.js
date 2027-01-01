@@ -1,0 +1,5 @@
+/* a whole game without pictures, the player driven by the computer too: window.SQ={n,to,lv,full} ; after go.js */
+(()=>{const H=BPL.on,q=window.SQ||{n:2,to:11,lv:1};H.input=()=>{};const C0=cue;const t0=performance.now(),ev={};const M=BPL.match(H,q),W=H.W,me=H.me;me.brain=BPL.brain;me.skill=1;me.fool=1;me.grab=.7;me.swat=.7;me.th=.2;
+const on=W.on;W.on=(n,A,x)=>{let k=n;if(n==='shot')k+=' '+x.k;if(n==='in')k+=' '+(x.q.k||'?')+(x.pts===3?'3':'');if(n==='take')k+=' '+x;if(n==='move')k+=' '+x;ev[k]=(ev[k]||0)+1;on(n,A,x);};const tn=M.turn;M.turn=(t,w)=>{if(M.ph==='live')ev['TURN '+w]=(ev['TURN '+w]||0)+1;tn(t,w);};const ov=M.over;let done=0;M.over=()=>{done=1;M.ph='end';};
+let t=0,bad=0;while(!done&&t<(window.ST_||420)&&performance.now()-t0<40000){W.step(.025);t+=.025;for(const A of W.A)if(!isFinite(A.x+A.z+A.y)||A.y>2||A.y<-.01)bad++;if(H.menu)BPL.menuOff();}
+return JSON.stringify({t:Math.round(t),ms:Math.round(performance.now()-t0),pts:M.pts,clk:M.clk,ph:M.ph,bad,ev,st:W.A.map(A=>[A.nm,A.team,JSON.stringify(A.st)].join(' '))},null,0);})()

@@ -5,3 +5,5 @@ window.STRIP=(setup,times,cam,f=30,cw=320,ch=400,cols=6)=>{const H=BPL.on,W=H.W,
   const w0=renderer.domElement.width,h0=renderer.domElement.height;renderer.setRenderTarget(null);const v=new THREE.Vector4();renderer.getViewport(v);renderer.setViewport(0,0,cw,ch);renderer.setScissorTest(false);renderer.render(scene,cc);x.drawImage(renderer.domElement,0,h0-ch*renderer.getPixelRatio(),cw*renderer.getPixelRatio(),ch*renderer.getPixelRatio(),(i%cols)*cw,Math.floor(i/cols)*ch,cw,ch);x.fillStyle='#14112b';x.font='16px sans-serif';x.fillText(T.toFixed(2),(i%cols)*cw+6,Math.floor(i/cols)*ch+18);renderer.setViewport(v);i++;}
  H.input=t0;return C.toDataURL('image/jpeg',.85);};
 window.TT=(a,b,n)=>Array.from({length:n},(_,i)=>a+(b-a)*i/(n-1));1
+/* n frames without drawing (STEP draws each one: slow here) */
+window.FAST=(n,dt=.025)=>{const q=renderer.render;renderer.render=()=>{};try{STEP(n,dt);}finally{renderer.render=q;}};1
