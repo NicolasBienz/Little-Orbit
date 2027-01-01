@@ -31332,19 +31332,18 @@ function mazeTick(dt){const on=!!(state&&state.maze);
   if(!on&&MZ.on){MZ.on=false;mzClear();MZ.lastBuild=null;}
   if(!on)return;
   try{bossTick(dt);}catch(e){if(!window._bossErr){window._bossErr=1;console.error(e);}}
-  if(MZ_TPL&&!MZRD.on&&!MZ.mons.length&&!MZ.respawn.length){for(let i=mzMany(MZ_N_MON);i>0;i--)mzSpawnOne(false);for(let i=mzMany(MZ_N_WALL);i>0;i--)mzSpawnOne(true);}
+  if(MZ_TPL&&!MZRD.on&&!COMZ.g&&!MZ.mons.length&&!MZ.respawn.length){for(let i=mzMany(MZ_N_MON);i>0;i--)mzSpawnOne(false);for(let i=mzMany(MZ_N_WALL);i>0;i--)mzSpawnOne(true);}
   mzRanks();
-  const now=performance.now()/1000,me=fp&&!fp.inRocket?fp.p.clone().normalize():null,cam=camera.position,meCell=me?mzCellOf(me):-1;
-  const meSafe=me?MZ.safe.has(meCell):true;if(me&&!MZRD.on&&MZ.inSafe!==null&&meSafe!==MZ.inSafe)toast(meSafe?'🛡️ The clearing · nothing follows you in here':'🌀 Into the maze · stay out of reach of the purple things');if(me)MZ.inSafe=meSafe;
+  const now=performance.now()/1000,cam=camera.position;let me=fp&&!fp.inRocket?fp.p.clone().normalize():null,meCell=me?mzCellOf(me):-1,meSafe=me?MZ.safe.has(meCell):true;if(me&&!MZRD.on&&MZ.inSafe!==null&&meSafe!==MZ.inSafe)toast(meSafe?'🛡️ The clearing · nothing follows you in here':'🌀 Into the maze · stay out of reach of the purple things');if(me)MZ.inSafe=meSafe;
   while(MZ.respawn.length&&MZ.respawn[0]<now&&MZ_TPL){MZ.respawn.shift();mzSpawnOne(Math.random()<.25);}
-  mzTrack(dt);mzBits(dt);const ign=typeof playerIgnored==='function'&&playerIgnored();
-  const crowd=mzLevel().en;let mk=1;/* bodies made in one frame */for(let i=MZ.mons.length-1;i>=0;i--){const E=MZ.mons[i],w=mzWorld(E),dc=w.distanceTo(cam),near=E.hall||dc<(MZRD.on?38:MZ_VIEW)&&(dc<32||crowd<=1||mzShown(E,cam));MZ.hallE=E.hall?1:0;E.near=fp?w.distanceTo(fp.p.clone().multiplyScalar(R)):99;
-    if(near&&!E.mdl&&MZ_TPL&&mk-->0){MZ.made=1;E.mdl=mzModel();mzPlay(E,'Idle');/* half of them are on a wall when you come */if(!E.wl&&E.near>14&&Math.random()<(E.lurk?1:.4))mzWallPut(E);}mzAim(E,near&&!!E.mdl&&!E.dead);
+  mzTrack(dt);mzBits(dt);let ign=typeof playerIgnored==='function'&&playerIgnored();
+  const crowd=mzLevel().en;let mk=1;/* bodies made in one frame */for(let i=MZ.mons.length-1;i>=0;i--){const E=MZ.mons[i];/* friends out there: whom it is after stands in your place for its turn */if(COMZ.on&&!COMZ.g){const q=COMZ.turn(E);me=q.me;meCell=q.c;meSafe=q.safe;ign=q.ign;}const w=mzWorld(E),dc=w.distanceTo(cam),near=E.hall&&!(COMR.on&&dc>75)||MZRD.on&&COMZ.on&&!COMZ.g&&COMZ.near(E)||dc<(MZRD.on?38:MZ_VIEW)&&(dc<32||crowd<=1||mzShown(E,cam));MZ.hallE=E.hall?1:0;E.near=fp?w.distanceTo(fp.p.clone().multiplyScalar(R)):99;
+    if(near&&!E.mdl&&MZ_TPL&&mk-->0){MZ.made=1;E.mdl=mzModel();mzPlay(E,'Idle');/* half of them are on a wall when you come */if(!E.wl&&!E.coW&&E.near>14&&Math.random()<(E.lurk?1:.4))mzWallPut(E);}mzAim(E,near&&!!E.mdl&&!E.dead);
     if(E.mdl&&near!==(E.mdl.root.parent===MZ.g)){if(near)MZ.g.add(E.mdl.root);else MZ.g.remove(E.mdl.root);}
-    if(E.dead){E.fall+=dt;if(E.mdl)mzPose(E,dt);if(E.fall>2.1){mzMdlOff(E);MZ.mons.splice(i,1);}continue;}if(E.role&&MZRN.role(E,dt,near))continue;/* the Depths' own (13h7) */if(E.hall&&bossHallMon(E,dt))continue;
+    if(E.dead){E.fall+=dt;if(E.mdl)mzPose(E,dt);if(E.fall>2.1){mzMdlOff(E);MZ.mons.splice(i,1);}continue;}if(COMZ.g){COMZ.step(E,dt,near);continue;}if(E.role&&MZRN.role(E,dt,near))continue;/* the Depths' own (13h7) */if(E.hall&&bossHallMon(E,dt))continue;
     const dme=me?w.distanceTo(me.clone().multiplyScalar(R+(E.hall?fp.y||0:0))):1e9,hunt=me&&!ign&&!meSafe&&!(NSM.L.length&&NSM.between(w));
     if(E.mode==='drop'){E.drop.t+=dt;if(E.drop.t>=E.drop.T){E.mode='chase';E.b.vy=-3.4;if(E.near<16)try{sample('impact-medium-soft',{rate:.8,g:.4*(1-E.near/16)});}catch(e){}}if(E.mdl&&near){mzPlay(E,'Idle');mzPose(E,dt);}continue;}
-    if(!near&&E.mode!=='chase'){continue;}
+    if(!near&&E.mode!=='chase'&&!(COMZ.on&&COMZ.near(E))){continue;}
     let speed=0;
     if(E.mode==='attack'){E.clipT+=dt;const dur=mzClip('Bite');if(!E.hitDone&&E.clipT>.5){E.hitDone=true;if(me&&dme<MZ_MS*1.25&&!ign)mzBonk(E,'Bite');}
       if(me){const t=me.clone().addScaledVector(E.p,-me.dot(E.p));if(t.lengthSq()>1e-9)E.h.lerp(t.normalize(),Math.min(1,dt*6)).normalize();}
@@ -31370,7 +31369,7 @@ function mazeTick(dt){const on=!!(state&&state.maze);
     /* it has weight: it gets up to speed and slows down */E.sp=(E.sp||0)+Math.max(-14*dt,Math.min(11*dt,speed-(E.sp||0)));if(E.mode==='jump'||E.mode==='sting')E.sp*=Math.pow(.001,dt);(E.vel||(E.vel=new THREE.Vector3())).copy(E.h).multiplyScalar(E.sp);if(E.wl||E.sp>.02&&!(E.j&&E.j.ph==='fly'))mzRun(E,dt);
     /* keep apart from each other */
     for(const O of MZ.mons){if(E.wl)break;if(O===E||O.dead||O.wl||E.mode==='jump'||mzLegsLeft(E)<2)continue;const dd=O.p.angleTo(E.p)*R;if(dd<2.2&&dd>1e-4){const away=E.p.clone().sub(O.p);away.addScaledVector(E.p,-away.dot(E.p)).normalize();mzStep(E,(2.2-dd)*.5*dt*4,away);}}
-    if(E.mdl&&near){if(E.mode!=='attack'&&E.mode!=='jump'&&E.mode!=='sting')mzPlay(E,'Idle',{ts:1+E.sp*.3});mzPose(E,dt);}}MZ.hallE=0;}
+    if(E.mdl&&near){if(E.mode!=='attack'&&E.mode!=='jump'&&E.mode!=='sting')mzPlay(E,'Idle',{ts:1+E.sp*.3});mzPose(E,dt);}}MZ.hallE=0;if(COMZ.on)COMZ.rest();}
 /* move along the ground, sliding along walls, never into the clearing */
 function mzStep(E,dist,dir){dir=dir||E.h;const ax=new THREE.Vector3().crossVectors(E.p,dir).normalize(),np=E.p.clone().applyAxisAngle(ax,dist/R).normalize(),c=mzCellOf(np);
   if(c!==E.cell){if(!mzPass(E.cell,c)||mzNoGo(c))return false;E.prevCell=E.cell;E.cell=c;if(E.to===c)E.to=-1;}
@@ -31382,7 +31381,8 @@ function mzStep(E,dist,dir){dir=dir||E.h;const ax=new THREE.Vector3().crossVecto
    Whoever makes an enemy or lets one strike asks: mzMany(n) how many, mzHp(n) health, mzFoe(n) damage of an ordinary one, mzBig(n) damage of a boss (after the cap of 20 a blow, which is Easy's).
    Traps, falls and goo on the floor of a room hurt the same everywhere. A leg still comes off at one melee hit. The Red Monster's eyes take mzHp(1) blows each. */
 var MZLV=[{n:'Easy',en:1,hp:1,dmg:1,big:1},{n:'Normal',en:1.5,hp:2,dmg:2,big:3},{n:'Hard',en:3,hp:6,dmg:4,big:6}];
-function mzLevel(){return MZLV[profile&&profile.mzDif|0]||MZLV[0];}
+function mzLevel(){return MZLV[COMZ.lv??(profile&&profile.mzDif|0)]||MZLV[0];}
+/* out there with friends (13zy-co-9out-4maze): on = somebody is, g = I'm a guest and the monsters are the host's, lv = the host's difficulty. Alone all of it is off */var COMZ={on:false,g:false,lv:null};
 /* a fraction left over is a chance, so 3 at 1.5 are 4 or 5 */
 function mzMany(n){const q=n*mzLevel().en,w=Math.floor(q+1e-6);return w+(Math.random()<q-w-1e-6?1:0);}
 function mzHp(n){return n*mzLevel().hp;}
@@ -31472,7 +31472,7 @@ function mzLose(E,i,dir){const p=MZP[i],M=E.mdl,at=mzPartPos(E,i);if(M){M.root.u
     g.position.copy(at);MZ.g.add(g);const up=E.p.clone(),d=at.clone().sub(E.p.clone().multiplyScalar(R)).normalize();MZ_FLY.push({g,t:0,v:d.multiplyScalar(2.2).addScaledVector(up,3.6).addScaledVector(dir||up,1.2),ax:new THREE.Vector3().randomDirection(),r0:R+.12});}
   if(E.aim){const k=ENEMIES.indexOf(E.aim[i]);if(k>=0)ENEMIES.splice(k,1);}mzGoo(at,22);purpleVoice('legoff',E,{force:1});
   if(p.id==='head'){mzDie(E);return;}if(p.id==='tail'){E.tail=null;if(E.mode==='sting')E.mode='chase';}}
-function mzDie(E){if(E.dead)return;needKill();xpKill(40);E.dead=true;E.fall=0;E.tail=null;mzAim(E,false);if(E.mdl)mzPlay(E,'Idle',{ts:.2});if(!E.hall)MZ.respawn.push(performance.now()/1000+45);purpleVoice('death',E,{force:1});}
+function mzDie(E){if(E.dead)return;if(!(COMZ.on&&COMZ.far(E))){needKill();xpKill(40);}E.dead=true;E.fall=0;E.tail=null;mzAim(E,false);if(E.mdl)mzPlay(E,'Idle',{ts:.2});if(!E.hall)MZ.respawn.push(performance.now()/1000+45);purpleVoice('death',E,{force:1});}
 /* purple drops */
 var MZG_G=null,MZG_P=[];
 function mzGoo(at,n){if(!MZG_G){MZG_G=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),new THREE.MeshStandardMaterial({color:0x9b3fe0,roughness:.25,emissive:0x2a0846}),90);MZG_G.frustumCulled=false;MZG_G.raycast=()=>{};MZG_G.count=0;scene.add(MZG_G);}const up=at.clone().normalize();for(let i=0;i<n&&MZG_P.length<90;i++)MZG_P.push({p:at.clone(),v:new THREE.Vector3().randomDirection().multiplyScalar(1+2.2*Math.random()).addScaledVector(up,1.5+1.5*Math.random()),s:.03+.05*Math.random(),t:0});}
@@ -31510,7 +31510,7 @@ function mzShadows(){let n=0;const L=MZ.on?MZ.mons:[];if(fp&&L.length&&(MZSH.w=(
 /* above ground: how wild it is where you are. Near the landing they hit half as hard and leave more time in between, from 120 m on it is 1 */
 /* the first trips are kinder (13h9g) */var mzKind=()=>1;
 function mzWild(){if(!fp||!state.maze)return 1;const L=state.landing;return .5+.5*mzKind()*wrSS(35,120,(mzWild.v||(mzWild.v=new THREE.Vector3())).set(L[0],L[1],L[2]).angleTo(fp.p)*R);}
-function mzTurn(E){if(E.hall||E.role==='boss')return true;const now=performance.now()/1000;if(now<(MZ.trT||0))return false;let n=0;for(const O of MZ.mons)if(O!==E&&!O.dead&&(O.mode==='attack'||O.mode==='jump'||O.mode==='sting'))n++;if(n>=2)return false;MZ.trT=now+(MZRD.on?Math.max(.5,1-.04*(MZRD.run?MZRD.run.d:1)):2-mzWild())*(mzSide(E)>.9?1.5:1);return true;}
+function mzTurn(E){if(E.hall||E.role==='boss')return true;const now=performance.now()/1000;if(now<(MZ.trT||0))return false;let n=0;for(const O of MZ.mons)if(O!==E&&!O.dead&&O.co===E.co&&(O.mode==='attack'||O.mode==='jump'||O.mode==='sting'))n++;if(n>=2)return false;MZ.trT=now+(MZRD.on?Math.max(.5,1-.04*(MZRD.run?MZRD.run.d:1)):2-mzWild())*(mzSide(E)>.9?1.5:1);return true;}
 function mzRanks(){const L=MZ.rk||(MZ.rk=[]);L.length=0;for(const E of MZ.mons)if(!E.dead&&E.near<14&&E.mode!=='wander'&&E.mode!=='idle')L.push(E.near);L.sort((a,b)=>a-b);MZ.hold=L[2]??1e9;/* and only so many come after you: 2 near the landing, 5 far from it (one you have hurt always does) */MZ.hn=L.length;MZ.hc=MZRD.on?99:Math.round(6*mzWild()*mzLevel().en)-1;}
 const mzHold=(E,d)=>!E.hall&&!E.role&&d<6.5&&d>MZ.hold+.4;
 /* a leap from a wall or from where you aren't looking is announced: a snarl on that side, a crouch twice as long, and never two of them at once */
@@ -32468,7 +32468,7 @@ const at=(W,s,o)=>{const S=W.S,m=S.length-1;let i=o===W?W.i||0:Math.min(m-1,Math
 const place=(E,W)=>{W.i=at(W,W.s,W);if(W.c!=null)return top(E,W);const a=W.a,tk=Math.max(0,Math.min(1,a-A1+1.1)),ph=Math.max(0,Math.min(PI/2,a/RC)),sn=Math.sin(ph),cs=Math.cos(ph),g=_b.copy(W.x).normalize().clone(),out=a<0?RC-a:RC*(1-sn),y=a<0?0:RC*(1-cs)+Math.max(0,a-QA);W.y=y;
   W.P.copy(W.x).addScaledVector(W.n,out+(TA-W0)*tk*tk*(3-2*tk)*(tk>0?1:0)).setLength(R+y+(y<.01?Math.max(0,groundH(g)):0));W.up.copy(W.n).multiplyScalar(sn).addScaledVector(g,cs).normalize();const ct=Math.cos(W.th),st=Math.sin(W.th);W.f.copy(W.t).multiplyScalar(ct).addScaledVector(W.n,-cs*st).addScaledVector(g,sn*st);W.f.addScaledVector(W.up,-W.f.dot(W.up)).normalize();
   E.p.copy(W.P).normalize();E.h.copy(W.t).multiplyScalar(ct).addScaledVector(W.n,-Math.max(.05,cs)*st);E.h.addScaledVector(E.p,-E.h.dot(E.p)).normalize();const c=W.C[W.i];if(c!==E.cell){E.prevCell=E.cell;E.cell=c;}E.to=-1;};
-const top=(E,W)=>{const g=_b.copy(W.x).normalize().clone(),c=Math.cos(W.c),n=Math.sin(W.c),l=Math.hypot(TA*n,TB*c),ct=Math.cos(W.th),st=Math.sin(W.th);W.y=TY+TB*n;W.P.copy(W.x).addScaledVector(W.n,TA*c-W0).setLength(R+W.y);W.up.copy(W.n).multiplyScalar(c/TA).addScaledVector(g,n/TB).normalize();W.f.copy(W.t).multiplyScalar(ct).addScaledVector(W.n,-TA*n/l*st).addScaledVector(g,TB*c/l*st).normalize();E.p.copy(W.P).normalize();E.h.copy(W.t).multiplyScalar(ct).addScaledVector(W.n,-Math.max(.05,n)*st);E.h.addScaledVector(E.p,-E.h.dot(E.p)).normalize();E.cell=c>0?W.go.p.c:W.go.m;E.to=-1;};
+globalThis.mzWallAt=place;const top=(E,W)=>{const g=_b.copy(W.x).normalize().clone(),c=Math.cos(W.c),n=Math.sin(W.c),l=Math.hypot(TA*n,TB*c),ct=Math.cos(W.th),st=Math.sin(W.th);W.y=TY+TB*n;W.P.copy(W.x).addScaledVector(W.n,TA*c-W0).setLength(R+W.y);W.up.copy(W.n).multiplyScalar(c/TA).addScaledVector(g,n/TB).normalize();W.f.copy(W.t).multiplyScalar(ct).addScaledVector(W.n,-TA*n/l*st).addScaledVector(g,TB*c/l*st).normalize();E.p.copy(W.P).normalize();E.h.copy(W.t).multiplyScalar(ct).addScaledVector(W.n,-Math.max(.05,n)*st);E.h.addScaledVector(E.p,-E.h.dot(E.p)).normalize();E.cell=c>0?W.go.p.c:W.go.m;E.to=-1;};
 const fresh=o=>Object.assign(o,{x:new V3(),n:new V3(),t:new V3(),P:new V3(),up:new V3(),f:new V3()});
 const hunts=E=>E.mode==='chase'||E.mode==='jump'||E.mode==='sting'||E.mode==='attack';
 const plan=E=>hunts(E)&&fp?cellsTo(E.cell,mzCellOf(fp.p),16):null;
@@ -32507,7 +32507,7 @@ globalThis.mzFoot=(W,q)=>{if(W.c!=null||W.a>A1-1.4)return topFoot(W,q);at(W,W.s+
 {const t0=mazeTick;mazeTick=function(dt){t0(dt);if(MZ.on)mzShadows();else if(MZSH.w){MZSH.w=0;for(const m of MZSH)m.visible=false;}};}
 
 /* knocked out above ground: when you come to in the clearing, those that got you don't stand waiting at its edge; whoever is near it has gone elsewhere (it's behind the black picture) */
-{const w0=hpWake;hpWake=function(){w0();if(!MZ.on||MZRD.on||!state.maze)return;profile.hp=hpMax();const L=new THREE.Vector3(...state.landing).normalize();for(const E of MZ.mons){if(E.dead||E.hall||E.role||E.p.angleTo(L)*R>38)continue;E.cell=mzRandomCell(40);E.p.copy(mzCellDir(E.cell));E.h.addScaledVector(E.p,-E.h.dot(E.p)).normalize();E.prevCell=E.to=-1;E.mode='wander';E.wl=E.j=E.tail=E.drop=null;E.hop=E.sp=E.mad=0;if(E.vel)E.vel.set(0,0,0);}};}
+{const w0=hpWake;hpWake=function(){w0();if(!MZ.on||MZRD.on||!state.maze)return;profile.hp=hpMax();if(COMZ.g)return;mzAway();};globalThis.mzAway=()=>{const L=new THREE.Vector3(...state.landing).normalize();for(const E of MZ.mons){if(E.dead||E.hall||E.role||E.p.angleTo(L)*R>38)continue;E.cell=mzRandomCell(40);E.p.copy(mzCellDir(E.cell));E.h.addScaledVector(E.p,-E.h.dot(E.p)).normalize();E.prevCell=E.to=-1;E.mode='wander';E.wl=E.j=E.tail=E.drop=null;E.hop=E.sp=E.mad=0;if(E.vel)E.vel.set(0,0,0);}};}
 /* ---------- the purple monsters' voices (13h1c) ----------
    A wet alien screech over a lion's chest, our own: recordings and how they were made: tools/monsters/voices.py (sounds/pm-*.mp3).
    purpleVoice(kind,m,{g loudness, r higher (1), size, far metres, at seconds from now, force:1 past the pauses}) → how many seconds it lasts, 0 if nothing is heard (so a jaw can follow it: open it only for that long).
@@ -32767,11 +32767,12 @@ function fadeTick(dt){const X=MZRD.tr;if(!X)return;X.t+=dt;VIT.inv=Math.max(VIT.
 /* a run: a new one, or the one you left at a hatch */
 MZRN.done=r=>!!(r&&r.offer&&r.offer.d===r.d);
 MZRN.start=(o={})=>{const s=S();if(o.run&&MZRN.done(o.run))o.run.back=1;/* he had finished that floor: he stands at its hatch again, bag and choice as they were */else if(o.run&&o.run.b0){/* picked up again: that floor starts afresh, with what he had when he came to it */const c=JSON.parse(JSON.stringify(o.run.b0));Object.assign(o.run,c);o.run.offer=null;}const run=MZRD.run=o.run||{d:o.d||1,seed:MZRN.nx(),ord:MZRN.ord(MZRN.nx()),rel:{},bag:{},t:0,kills:0,hits:0,n0:o.d||1,...(o.x||{})};if(!o.run){s.nx=null;s.ls=run.ord?run.ord[0]:0;}if(!o.run&&MZRN.onStart)MZRN.onStart(run);floor(run);return run;};
-function floor(run){const T=MZR_TH[MZRN.look(run.d,run.ord)],W=MZRN.TW[run.tw];MZRN.fade(()=>{const F=MZRN.gen((run.seed+run.d*104729)>>>0,run.d,state.mzrF,run);swapIn(F);const bk=run.back;delete run.back;run.hits=0;if(!bk)run.b0=JSON.parse(JSON.stringify({bag:run.bag,rel:run.rel,key:run.key||0,kills:run.kills,n:run.n||{}}));if(run.rel.ring&&!bk)run.key=(run.key||0)+1;const a=F.st.cells[0],b=F.st.cells[3]??F.st.cells[1],mid=mzCellDir(a,new V3()).add(mzCellDir(b,new V3())).normalize(),D=F.st.doors[0];MZRN.stand(mid.clone().multiplyScalar(R),MZRN.at(D.c),3.4);if(bk&&F.hatchAt){const h=F.hatchAt.clone().normalize(),c=F.ht.cells.map(q=>mzCellDir(q,new V3())).sort((a,b)=>b.angleTo(h)-a.angleTo(h))[0];MZRN.stand(h.clone().lerp(c,Math.min(1,2.6/R/Math.max(1e-6,h.angleTo(c)))),h);/* he had got in here, so its door is open again (a guardian's door, a lever's), and a guardian who is beaten doesn't come back */for(const D of F.doors)if(D.R===F.ht)MZRN.door(D.i,true,1);if(F.guard&&MZRN.hall())MZRN.hall().st=2;MZRN.after(()=>{if(MZRD.run===run)MZRN.hatch();},700);}S().run=run;MZRN.save();MZRN.hud(1);},`Depth ${run.d}`,T.n+(run.d%3===0?' · Guardian':W?' · '+W.n:''),W?1.5:.9,W?W.t:'');try{sample('whoosh-medium-hard',{g:.5,rate:.6});sample('impact-heavy-soft',{g:.5,rate:.7,at:.9});}catch(e){}}
+function floor(run){const T=MZR_TH[MZRN.look(run.d,run.ord)],W=MZRN.TW[run.tw];MZRN.fade(()=>{const F=MZRN.gen((run.seed+run.d*104729)>>>0,run.d,state.mzrF,run);swapIn(F);const bk=run.back;delete run.back;run.hits=0;if(!bk)run.b0=JSON.parse(JSON.stringify({bag:run.bag,rel:run.rel,key:run.key||0,kills:run.kills,n:run.n||{}}));if(run.rel.ring&&!bk)run.key=(run.key||0)+1;const a=F.st.cells[0],b=F.st.cells[3]??F.st.cells[1],mid=mzCellDir(a,new V3()).add(mzCellDir(b,new V3())).normalize(),D=F.st.doors[0];MZRN.stand(mid.clone().multiplyScalar(R),MZRN.at(D.c),3.4);if(bk&&F.hatchAt){const h=F.hatchAt.clone().normalize(),c=F.ht.cells.map(q=>mzCellDir(q,new V3())).sort((a,b)=>b.angleTo(h)-a.angleTo(h))[0];MZRN.stand(h.clone().lerp(c,Math.min(1,2.6/R/Math.max(1e-6,h.angleTo(c)))),h);/* he had got in here, so its door is open again (a guardian's door, a lever's), and a guardian who is beaten doesn't come back */for(const D of F.doors)if(D.R===F.ht)MZRN.door(D.i,true,1);if(F.guard&&MZRN.hall())MZRN.hall().st=2;MZRN.after(()=>{if(MZRD.run===run)MZRN.hatch();},700);}if(!run.co)/* with friends: not the one in his own save */S().run=run;MZRN.save();MZRN.hud(1);},`Depth ${run.d}`,T.n+(run.d%3===0?' · Guardian':W?' · '+W.n:''),W?1.5:.9,W?W.t:'');try{sample('whoosh-medium-hard',{g:.5,rate:.6});sample('impact-heavy-soft',{g:.5,rate:.7,at:.9});}catch(e){}}
 MZRN.next=tw=>{const r=MZRD.run;if(!r||MZRD.tr)return;r.tw=tw||null;r.d++;r.hp=hpNow();floor(r);};
 /* home with the bag */
 MZRN.home=()=>{const r=MZRD.run;if(!r||MZRD.tr)return;MZRN.fade(()=>{const b={...r.bag};finish(r,true);if(Object.keys(b).length)lootGive(b);},'Home','with the bag',.5);};
-function finish(r,won){const s=S();if(MZRN.tease)try{r.tz=MZRN.tease(r,won);}catch(e){console.error(e);}s.run=null;MZRD.run=null;MZRN.relOff();swapOut();const L=new V3(...state.landing),h=MZRN.hatchAt?MZRN.hatchAt():L.clone().applyAxisAngle(basisAt(L)[0],3/R);MZRN.stand(h,L);profile.hp=Math.min(hpNow(),hpMax());if(MZRN.onEnd)MZRN.onEnd(r,won);MZRN.save();MZRN.hud(1);}
+function finish(r,won){const s=S();if(MZRN.tease)try{r.tz=MZRN.tease(r,won);}catch(e){console.error(e);}if(!r.co)s.run=null;MZRD.run=null;MZRN.relOff();swapOut();const L=new V3(...state.landing),h=MZRN.hatchAt?MZRN.hatchAt():L.clone().applyAxisAngle(basisAt(L)[0],3/R);MZRN.stand(h,L);profile.hp=Math.min(hpNow(),hpMax());if(MZRN.onEnd)MZRN.onEnd(r,won);MZRN.save();MZRN.hud(1);}
+MZRN.finish=finish;
 /* fainted: what's in the bag stays down there */
 {const w0=hpWake;hpWake=function(){const r=MZRD.on?MZRD.run:null;if(r){finish(r,false);}w0();if(r){if(MZRN.wake)MZRN.wake();}};}
 /* to the title screen in the middle of a floor: he can go on later, from where that floor began */
@@ -32968,11 +32969,11 @@ let LIVE=[],URN=[],HALL=null;MZRN.live=()=>LIVE;
 const mid=Rm=>{const o=new V3();for(const c of Rm.cells)o.add(mzCellDir(c,_a));o.normalize();const F=MZRN.fr(Rm.cells[0]),x=F.x.clone().addScaledVector(o,-F.x.dot(o)).normalize();return{o,x,z:new V3().crossVectors(x,o).multiplyScalar(new V3().crossVectors(x,o).dot(F.z)<0?-1:1)};};MZRN.mid=mid;
 MZRN.roomsOff=()=>{for(const u of URN)u.gone();for(const D of(MZRD.F?MZRD.F.doors:[]))if(D.en){const k=ENEMIES.indexOf(D.en);if(k>=0)ENEMIES.splice(k,1);D.en=null;}URN=[];LIVE=[];HALL=null;MZRN.things.length=0;MZRN.solids.length=0;if(MZRN.folkOff)MZRN.folkOff();};
 MZRN.rooms=F=>{doors(F);const g=G();
-  {/* the way in */const W=mid(F.st),l=mesh('ladder');MZRN.set(l,W,0,-1.9);g.add(l);let been=0;LIVE.push({g:l,tick(dt){been+=dt;}});MZRN.add({p:MZRN.at(W,0,-1.9),r:1.9,last:1,/* anything else in reach comes first, and never the first thing you read down here */t:()=>been>12?'Give up · leave the bag':null,use(){MZRN.panel(`<h2>Give up?</h2><p class="n">The bag stays down here.</p><div class="rw"><button data-f="no">Stay</button><button class="bad" data-f="yes">Leave without it</button></div>`,k=>{MZRN.shut();if(k==='yes')MZRN.quit();},{w:420});}});}
+  {/* the way in */const W=mid(F.st),l=mesh('ladder');MZRN.set(l,W,0,-1.9);g.add(l);let been=0;LIVE.push({g:l,tick(dt){been+=dt;}});MZRN.add({p:MZRN.at(W,0,-1.9),r:1.9,last:1,/* anything else in reach comes first, and never the first thing you read down here */t:()=>been>12&&!COMZ.on?'Give up · leave the bag':null,use(){MZRN.panel(`<h2>Give up?</h2><p class="n">The bag stays down here.</p><div class="rw"><button data-f="no">Stay</button><button class="bad" data-f="yes">Leave without it</button></div>`,k=>{MZRN.shut();if(k==='yes')MZRN.quit();},{w:420});}});}
   {/* the way on */const W=mid(F.ht),h=mesh('hatch'),lid=mesh('lid');MZRN.set(h,W);lid.position.set(0,.10,-1.30);h.add(lid);g.add(h);LIVE.push({g:h,tick(dt){const n=fp&&h.position.distanceTo(_a.copy(fp.p).multiplyScalar(R))<4.5?1:0;h.o=(h.o||0)+(n-(h.o||0))*Math.min(1,dt*5);lid.rotation.x=-1.75*h.o;}});MZRN.add({p:h.position,r:2.7,t:'Home or deeper',use(){MZRN.hatch&&MZRN.hatch();}});F.hatchAt=h.position;MZRD.lamps.push({w:MZRN.at(W,0,0,2.4),d:0,L:[0xffe0a0,6,12,0],k:'mzrh'});}
   for(const P of F.put){const c=P.c;
-   if(P.k==='key'){const pl=mesh('plinth');MZRN.set(pl,MZRN.fr(c));g.add(pl);MZRN.solid(pl,.45);const k=mesh('key');k.position.y=1.42;pl.add(k);let got=false;LIVE.push({g:pl,tick(dt){k.rotation.y+=dt*1.8;k.position.y=1.42+.07*Math.sin(T()*2.2);if(!got&&_a.copy(fp.p).multiplyScalar(R).distanceTo(pl.position)<2.2){got=true;pl.remove(k);MZRN.gotKey(pl.position.clone().setLength(R+1.4));}}});}
-   else if(P.k==='lever'){const b=mesh('lever'),s=mesh('stick');MZRN.set(b,MZRN.fr(c));s.position.y=.55;s.rotation.x=-.75;b.add(s);g.add(b);MZRN.solid(b,.5,.5);let k=0;LIVE.push({g:b,tick(dt){if(k)s.rotation.x+=(.75-s.rotation.x)*Math.min(1,dt*9);}});const th=MZRN.add({p:b.position,r:2.2,mk:1,t:'Pull',use(){if(k)return;k=1;th.off();snd('mechanical-switch-heavy',{g:.8});const D=F.doors[P.door];MZRN.after(()=>{if(MZRD.F!==F)return;MZRN.door(P.door,true);toast(D.R===F.ht?'The way down is open':'A gate opens somewhere');},350);}});}
+   if(P.k==='key'){const pl=mesh('plinth');MZRN.set(pl,MZRN.fr(c));g.add(pl);MZRN.solid(pl,.45);const k=mesh('key');k.position.y=1.42;pl.add(k);let got=false;P.take=()=>{if(!got){got=true;pl.remove(k);}return pl.position;};LIVE.push({g:pl,tick(dt){k.rotation.y+=dt*1.8;k.position.y=1.42+.07*Math.sin(T()*2.2);if(!got&&_a.copy(fp.p).multiplyScalar(R).distanceTo(pl.position)<2.2){got=true;pl.remove(k);MZRN.gotKey(pl.position.clone().setLength(R+1.4));}}});}
+   else if(P.k==='lever'){const b=mesh('lever'),s=mesh('stick');MZRN.set(b,MZRN.fr(c));s.position.y=.55;s.rotation.x=-.75;b.add(s);g.add(b);MZRN.solid(b,.5,.5);let k=0;P.pull=()=>{if(!k){k=1;th.off();}};LIVE.push({g:b,tick(dt){if(k)s.rotation.x+=(.75-s.rotation.x)*Math.min(1,dt*9);}});const th=MZRN.add({p:b.position,r:2.2,mk:1,t:'Pull',use(){if(k)return;k=1;th.off();snd('mechanical-switch-heavy',{g:.8});const D=F.doors[P.door];MZRN.after(()=>{if(MZRD.F!==F)return;MZRN.door(P.door,true);toast(D.R===F.ht?'The way down is open':'A gate opens somewhere');},350);}});}
    else if(P.k==='chest'){if(P.m&&MZRN.mimic)MZRN.mimic(c,F);else chest(c,F,{tier:P.tier});}
    else if(P.k==='secret')chest(c,F,{tier:1});
    else if(P.k==='urns')urns(P,F);
@@ -33012,10 +33013,11 @@ function shrine(Rm,W,F){const b=mesh('idol'),j=mesh('gem'+Rm.sub),d=F.d;MZRN.set
   const D=[{t:'30 health → 1 relic',go(){if(hpNow()<=31){toast('You need more than 30 health');return 0;}profile.hp=hpNow()-30;hpPop('-30',false);const o=MZRN.draw&&MZRN.draw(1)[0];if(o)MZRN.addRel(o);return 1;}},{t:`₵${fmt(c)} → full health`,go(){if(hpNow()>=hpMax()){toast('You\'re fine');return 0;}if(!MZRN.pay(c))return 0;heal(hpMax());return 1;}},{t:'Monsters ×1.3 · loot ×2 on this floor',go(){run().loot=2;run().hard=1.3;run().curse=d;return 1;}}][Rm.sub];
   const th=MZRN.add({p:b.position,r:2.5,t:()=>D.t,use(){if(done||!D.go())return;done=true;th.off();MZRN.count('shrines');usePuff(['#ff5a6a','#ffd24a','#b06aff'][Rm.sub]);if(Rm.sub)cue('mazeShrine');for(let i=0;i<14;i++)MZRN.bit('spark',b.position.clone().setLength(R+1.4),.08,W.o,2.5);MZRN.hud(1);}});}
 /* ================= halls that lock ================= */
-function hallTick(dt){const H=HALL,F=MZRD.F;if(!H||!fp||VIT.down)return;const grate=o=>F.doors.forEach(D=>{if(D.k==='grate')MZRN.door(D.i,o);});
+function hallTick(dt){const H=HALL,F=MZRD.F;if(!H||!fp)return;const grate=o=>F.doors.forEach(D=>{if(D.k==='grate')MZRN.door(D.i,o);}),won=()=>{H.st=2;grate(true);MZRN.count(F.guard?'guardians':'halls');F.doors.forEach(D=>{if(D.k==='guard')MZRN.door(D.i,true);});cue('mazeHall');const C=chest(F.hall.cells[0],F,{W:H.W,tier:F.guard||H.B?2:1,key:F.hall.prize==='key'});MZRN.bit('gold',C.p,.1,H.W.o,2);if(MZRN.onHall)MZRN.onHall(F);};
+  if(COMZ.on)return COMZ.hall(dt,H,F,grate,won);if(VIT.down)return;
   if(H.st===0){const c=mzCellOf(fp.p);if(!F.hall.cells.includes(c))return;for(const D of F.hall.doors)if(_a.copy(fp.p).multiplyScalar(R).distanceTo(_b.copy(D.W.o).multiplyScalar(R))<2.4)return;H.st=1;H.t=0;H.w=0;grate(false);if(H.B){H.B.start();MZRN.pop(H.W.o.clone().multiplyScalar(R+5),H.B.name,'#ff9a8a');return;}if(MZRN.onAmbush)MZRN.onAmbush();if(F.guard){MZRN.guardian&&(H.E=MZRN.guardian(H.W,F));}else toast('The gates shut');return;}
   if(H.st===1){H.t+=dt;if(H.B){if(!H.B.dead)return;}else if(F.guard){if(H.E&&!H.E.dead&&MZ.mons.includes(H.E)||H.t<1.5)return;}else{const n=MZ.mons.filter(E=>E.hall&&!E.dead).length,W=F.d<4?2:3;if(n)return;if(H.w<W&&MZRN.wave){if((H.p=(H.p||.9)-dt)>0)return;H.p=1.2;H.w++;MZRN.wave(H.W,Math.min(6,2+Math.floor(F.d/4)+(H.w>1?1:0)),true);return;}}
-   H.st=2;grate(true);MZRN.count(F.guard?'guardians':'halls');F.doors.forEach(D=>{if(D.k==='guard')MZRN.door(D.i,true);});cue('mazeHall');const C=chest(F.hall.cells[0],F,{W:H.W,tier:F.guard||H.B?2:1,key:F.hall.prize==='key'});MZRN.bit('gold',C.p,.1,H.W.o,2);if(MZRN.onHall)MZRN.onHall(F);}}
+   won();}}
 MZRN.hall=()=>HALL;
 /* what hits you down here grows with the depth */
 MZRN.dmg=n=>n*(.72+.062*(MZRD.F.d-1));
@@ -33113,10 +33115,10 @@ function calc(E,o){let m=1;const me=fp?_a.copy(fp.p).multiplyScalar(R):null,d=me
     if(has('hop')&&!o.chain){let from=E,p=at.clone(),seen=[E],dm2=x.dmg*.6;for(let k=0;k<has('hop');k++){let b=null,bd=7;for(const Q of MZ.mons){if(Q.dead||seen.includes(Q)||!Q.aim)continue;const q=mzWorld(Q).distanceTo(p);if(q<bd&&mzLine(from.p,Q.p)){bd=q;b=Q;}}if(!b)break;seen.push(b);const q=mzWorld(b).setLength(R+.7);MZRN.streak(p,q);MZRN.harm(b,dm2,q.clone().sub(p).normalize(),{chain:1});from=b;p=q;}}}
    if(MZRN.onHit&&MZRN.onHit(E,i,x)===false)return;h0(E,i,x);};
  /* hurt by something that isn't aimed: a trap, a pop, a jump of the skipping stone */
- MZRN.harm=(E,dmg,dir,o={})=>{if(E.dead)return;if(o.trap&&has('trap'))dmg*=1+2*has('trap');mzHitPart(E,E.part[HEAD]>0?HEAD:E.part.findIndex(v=>v>0),{dmg,dir,raw:1,p:mzWorld(E).setLength(R+.8),trap:o.trap});};
+ MZRN.harm=(E,dmg,dir,o={})=>{if(E.dead||COMZ.g&&o.trap)return;if(o.trap&&has('trap'))dmg*=1+2*has('trap');mzHitPart(E,E.part[HEAD]>0?HEAD:E.part.findIndex(v=>v>0),{dmg,dir,raw:1,p:mzWorld(E).setLength(R+.8),trap:o.trap});};
  const d0=mzDie;mzDie=function(E){if(!MZRD.on||!MZRD.run)return d0(E);if(E.dead)return;needKill(false,.15)/* ten and more a floor: dirty and tripping after three minutes otherwise */;E.dead=true;E.fall=0;E.tail=null;mzAim(E,false);if(E.mdl)mzPlay(E,'Idle',{ts:.2});MZRN.killed(E);};}
-MZRN.killed=E=>{const r=MZRD.run,F=MZRD.F,p=mzWorld(E).setLength(R+.7);r.kills=(r.kills||0)+1;r.streak=(r.streak||0)+1;MZRN.count('kills');xpKill(Math.round((E.xp||14)*1.3*(1+.05*F.d)));MZRN.at_('pop-large-out',p,{g:.6,rate:.8});for(let k=0;k<8;k++)MZRN.bit('purple',p,.12,null,2.5);if(!E.poor)MZRN.give({credits:Math.max(1,Math.round((E.pay||5)*(1+.24*F.d)*(.8+.4*Math.random())*MZRN.lootK()))},p);
-  if(has('vamp'))heal(4*has('vamp'));if(has('hot'))MZRD.hotT=MZRD.t+4;if(chain<4){chain++;if(has('boom')){MZRN.splash(p,2.5,0xff8a3c);MZRN.at_('celebration-popper',p,{g:.5});MZRN.blast(p,2.5,3*has('boom')*(1+.06*F.d),{not:E});}chain--;}if(has('split'))for(let k=0;k<3*has('split');k++){const u=p.clone().normalize(),v=new V3().randomDirection();v.addScaledVector(u,-v.dot(u)).normalize().multiplyScalar(11).addScaledVector(u,1.5);MZRN.orb(p.clone().addScaledVector(v,.04),v,.7,{ric:1});}if(MZRN.onKill)MZRN.onKill(E,p);};
+MZRN.killed=E=>{const r=MZRD.run,F=MZRD.F,p=mzWorld(E).setLength(R+.7);/* friends: paid is who hit it or stands near; what his relics do on a kill only he who did it */const no=COMZ.on&&COMZ.far(E),fx=!(COMZ.on&&COMZ.rem());if(no){MZRN.monOff(E);if(E.role==='boss')MZRN.bar(null);MZRN.at_('pop-large-out',p,{g:.6,rate:.8});return;}r.kills=(r.kills||0)+1;r.streak=(r.streak||0)+1;MZRN.count('kills');xpKill(Math.round((E.xp||14)*1.3*(1+.05*F.d)));MZRN.at_('pop-large-out',p,{g:.6,rate:.8});for(let k=0;k<8;k++)MZRN.bit('purple',p,.12,null,2.5);if(!E.poor)MZRN.give({credits:Math.max(1,Math.round((E.pay||5)*(1+.24*F.d)*(.8+.4*Math.random())*MZRN.lootK()))},p);
+  if(!fx){if(MZRN.onKill)MZRN.onKill(E,p);return;}if(has('vamp'))heal(4*has('vamp'));if(has('hot'))MZRD.hotT=MZRD.t+4;if(chain<4){chain++;if(has('boom')){MZRN.splash(p,2.5,0xff8a3c);MZRN.at_('celebration-popper',p,{g:.5});MZRN.blast(p,2.5,3*has('boom')*(1+.06*F.d),{not:E});}chain--;}if(has('split'))for(let k=0;k<3*has('split');k++){const u=p.clone().normalize(),v=new V3().randomDirection();v.addScaledVector(u,-v.dot(u)).normalize().multiplyScalar(11).addScaledVector(u,1.5);MZRN.orb(p.clone().addScaledVector(v,.04),v,.7,{ric:1});}if(MZRN.onKill)MZRN.onKill(E,p);};
 /* loot: credits here, amber in 13h5's loot */
 MZRN.lootK=()=>1+.3*has('purse')+(MZRN.upv?.06*MZRN.upv('greed'):0);
 {const g0=MZRN.give;MZRN.give=(o,p)=>{if(MZRD.run&&o.mzamber&&has('amber')){const x=o.mzamber*(1+.4*has('amber'));o={...o,mzamber:Math.floor(x)+(Math.random()<x%1?1:0)};}g0(o,p);};}
@@ -33175,10 +33177,11 @@ const RL={runt:{sc:.56,k:.34,spd:1.18,dmg:.45,pay:2.2,xp:6},prowl:{sc:1,k:1,spd:
 const grow=d=>(1+.14*(Math.min(d,15)-1))*Math.pow(1.075,Math.max(0,d-15));
 MZRN.spawn=(c,role,o={})=>{const L=RL[role],d=MZRD.F.d,k=mzHp(L.k)*grow(d)*(MZRD.run.curse===d?1.3:1),W=MZRN.fr(c),p=MZRN.at(W,o.x||0,o.z||0,0).normalize(),h=new V3().randomDirection();h.addScaledVector(p,-h.dot(p)).normalize();
   const E={p,cell:mzCellOf(p),prevCell:-1,to:-1,h,mode:'wander',k,part:MZP.map(q=>q.hp*k),b:{y:0,vy:0,pt:0,vp:0,rl:0,vr:0,off:0,roll:0},near:99,dead:false,fall:0,idleT:0,atkT:0,jumpT:0,cur:null,clipT:0,mdl:null,hitDone:false,sq:0,role,sc:L.sc,spd:L.spd*(1+.012*Math.min(20,d)),dmg:L.dmg,pay:L.pay,xp:L.xp,side:Math.random()<.5?-1:1,ph:Math.random()*6,...o.e};
-  if(role==='shield'){E.sh=E.sh0=mzHp(7)*grow(d);wear(E,E.plate=mesh('wShield'),BACK,[0,1.0,1.42]);}
+  if(role==='shield')E.sh=E.sh0=mzHp(7)*grow(d);dress(E);MZ.mons.push(E);return E;};
+const dress=MZRN.dress=E=>{const role=E.role,p=E.p;
+  if(role==='shield'){wear(E,E.plate=mesh('wShield'),BACK,[0,1.0,1.42]);}
   if(role==='lamp'){E.lan=mesh('wLamp');wear(E,E.lan,TAIL,[-.12,1.70,.30]);E.L={w:p.clone().multiplyScalar(R+1.6),d:0,L:[0xffc060,5,11,0],k:'mzrl'};MZRD.lamps.push(E.L);E.lampEn={r:.34,pos:()=>_c.setFromMatrixPosition(E.lan.matrixWorld).clone(),hit:()=>lampOut(E)};}
-  if(role==='thief')wear(E,mesh('wSack'),BACK,[0,.98,-.02]);
-  MZ.mons.push(E);return E;};
+  if(role==='thief')wear(E,mesh('wSack'),BACK,[0,.98,-.02]);};
 /* which ones this deep, as groups */
 const pick=(L,r=Math.random)=>{let s=L.reduce((a,x)=>a+x[0],0)*r();return(L.find(x=>(s-=x[0])<=0)||L[0])[1];};
 const crew=d=>pick([[d<3?3:1.6,['runt','runt','runt']],[2,['prowl']],[d>=2?1.4:0,['prowl','runt','runt']],[d>=3?1.5:0,['spit','runt']],[d>=4?1.6:0,['shield','spit']],[d>=4?1:0,['shield','prowl']],[d>=5?1.3:0,['lamp','runt','runt']],[d>=7?1:0,['lamp','prowl','prowl']],[d>=8?1.2:0,['shield','shield','spit']],[d>=11?1.4:0,['prowl','prowl','spit','spit']],[d>=13?1.3:0,['shield','lamp','spit','prowl']]]);
@@ -33186,7 +33189,7 @@ MZRN.monsters=F=>{mzMonClear();MZXM.L=MZ.mons;GOO.length=0;const d=F.d,L=[...F.c
   for(let i=0;i<many&&L.length;i++){let c=null;for(let t=0;t<12;t++){c=L[Math.floor(Math.random()*L.length)];if(!used.some(u=>mzCellDir(u,_a).angleTo(mzCellDir(c,_b))*R<13))break;}used.push(c);const C=tw.only||crew(d);C.forEach((r,j)=>{const a=j*2.2;MZRN.spawn(c,r,{x:C.length>1?Math.cos(a)*1.2:0,z:C.length>1?Math.sin(a)*1.2:0,e:{pack:i+1}});});}
   if(F.gold&&L.length)MZRN.spawn(L[Math.floor(Math.random()*L.length)],'thief');};
 MZRN.monsOff=()=>{for(const E of MZ.mons)off(E);mzMonClear();MZXM.L=MZ.mons;for(const o of GOO)o.m.visible=false;GOO.length=0;for(const z of ZN){z.t=-1;z.g.visible=false;}bar(null);HOLES.length=0;};
-const off=E=>{if(E.lampEn){const i=ENEMIES.indexOf(E.lampEn);if(i>=0)ENEMIES.splice(i,1);E.lampOn=false;}if(E.L){const i=MZRD.lamps.indexOf(E.L);if(i>=0)MZRD.lamps.splice(i,1);E.L=null;}};
+const off=MZRN.monOff=E=>{if(E.lampEn){const i=ENEMIES.indexOf(E.lampEn);if(i>=0)ENEMIES.splice(i,1);E.lampOn=false;}if(E.L){const i=MZRD.lamps.indexOf(E.L);if(i>=0)MZRD.lamps.splice(i,1);E.L=null;}};
 /* a wave in a hall: they drop from the ceiling */
 MZRN.wave=(W,n,hall)=>{n=mzMany(n);const d=MZRD.F.d;let i=0;while(i<n){for(const r of crew(d)){if(i>=n)break;const a=i*2.4+Math.random(),q=3+Math.random()*2.4,p=MZRN.at(W,Math.cos(a)*q,Math.sin(a)*q),c=mzCellOf(p.clone().normalize());if(mazePen(p.clone().normalize(),.9)>0){i+=.34;continue;}const E=MZRN.spawn(c,r==='lamp'?'prowl':r,{e:{hall:hall?1:0,mad:99}});E.p.copy(p).normalize();E.cell=c;E.mode='fall';E.ft=-.25*i;E.hop=7.5;i++;}}
   at('reverse-whoosh-short-soft',W.o.clone().multiplyScalar(R),{g:.8,far:40});};
@@ -33203,26 +33206,26 @@ const flee=(E,me)=>{if(E.fc==null||E.fc===E.cell||(E.ft2=(E.ft2||0)-1)<0){const 
 /* ================= goo, zones ================= */
 const GOO=MZRN.goo=[],ZN=MZRN.zn=[],HOLES=[];let GM=null;
 const gooBall=()=>{const m=new THREE.Mesh(mzxShare('mzgb',()=>new THREE.IcosahedronGeometry(1,2)),mzxShare('mzgm',()=>new THREE.MeshStandardMaterial({color:0xb04af0,roughness:.2,emissive:0x5a1a9a}))),k=new THREE.Mesh(m.geometry,mzxShare('mzgk',()=>new THREE.MeshBasicMaterial({color:0x14101c,side:THREE.BackSide})));k.scale.setScalar(1.14);m.add(k);m.raycast=k.raycast=()=>{};m.userData.noShadow=k.userData.noShadow=1;m.visible=false;scene.add(m);return m;},pool=[];
-function spit(E,to,sp=13,dmg=11){let m=pool.find(q=>!q.visible);if(!m){if(pool.length>23)return;pool.push(m=gooBall());}const u=E.p,a=MZRN.at(MZRN.fr(E.cell),0,0,0).set(0,0,0).copy(u).multiplyScalar(R+1.15*E.sc).addScaledVector(E.h,.95*E.sc),d=to.clone().sub(a),l=d.length(),t=Math.max(.25,l/sp),v=d.divideScalar(t).addScaledVector(u,.5*7*t);m.position.copy(a);m.scale.setScalar(.2);m.visible=true;GOO.push({m,v,t:0,dmg,E});at('pop-large-in',a,{g:.7,rate:.7,far:26});}
+function spit(E,to,sp=13,dmg=11){let m=pool.find(q=>!q.visible);if(!m){if(pool.length>23)return;pool.push(m=gooBall());}const u=E.p,a=MZRN.at(MZRN.fr(E.cell),0,0,0).set(0,0,0).copy(u).multiplyScalar(R+1.15*E.sc).addScaledVector(E.h,.95*E.sc),d=to.clone().sub(a),l=d.length(),t=Math.max(.25,l/sp),v=d.divideScalar(t).addScaledVector(u,.5*7*t);m.position.copy(a);m.scale.setScalar(.2);m.visible=true;GOO.push({m,v,t:0,dmg,E});if(COMZ.on)COMZ.ev('g',E,to,sp,dmg);at('pop-large-in',a,{g:.7,rate:.7,far:26});}
 function gooTick(dt){for(let i=GOO.length-1;i>=0;i--){const o=GOO[i],p=o.m.position;o.t+=dt;if(o.pud){o.t2-=dt;o.m.scale.set(1.15,.05,1.15).multiplyScalar(Math.min(1,o.t2*2,(4.2-o.t2)*6));if(o.t2<=0){o.m.visible=false;o.m.quaternion.identity();GOO.splice(i,1);continue;}if((o.c=(o.c||0)-dt)<=0){o.c=.7;if(fp.y<.3&&_a.copy(fp.p).multiplyScalar(R).distanceTo(p)<1.25){hurt(mzFoe(MZRN.dmg(4)));MZRD.slow=T()+.9;}}continue;}
-   o.v.addScaledVector(_a.copy(p).normalize(),-7*dt);p.addScaledVector(o.v,dt);const s=.2+.03*Math.sin(o.t*20);o.m.scale.set(s,.4-s,s);_b.copy(fp.p).multiplyScalar(R+(fp.y||0)+.85);let hit=false;if(o.back)hit=GRD.home(p,o.v,o.E,3*grow(MZRD.F.d));else if(p.distanceTo(_b)<.85&&mzClear2(p.clone().normalize(),p.length()-R,fp.p,1,0,.2)){MZRN.by(o.E);hit=true;if(GRD.missile(p,o.v,()=>hurt(mzFoe(o.dmg)))&&GRD.send(p,o.v,o.E,7)){o.back=1;o.t=0;hit=false;}}else for(const E of MZ.mons)if(E!==o.E&&!E.dead&&!E.sleep&&E.role!=='boss'&&mzWorld(E).distanceTo(p)<.9*E.sc+.2){MZRN.harm(E,3*grow(MZRD.F.d),o.v.clone().normalize());hit=true;break;}
+   o.v.addScaledVector(_a.copy(p).normalize(),-7*dt);p.addScaledVector(o.v,dt);const s=.2+.03*Math.sin(o.t*20);o.m.scale.set(s,.4-s,s);_b.copy(fp.p).multiplyScalar(R+(fp.y||0)+.85);let hit=false;if(o.back)hit=GRD.home(p,o.v,o.E,3*grow(MZRD.F.d));else if(p.distanceTo(_b)<.85&&mzClear2(p.clone().normalize(),p.length()-R,fp.p,1,0,.2)){MZRN.by(o.E);hit=true;if(GRD.missile(p,o.v,()=>hurt(mzFoe(o.dmg)))&&GRD.send(p,o.v,o.E,7)){o.back=1;o.t=0;hit=false;}}else if(!COMZ.g)for(const E of MZ.mons)if(E!==o.E&&!E.dead&&!E.sleep&&E.role!=='boss'&&mzWorld(E).distanceTo(p)<.9*E.sc+.2){MZRN.harm(E,3*grow(MZRD.F.d),o.v.clone().normalize());hit=true;break;}
    const y=p.length()-R,d=_a.copy(p).normalize();if(hit||y<.12||o.t>3||mazePen(d,.05,Math.max(0,y))>0){mzGoo(p.clone(),6);at('pop-large-bubble',p,{g:.5,rate:.7});if(y<.6&&!hit){p.setLength(R+.05);o.m.quaternion.setFromUnitVectors(_b.set(0,1,0),d);o.pud=1;o.t2=4.2;}else{o.m.visible=false;GOO.splice(i,1);}}}}
 /* a dark spot on the floor (never red: the user's rule) that fills up and then something happens there */
 function zone(p,r,delay,dmg,o={}){let z=ZN.find(q=>q.t<0);if(!z){if(ZN.length>27)return;const g=new THREE.Group(),a=new THREE.Mesh(mzxShare('mzzr',()=>new THREE.RingGeometry(.93,1,40).rotateX(-PI/2)),new THREE.MeshBasicMaterial({color:0xffb03a,transparent:true,depthWrite:false})),b=new THREE.Mesh(mzxShare('mzzd',()=>new THREE.CircleGeometry(1,32).rotateX(-PI/2)),new THREE.MeshBasicMaterial({color:0x14101c,transparent:true,opacity:.5,depthWrite:false}));a.raycast=b.raycast=()=>{};a.userData.noShadow=b.userData.noShadow=1;b.position.y=.01;g.add(a,b);scene.add(g);ZN.push(z={g,a,b,t:-1});}
-  Object.assign(z,{t:0,D:delay,r,dmg,o,done:false,p:p.clone().setLength(R+.09)});z.g.position.copy(z.p);z.g.quaternion.setFromUnitVectors(_b.set(0,1,0),_a.copy(p).normalize());z.g.scale.setScalar(r);z.g.visible=true;return z;}
+  Object.assign(z,{t:0,D:delay,r,dmg,o,done:false,p:p.clone().setLength(R+.09)});z.g.position.copy(z.p);z.g.quaternion.setFromUnitVectors(_b.set(0,1,0),_a.copy(p).normalize());z.g.scale.setScalar(r);z.g.visible=true;if(COMZ.on)COMZ.ev('z',p,r,delay,dmg,o);return z;}
 function zoneTick(dt){for(const z of ZN){if(z.t<0)continue;z.t+=dt;const k=Math.min(1,z.t/z.D);z.b.scale.setScalar(Math.max(.01,k));z.a.material.opacity=.5+.5*Math.sin(z.t*18);if(z.f){z.f.position.copy(z.p).setLength(R+.4+6.5*(1-k)*(1-k*.0));z.f.visible=k>.35;z.f.rotation.x+=dt*4;}
-   if(k>=1&&!z.done){z.done=true;const up=_a.copy(z.p).normalize().clone(),q=z.p.clone().setLength(R+.7);if(fp.y<(z.o.h||2.2)&&_b.copy(fp.p).multiplyScalar(R).distanceTo(z.p)<z.r+.2&&mzClear2(z.p.clone().normalize(),.8,fp.p,.8,0,.2)){hurt(mzBig(MZRN.dmg(z.dmg)));fp.vy=Math.max(fp.vy||0,z.o.up||3);}for(const E of MZ.mons)if(E.role!=='boss'&&!E.dead&&mzWorld(E).distanceTo(z.p)<z.r+.3)MZRN.harm(E,4*grow(MZRD.F.d),up);
+   if(k>=1&&!z.done){z.done=true;const up=_a.copy(z.p).normalize().clone(),q=z.p.clone().setLength(R+.7);if(fp.y<(z.o.h||2.2)&&_b.copy(fp.p).multiplyScalar(R).distanceTo(z.p)<z.r+.2&&mzClear2(z.p.clone().normalize(),.8,fp.p,.8,0,.2)){hurt(mzBig(MZRN.dmg(z.dmg)));fp.vy=Math.max(fp.vy||0,z.o.up||3);}if(!COMZ.g)for(const E of MZ.mons)if(E.role!=='boss'&&!E.dead&&mzWorld(E).distanceTo(z.p)<z.r+.3)MZRN.harm(E,4*grow(MZRD.F.d),up);
      const K=z.o.k;if(K==='steam'){for(let i=0;i<7;i++)MZRN.bit('blue',q,.16,up,5);at('lum-hiss',q,{g:.7,rate:1.2});}else if(K==='rock'){for(let i=0;i<7;i++)MZRN.bit('rock',z.p,.18,up,3);at('impact-heavy-soft',q,{g:.9,rate:1.1});}else{for(let i=0;i<7;i++)MZRN.bit(K==='xtal'?'purple':'spark',q,.16,up,4);at('foley-glass-slide',q,{g:.6,rate:1.4});}MZRN.splash(z.p,z.r*1.3,K==='steam'?0xc8f4ff:0xffd24a);z.t=-1;z.g.visible=false;if(z.f){z.f.visible=false;z.f=null;}}}}
 let ROCKS=[];const stoneFor=z=>{let m=ROCKS.find(q=>!q.visible&&!q.userData.b);if(!m){if(ROCKS.length>9)return;m=mesh('drip');ROCKS.push(m);scene.add(m);}m.visible=true;z.f=m;};
 /* a ring that runs out over the floor: jump it */
-let WV=MZRN.wv=[];function wave(p,E){WV.push({p:p.clone(),r:1.2,E,hit:false,k:0});MZRN.splash(p,2.6,0xffd24a);at('cinematic-slam-massive',p,{g:.55,far:40});for(let i=0;i<9;i++)MZRN.bit('rock',p,.2,p.clone().normalize(),3.5);}
+let WV=MZRN.wv=[];function wave(p,E){if(COMZ.on)COMZ.ev('w',E,p);WV.push({p:p.clone(),r:1.2,E,hit:false,k:0});MZRN.splash(p,2.6,0xffd24a);at('cinematic-slam-massive',p,{g:.55,far:40});for(let i=0;i<9;i++)MZRN.bit('rock',p,.2,p.clone().normalize(),3.5);}
 let WVM=null;function waveTick(dt){if(!WVM){WVM=[0,1].map(()=>{const m=new THREE.Mesh(mzxShare('mzwv',()=>new THREE.TorusGeometry(1,.035,6,56).rotateX(PI/2)),new THREE.MeshBasicMaterial({color:0xffd24a,transparent:true,depthWrite:false}));m.raycast=()=>{};m.userData.noShadow=1;m.visible=false;scene.add(m);return m;});}WVM.forEach(m=>m.visible=false);for(let i=WV.length-1;i>=0;i--){const w=WV[i];w.r+=dt*8.5;if(w.r>9.5){WV.splice(i,1);continue;}const d=_a.copy(fp.p).multiplyScalar(R).distanceTo(w.p);if(!w.hit&&Math.abs(d-w.r)<.5&&fp.y<.45&&mzClear2(_b.copy(w.p).normalize().clone(),.5,fp.p,.5)){w.hit=true;MZRN.by(w.E);hurt(mzBig(11*w.E.dmg/1.3));MZRN.shove(_b.copy(fp.p).multiplyScalar(R).sub(w.p).clone(),1.5,4);}const m=WVM[i];if(m){m.visible=true;m.position.copy(w.p).setLength(R+.16-w.r*w.r/(2*R)*.9);m.quaternion.setFromUnitVectors(_b.set(0,1,0),_a.copy(w.p).normalize());m.scale.set(w.r,2.2,w.r);m.material.opacity=Math.min(1,(9.5-w.r)/3);}}}
 /* ================= the jobs ================= */
-const lampOut=E=>{if(!E.L)return;off(E);E.lan.children.forEach(()=>0);unwear(E,E.lan);at('glass-smash-1',mzWorld(E),{g:.5,rate:1.1});for(let i=0;i<8;i++)MZRN.bit('spark',mzWorld(E).setLength(R+1.6),.1,null,3);E.role='prowl';E.scare=3.5;E.mode='wander';for(const O of MZ.mons)if(O!==E&&O.pack===E.pack)O.scare=1.2;};
+const lampOut=MZRN.lampOut=E=>{if(!E.L)return;if(COMZ.on)COMZ.ev('l',E);off(E);E.lan.children.forEach(()=>0);unwear(E,E.lan);at('glass-smash-1',mzWorld(E),{g:.5,rate:1.1});for(let i=0;i<8;i++)MZRN.bit('spark',mzWorld(E).setLength(R+1.6),.1,null,3);E.role='prowl';E.scare=3.5;E.mode='wander';for(const O of MZ.mons)if(O!==E&&O.pack===E.pack)O.scare=1.2;};
 const cry=(E,n,o={})=>at(n,mzWorld(E),{g:.6,far:30,...o});
 const back=E=>E.mdl&&E.near<38;
 MZRN.role=(E,dt,near)=>{const F=MZRD.F;if(!F||!fp)return true;if(E.mdl&&!E.scd){E.mdl.root.scale.setScalar(E.sc);E.scd=1;}if(E.cold>0)E.cold-=dt;E.zz=(E.zz||0);
-  const ign=playerIgnored()||VIT.down||MZRD.tr||CIN.on||MZRN.shown()||MZ.safe.has(mzCellOf(fp.p)),me=_c.copy(fp.p).normalize().clone(),dme=E.near,now=performance.now()/1000;
+  const ign=COMZ.on?COMZ.ign:playerIgnored()||VIT.down||MZRD.tr||CIN.on||MZRN.shown()||MZ.safe.has(mzCellOf(fp.p)),me=_c.copy(fp.p).normalize().clone(),dme=E.near,now=performance.now()/1000;
   if(E.L){if(E.mdl)E.L.w.setFromMatrixPosition(E.lan.matrixWorld);const on=near&&!!E.mdl;if(on!==!!E.lampOn){E.lampOn=on;const i=ENEMIES.indexOf(E.lampEn);if(on&&i<0)ENEMIES.push(E.lampEn);else if(!on&&i>=0)ENEMIES.splice(i,1);}}
   if(E.mode==='fall'){E.ft+=dt;const k=Math.max(0,Math.min(1,E.ft/.55));E.hop=7.5*(1-k*k);if(E.mdl&&near){E.mdl.root.visible=E.ft>0;mzPose(E,dt);}if(k>=1){E.hop=0;E.mode='chase';E.b.vy=-4;E.atkT=now+.5;cry(E,'impact-medium-soft',{g:.4});}return true;}
   if(E.role==='boss')return boss(E,dt,near,me,dme,ign,now);
@@ -33266,10 +33269,12 @@ MZRN.onKill=(E,p)=>{off(E);if(E.role==='thief'){MZRN.count('thieves');const o=MZ
 /* ================= the guardians ================= */
 const GD=MZRN.GD=[{n:'Mosshide',a:['slam','call','slam','charge']},{n:'The Plumber',a:['fan','steam','slam','steam']},{n:'Old Bones',a:['sting','rocks','sting','charge']},{n:'The Winder',a:['charge','slam','charge','cross']},{n:'Prism',a:['line','fan','slam','line','call']}];
 MZRN.gd=d=>MZRN.look(d,MZRD.run&&MZRD.run.ord);
-MZRN.guardian=(W,F)=>{const i=F.look,c=mzCellOf(W.o),E=MZRN.spawn(c,'boss',{e:{gd:i}});E.p.copy(W.o);E.hp=E.hp0=/* the first ones are for beginners */mzHp(30+11*Math.pow(Math.min(F.d,15),1.25))*Math.pow(1.075,Math.max(0,F.d-15));E.dmg*=Math.min(1,.7+.05*Math.max(0,F.d-3));E.bt='in';E.mode='fall';E.ft=-.3;E.hop=7.5;E.bi=0;E.bT=0;face(E,_a.copy(fp.p).normalize().clone(),1);wear(E,mesh('w'+i),HEAD_,[-.04,1.23,.66],[.12,0,0],.86);if(i===3)wear(E,E.key=mesh('w3b'),BACK,[0,1.15,-.12],[-.35,0,0],1);if(i===4)wear(E,mesh('w4b'),BACK,[-.02,1.12,0],[0,0,0],1);
-  if(!E.stars){E.stars=new THREE.Group();for(let k=0;k<4;k++){const m=mesh('star',1);m.position.set(Math.sin(k*1.57)*.5,0,Math.cos(k*1.57)*.5);E.stars.add(m);}E.stars.visible=false;const g=new THREE.Group();g.add(E.stars);wear(E,g,HEAD_,[-.04,1.75,.72]);}
+MZRN.guardian=(W,F)=>{const i=F.look,c=mzCellOf(W.o),E=MZRN.spawn(c,'boss',{e:{gd:i}});E.p.copy(W.o);E.hp=E.hp0=/* the first ones are for beginners */mzHp(30+11*Math.pow(Math.min(F.d,15),1.25))*Math.pow(1.075,Math.max(0,F.d-15));E.dmg*=Math.min(1,.7+.05*Math.max(0,F.d-3));E.bt='in';E.mode='fall';E.ft=-.3;E.hop=7.5;E.bi=0;E.bT=0;face(E,_a.copy(fp.p).normalize().clone(),1);bossDress(E);
   toast(GD[i].n,true,2600);purpleVoice('roar',W.o.clone().multiplyScalar(R+1.5),{size:2.2,far:60,force:1});bar(E);return E;};
+const bossDress=MZRN.bossDress=E=>{const i=E.gd;wear(E,mesh('w'+i),HEAD_,[-.04,1.23,.66],[.12,0,0],.86);if(i===3)wear(E,E.key=mesh('w3b'),BACK,[0,1.15,-.12],[-.35,0,0],1);if(i===4)wear(E,mesh('w4b'),BACK,[-.02,1.12,0],[0,0,0],1);
+  if(!E.stars){E.stars=new THREE.Group();for(let k=0;k<4;k++){const m=mesh('star',1);m.position.set(Math.sin(k*1.57)*.5,0,Math.cos(k*1.57)*.5);E.stars.add(m);}E.stars.visible=false;const g=new THREE.Group();g.add(E.stars);wear(E,g,HEAD_,[-.04,1.75,.72]);}};
 let BEL=null;function bar(E){if(!BEL){if(!E)return;BEL=document.createElement('div');BEL.id='mzrBar';BEL.innerHTML='<b></b><i><u></u></i>';document.body.appendChild(BEL);}if(!E){BEL.hidden=true;return;}BEL.hidden=false;BEL.firstChild.textContent=GD[E.gd].n;BEL.querySelector('u').style.width=Math.max(0,100*E.hp/E.hp0)+'%';}
+Object.assign(MZRN,{bar,spit,zone,stoneFor,ring:wave,gooBall});
 function boss(E,dt,near,me,dme,ign,now){const ang=E.hp<E.hp0*.5,q=ang?.75:1,F=MZRD.F;E.bT+=dt;if(E.key){const w=E.wr.find(w=>w.o===E.key);if(w&&w.rel){E.ka=(E.ka||0)+dt*(E.bt==='charge'?9:1.4);E.key.children.forEach(m=>m.rotation.y=E.ka);}}
   if(E.bt==='in'){E.bt='rest';E.bT=0;wave(mzWorld(E),E);}E.mode='boss';const st=E.stun>0;if(E.stars){E.stars.visible=st;E.stars.rotation.y+=dt*4;}
   if(st){E.stun-=dt;go(E,dt,null,0,0,near);E.b.rl=.12*Math.sin(E.stun*7);return true;}
@@ -33346,7 +33351,7 @@ MZRN.hatchAt=()=>{const w=CX.W||(CX.W=fr());CX.W=fr();return pl(CMP.hatch[0]+.42
 const put=(k,F,o={})=>{const g=mesh(k,o.plain);MZRN.set(g,F,o.x||0,o.z||0,0,o.a||0);g.traverse(q=>{if(q.isMesh&&!q.userData.ink)q.castShadow=true;});CX.g.add(g);return g;},solid=(g,r,h)=>{MZRN.solid(g,r,h);CX.sol.push(MZRN.solids[MZRN.solids.length-1]);},use=o=>{const t=MZRN.add(o);CX.th.push(t);return t;};
 const man=(v,F,o)=>{const P=MZC(v);P.p=MZRN.at(F,o.x||0,o.z||0).normalize();P.f=o.f||F.z.clone();P.home=P.f.clone();P.pose1=o.pose;plant(P,P.p,P.f,o.y||0);P.y0=o.y||0;P.step(.016);CX.g.add(P.g);CX.folk.push(P);solid(P.g,.32,1.5);return P;};
 function plan(){const W=CX.W=fr(),Q=CX.q=[];CX.g=new THREE.Group();scene.add(CX.g);CX.st=state;CX.th=[];CX.sol=[];CX.folk=[];CX.L=[];
- Q.push(()=>{const F=pl(...CMP.hatch),h=put('hatch',F),l=mesh('lid');l.position.set(0,.10,-1.30);h.add(l);l.rotation.x=0;CX.lid=l;const f=put('frame',F,{z:-1.75});for(const s of[1,-1]){const e=new THREE.Object3D();e.position.copy(MZRN.at(F,s*1.75,-1.75));CX.g.add(e);solid(e,.18,3);}use({p:h.position,r:2.7,t:()=>MZRN.S().run?'Go on':'Down',use:()=>MZRN.gate()});CX.hp=h.position;});
+ Q.push(()=>{const F=pl(...CMP.hatch),h=put('hatch',F),l=mesh('lid');l.position.set(0,.10,-1.30);h.add(l);l.rotation.x=0;CX.lid=l;const f=put('frame',F,{z:-1.75});for(const s of[1,-1]){const e=new THREE.Object3D();e.position.copy(MZRN.at(F,s*1.75,-1.75));CX.g.add(e);solid(e,.18,3);}use({p:h.position,r:2.7,t:()=>MZRN.S().run&&!COMZ.on?'Go on':'Down',use:()=>MZRN.gate()});CX.hp=h.position;});
  Q.push(()=>{const F=pl(...CMP.stall),s=put('stall',F);for(const x of[-.95,-.32,.32,.95]){const e=new THREE.Object3D();e.position.copy(MZRN.at(F,x,.05));CX.g.add(e);solid(e,.45,1.2);}CX.qm=man(0,F,{z:-.95,y:.42});{const b=mesh('qbox');MZRN.set(b,F,0,-.95,0,0);CX.g.add(b);}use({p:s.position,r:3.0,t:'Mungo',use:()=>MZRN.talk&&MZRN.talk('mungo',CX.qm)});});
  Q.push(()=>{const F=pl(...CMP.fire),f=put('fire',F);put('logs',F);const b=put('blaze',F,{plain:1});b.scale.setScalar(.9);CX.blaze=b;solid(f,.85,1);CX.fl={w:f.position.clone().setLength(R+.9),L:[0xff9a40,7,13,0],k:'mzcf'};use({p:f.position,r:2.3,t:()=>`Stew${CREATIVE?'':' · ₵'+stew()}`,use(){if(needs().food>96){toast('You\'re full');return;}if(!MZRN.pay(stew()))return;foodFill('mzstew',45);needPop(['food']);snd('ck-pour');MZRN.after(()=>snd('lum-gulp'),500);}});});
  Q.push(()=>{const F=pl(...CMP.fire),a=.9+PI*0,P=man(1,F,{x:Math.sin(2.6)*1.85,z:Math.cos(2.6)*1.85,y:.22,pose:'sit'});P.f=F.o.clone().sub(P.p).normalize();use({p:P.g.position.clone(),r:1.9,t:'Old Tuva',use:()=>MZRN.talk&&MZRN.talk('tuva',P)});});
@@ -33406,7 +33411,7 @@ MZRN.merchant=F=>{const L=F.cor.filter(c=>F.dist.get(c)>3&&!F.used.has(c));if(!L
   const l={w:P.g.position.clone(),L:[0x9affc8,5,10,0],d:0,k:'mzrm'};MZRD.lamps.push(l);let to=null,wait=0,t=0,said=0;const pr=(q)=>Math.round((70+42*d)*[1,1.8,3][q]/5)*5,ids=MZRN.draw(2),G=[...ids.map(id=>({id,p:pr(MZRN.RELBY[id].q)})),{heal:1,p:Math.round((25+14*d)/5)*5},{key:1,p:Math.round((40+20*d)/5)*5}];
   const show=()=>{MZRN.panel(`<h2>Pfennig</h2><p class="n">${CREATIVE?'':'₵'+fmt((run().bag.credits||0)+(state.credits||0))}</p><div class="rl">${G.map((g,i)=>g.id?MZRN.card(g.id,(run().rel[g.id]||0)+1,{f:'buy:'+i,dis:g.sold,tag:g.sold?'Sold':CREATIVE?'Take':'₵'+fmt(g.p)}):`<button data-f="buy:${i}" ${g.sold?'disabled':''}>${MZRN.svg(g.key?MZRN.IC.key:MZRN.RELBY.heart.i,'#8a4ad0')}<b>${g.key?'Key':'Hot soup'}</b><span>${g.key?'Opens a door':'+60 health'}</span><em style="color:#ffc070">${g.sold?'Sold':CREATIVE?'Take':'₵'+fmt(g.p)}</em></button>`).join('')}</div>`,(f,a)=>{const g=G[+a];if(!g||g.sold||!MZRN.pay(g.p))return;g.sold=1;if(g.id)MZRN.addRel(g.id);else if(g.key)MZRN.gotKey(P.g.position.clone().setLength(R+2));else{heal(60);at('lum-gulp',P.g.position,{g:.5});}show();},{w:820});};
   const th=MZRN.add({p:P.g.position,r:2.6,t:'Pfennig',use(){if(!said){said=1;const D=PW.say('mz_pf','Pfennig',[pick(['Shh. Prices are lower when you whisper.','No refunds. No returns. Mostly nobody returns.','They leave me alone. I sold them the bells.'])],null,{pitch:1.25,end:()=>{P.talk=null;MZRN.after(show,60);}});P.talk=D;}else show();}});
-  MZRN.live().push({g:P.g,always:1,tick(dt){if(!fp)return;t+=dt;const T=P.T;P.rest(T);const me=P.p.angleTo(fp.p)*R;th.p=P.g.position;if(me<5){P.spd=0;MZRN.manTurn(P,fp.p,dt);T.sm=.8;P.H(T,-1,.45,-.1+.12*Math.sin(t*2),.55);T.qi=T.qf=0;P.say=P.talk&&dlg===P.talk?1:0;}else if(wait>0){wait-=dt;P.spd=0;T.hy=.5*Math.sin(t*.9);}else{if(to==null)to=pick(L);if(goTo(P,to,1.35,dt)||(P.stk=(P.spd?0:(P.stk||0)+dt))>3){to=null;P.stk=0;wait=2+Math.random()*3;}}
+  MZRN.live().push({g:P.g,always:1,tick(dt){if(!fp)return;t+=dt;const T=P.T;P.rest(T);const me=P.p.angleTo(fp.p)*R;th.p=P.g.position;if(me<5){P.spd=0;MZRN.manTurn(P,fp.p,dt);T.sm=.8;P.H(T,-1,.45,-.1+.12*Math.sin(t*2),.55);T.qi=T.qf=0;P.say=P.talk&&dlg===P.talk?1:0;}else if(wait>0||COMZ.on)/* friends: he stays where he is, the same place for all */{wait-=dt;P.spd=0;T.hy=.5*Math.sin(t*.9);}else{if(to==null)to=pick(L);if(goTo(P,to,1.35,dt)||(P.stk=(P.spd?0:(P.stk||0)+dt))>3){to=null;P.stk=0;wait=2+Math.random()*3;}}
     /* the lamp in his right hand, held up */P.H(T,1,.42,-.38,.42);T.rf=T.ri=1;l.w.copy(P.g.position).setLength(R+1.6).addScaledVector(P.f,.5);if(me<34)pose(P,dt);const h=P.r.ix.hR*16,W=P.W;lamp.position.set(W[h+12],W[h+13]-.78,W[h+14]);lamp.rotation.set(.05*Math.sin(t*2.1),0,.04*Math.sin(t*1.7));}});};
 /* ================= the mural ================= */
 const BG=(a,b='#1c1736')=>`<rect width="96" height="96" fill="${a}"/><path d="M0 74h96v22H0Z" fill="${b}"/>`,O='stroke="#14112b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"',RED=(x,y,s,e='')=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-30 26c-6-30 6-50 30-50s36 20 30 50Z" fill="#d8343c" ${O}/><path d="M-20-16l-8-14 16 7M20-16l8-14-16 7" fill="#a8242e" ${O}/>${e}</g>`,EY=(x,y,o=1,r=6)=>o?`<circle cx="${x}" cy="${y}" r="${r}" fill="#fff8e0" ${O}/><circle cx="${x+1}" cy="${y+1}" r="${r*.4}" fill="#14112b"/>`:`<path d="M${x-r} ${y}q${r} ${r*.9} ${r*2} 0" fill="none" ${O}/>`,E8=a=>[[-17,-6],[-6,-12],[6,-12],[17,-6],[-13,6],[-4,2],[5,2],[13,6]].map(([x,y],i)=>EY(x,y,a[i],4.6)).join(''),PUR=(x,y,s=1,f=1)=>`<g transform="translate(${x} ${y}) scale(${s*f} ${s})"><path d="M-12 8c-2-10 4-14 12-14s13 4 12 12l-4 2-2 4-4-3-4 3-3-3Z" fill="#a040f0" ${O}/><path d="M-6 8l-5 9M0 8v9M6 8l5 9" fill="none" ${O}/><path d="M-4-1l4 2M8-1l-4 2" ${O}/></g>`,MAN=(x,y,c='#e8a040',s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-6 0h12l2 14h-16Z" fill="${c}" ${O}/><circle cy="-6" r="6.500" fill="#f0c8a0" ${O}/><path d="M-9-9h18l-4-6h-10Z" fill="#e8d8a0" ${O}/></g>`,BR=(x,y,w,h,c='#7a86a8')=>{let o='';for(let j=0;j*8<h;j++)for(let i=0;i*14<w;i++)o+=`<rect x="${x+i*14}" y="${y+j*8}" width="14" height="8" fill="${(i+j)%3?c:'#8f9abc'}" stroke="#14112b" stroke-width="2"/>`;return o;},ST='<g fill="#ffe08a"><circle cx="14" cy="14" r="2"/><circle cx="34" cy="8" r="1.500"/><circle cx="80" cy="26" r="2"/><circle cx="60" cy="12" r="1.500"/></g>',MO=`<path d="M78 8a11 11 0 1 0 8 18 13 13 0 0 1-8-18Z" fill="#ffe08a" ${O}/>`,Z=(x,y,s)=>`<path d="M${x} ${y}h${s}l-${s} ${s}h${s}" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;
@@ -33605,14 +33610,14 @@ X.give=(o,p,name='Chest')=>{const u=p.clone().normalize();for(let i=0;i<14;i++)M
 /* ================= every frame ================= */
 const drop=Q=>{if(X.dropped)X.dropped(Q);try{Q.D.off&&Q.D.off(Q);}catch(e){console.error(e);}for(const t of Q.th)t.off();for(const s of Q.sol.slice())Q.unso(s);for(const e of Q.en.slice())Q.unhit(e);for(const p of Q.pl){const i=X.plats.indexOf(p);if(i>=0)X.plats.splice(i,1);}for(const l of Q.lamps){const i=MZX.lamps.indexOf(l);if(i>=0)MZX.lamps.splice(i,1);}for(const g of Q.gates){if(!g.open&&MZ.open&&Q.ws===state&&!MZRD.on)MZ.open.add(g.e);if(g.box.parent)g.box.parent.remove(g.box);}scene.remove(Q.g);Q.g.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.userData.own&&o.geometry)o.geometry.dispose();});};
 X.off=()=>{for(const Q of X.on)drop(Q);X.on=[];};
-const _l={};let wait=0;
+const _l={};let wait=0;/* with friends the host's rooms are there for every one of them (COMZ, 13zy-co-9out-4maze) */const nd=v=>{const d=v.angleTo(fp.p)*R0;return COMZ.on&&!COMZ.g?Math.min(d,COMZ.min(v)):d;};
 X.tick=dt=>{if(X.sv>0&&(X.sv-=dt)<=0)try{save();}catch(e){}if(!MZ.on||!state.maze||MZRD.on||!fp){if(X.on.length)X.off();if(!MZ.on)X.st=null;return;}
  if(X.st!==state){X.off();X.st=state;X.cen=(state.mzRm||[]).map(r=>frame(r).W.o);MZ.noGo=nogo(state);wait=.5;}
- if((wait-=dt)<0){wait=.35;for(let i=X.on.length-1;i>=0;i--)if(X.on[i].d.angleTo(fp.p)*R0>84){drop(X.on[i]);X.on.splice(i,1);}
-  if(!X.on.some(Q=>Q.q.length)){let b=-1,bd=66;const L=state.mzRm||[];for(let i=0;i<L.length;i++){const d=X.cen[i].angleTo(fp.p)*R0;if(d<bd&&!X.on.some(Q=>Q.r===L[i])){bd=d;b=i;}}if(b>=0){const Q=make(L[b]);if(Q)X.on.push(Q);}}}
+ if((wait-=dt)<0){wait=.35;for(let i=X.on.length-1;i>=0;i--)if(nd(X.on[i].d)>84){drop(X.on[i]);X.on.splice(i,1);}
+  if(!X.on.some(Q=>Q.q.length)){let b=-1,bd=66;const L=state.mzRm||[];for(let i=0;i<L.length;i++){const d=nd(X.cen[i]);if(d<bd&&!X.on.some(Q=>Q.r===L[i])){bd=d;b=i;}}if(b>=0){const Q=make(L[b]);if(Q)X.on.push(Q);}}}
  for(const Q of X.on){if(Q.q.length){try{Q.q.shift()(Q);}catch(e){console.error('room '+Q.r.t,e);}if(!Q.q.length&&MZX.lamps)for(const l of Q.lamps)MZX.lamps.push(l);continue;}
   Q.t+=dt;Q.near=Q.d.angleTo(fp.p)*R0;if(Q.lamps.length&&!MZX.lamps.includes(Q.lamps[0]))for(const l of Q.lamps)MZX.lamps.push(l);loc(Q,fp.p,_l);Q.px=_l.x;Q.pz=_l.z;const was=Q.in;Q.in=!fp.inRocket&&fp.p.dot(Q.d)>0&&Q.r.c.includes(mzCellOf(fp.p));if(Q.in&&!Q.r.x.f){Q.r.x.f=1;if(Q.D.name)PW.count('maze','rooms');}
-  if(Q.gates.length)gatesTick(Q,dt);if(Q.tk)for(const t of Q.tk)t.tick(dt);if(Q.D.tick&&Q.near<60)try{Q.D.tick(Q,dt,was);}catch(e){if(!Q.err){Q.err=1;console.error('room '+Q.r.t,e);}}}};
+  if(Q.gates.length)gatesTick(Q,dt);if(Q.tk)for(const t of Q.tk)t.tick(dt);if(Q.D.tick&&(Q.near<60||Q.D.lair&&nd(Q.d)<60))try{Q.D.tick(Q,dt,was);}catch(e){if(!Q.err){Q.err=1;console.error('room '+Q.r.t,e);}}}};
 {const t0=mazeTick;mazeTick=function(dt){t0(dt);X.tick(dt);};
  const b0=mzBuild;mzBuild=function(st){X.off();X.st=null;b0(st);MZ.noGo=nogo(st);};}
 /* things to stand on: flat tops you land on, whose sides stop you */
@@ -33700,7 +33705,7 @@ const lv=k=>1+((MZRN.S().lair||{})[k]||0),mbs=(k,o)=>{if(typeof MBS==='undefined
 /* one of them waits in a hall of the Depths (13h5's HALL; which floors: 13h4 F.mini) */
 X.deepBoss=(W,F)=>{const I=typeof MBS!=='undefined'&&MBS.make?MBS.kinds.map(q=>q.id):[];if(!I.length)return null;const g=new THREE.Group();MZRD.g.add(g);const B=MBS.make(I[(F.seed>>>8)%I.length],{c:W.o.clone(),r:F.hall.w>3?8.4:6.2,f:W.z.clone(),lv:1+Math.floor((F.d-1)/3),g});X.dB=B;MZRN.live().push({g,always:1,tick(dt){if(X.dB===B)B.tick(dt);}});return B;};
 {const o0=MZRN.roomsOff;MZRN.roomsOff=()=>{if(X.dB){try{X.dB.remove();}catch(e){}X.dB=null;}o0();};}
-X.lairLv=lv;
+X.lairLv=lv;X.lair={wake:(Q,k)=>wake(Q,k),chest:(Q,k,now)=>chest(Q,k,now),back:()=>BACK};/* for 13zy-co-9out-5rooms */
 const wake=(Q,k)=>{if(Q.B){try{Q.B.remove();}catch(e){}Q.B=null;}const g=new THREE.Group();Q.g.add(g);Q.B=mbs(k,{c:Q.W.o.clone(),r:11,f:Q.W.z.clone(),lv:lv(k),g});Q.st=0;Q.tm=0;};
 for(const k in KN){const D=KN[k];X.K[k]={w:5,h:5,n:D.n,d:[0,1,2],min:46,lair:1,floor:1,name:D.name,ic:PW.IC.medal,c:'#e4574a',sign:'sg_'+k,
  build(Q){Q.step(()=>{Q.put('l_'+k);});Q.step(()=>{for(const[x,z,r,h]of D.so)Q.so(x,z,r,h);for(const l of D.lamps)Q.lamp(...l);const x=Q.r.x;if(x.t&&x.o&&Date.now()-x.t<BACK){Q.st=4;return;}if(x.t&&!x.o){Q.st=3;chest(Q,k,1);return;}wake(Q,k);x.t=0;x.o=0;});},
@@ -33872,7 +33877,7 @@ shape('highR',K=>{floor(K,[0x6d706c,0x5f6660,0x7a7c74]);for(const[x,z,a,b,h]of L
 def('high',{name:'Up there',n:4,build(Q){Q.step(()=>{Q.put('highR');for(const[x,z,a,b,h]of LG)Q.plat(x,z,a,b,h);Q.lamp(-3.6,-6.4,6.6);chest(Q,{x:-3.9,z:-5.4,y:4.45,tier:2,a:.4,then(){Q.r.x.got=1;done(Q);}});});}});
 /* ================= sleepers ================= */
 const blank=(p,h)=>({p,cell:mzCellOf(p),prevCell:-1,to:-1,h,mode:'idle',k:mzHp(1),part:MZP.map(q=>mzHp(q.hp)),b:{y:0,vy:0,pt:0,vp:0,rl:0,vr:0,off:0,roll:0},near:99,dead:false,fall:0,idleT:1,atkT:0,jumpT:0,cur:null,clipT:0,mdl:null,hitDone:false,sq:0});
-X.nap=(Q,x,z,s=0)=>{if(!MZ_TPL)return null;/* on Normal and Hard others lie beside it */if(!Q.napB){Q.napB=1;for(let i=1,n=mzMany(1);i<n;i++){const a=2.1*s+2.6*i;X.nap(Q,Math.max(-6,Math.min(6,x+1.7*Math.cos(a))),Math.max(-6.4,Math.min(5,z+1.7*Math.sin(a))),s+i);}Q.napB=0;}const D=Q.den||(Q.den={heap:true,kd:'sleep',c:Q.r.c[0],m:[],o:null,Q});if(!MZXM.dens.includes(D))MZXM.dens.push(D);const p=Q.at(x,z).normalize(),h=Q.d.clone().sub(p);h.applyAxisAngle(p,s*2);h.addScaledVector(p,-h.dot(p)).normalize();const E=blank(p,h);E.role='nap';E.den={D,s:s%3,p:p.clone(),h:h.clone()};D.m.push(E);MZ.mons.push(E);return E;};
+X.nap=(Q,x,z,s=0)=>{if(!MZ_TPL||COMZ.g)return null;/* on Normal and Hard others lie beside it */if(!Q.napB){Q.napB=1;for(let i=1,n=mzMany(1);i<n;i++){const a=2.1*s+2.6*i;X.nap(Q,Math.max(-6,Math.min(6,x+1.7*Math.cos(a))),Math.max(-6.4,Math.min(5,z+1.7*Math.sin(a))),s+i);}Q.napB=0;}const D=Q.den||(Q.den={heap:true,kd:'sleep',c:Q.r.c[0],m:[],o:null,Q});if(!MZXM.dens.includes(D))MZXM.dens.push(D);const p=Q.at(x,z).normalize(),h=Q.d.clone().sub(p);h.applyAxisAngle(p,s*2);h.addScaledVector(p,-h.dot(p)).normalize();const E=blank(p,h);E.role='nap';E.den={D,s:s%3,p:p.clone(),h:h.clone()};D.m.push(E);MZ.mons.push(E);return E;};
 const wakeUp=E=>{const D=E.den&&E.den.D;for(const O of D?D.m:[E])if(O.role==='nap')O.role=null;};
 X.noise=(p,r)=>{for(const E of MZ.mons)if(E.role==='nap'&&!E.dead&&mzWorld(E).distanceTo(p)<r*1.6)wakeUp(E);};
 X.role=(E,dt,near)=>{if(E.role!=='nap')return false;if(!E.den||E.mode!=='idle'){wakeUp(E);return false;}const me=fp&&!fp.inRocket&&!VIT.down;if(me&&E.near<11&&!(typeof playerIgnored==='function'&&playerIgnored())&&!MZ.safe.has(mzCellOf(fp.p))){const r=X.spd>4.4?8.5:X.spd>1?2.3:1.2;if(E.near<r*Math.min(1.6,needNotice())){wakeUp(E);return false;}}if(E.mdl&&near){mzPlay(E,'Idle');mzPose(E,dt);}return true;};
@@ -33904,8 +33909,8 @@ let calm=0,cT=0;const lively=dt=>{calm+=dt;if((cT-=dt)>0)return;cT=.5;if(VIT.dow
  if(X.pat.length<7)muster(1);let P=null,far=70;for(const q of X.pat){if(q.L.dead||q.L.mode!=='wander')continue;const d=q.L.p.angleTo(fp.p)*R;if(d>far){far=d;P=q;}}calm=6;if(!P)return;const G=mzGrid(),c0=mzCellOf(fp.p),D=new Map([[c0,0]]),Q=[c0],C=[];for(const c of Q){const d=D.get(c);if(d>9)break;for(let s=0;s<4;s++){const n=G.nb[c*4+s];if(D.has(n)||!MZ.open.has(mzEdge(c,n))||mzNoGo(n))continue;D.set(n,d+1);Q.push(n);if(d>=5&&mzCellDir(n,_a).angleTo(fp.p)*R>21&&!mzLine(fp.p,_a))C.push([n,_b.copy(_a).sub(fp.p).dot(fp.f)]);}}
  if(!C.length)return;C.sort((a,b)=>b[1]-a[1]);const c=C[0][0],x=MZRN.fr(c).x;calm=-6;P.sk=16;P.m.forEach((E,i)=>{if(E.dead||E.mode!=='wander'&&E.mode!=='idle')return;E.wl=null;E.cell=c;E.prevCell=-1;E.to=-1;E.p.copy(mzCellDir(c,_a)).addScaledVector(x,[0,1.2,-1.2][i]/R).normalize();E.h.addScaledVector(E.p,-E.h.dot(E.p)).normalize();E.mode='wander';E.near=E.p.angleTo(fp.p)*R;if(E.mdl)for(const F of E.mdl.feet||[])F.w=null;});};
 let hush=0;X.lastP=null;
-{const t0=mazeTick;mazeTick=function(dt){if(MZ.on&&!MZRD.on&&fp){if(X.lastP&&dt>0){const v=X.lastP.angleTo(fp.p)*R/dt;if(v<20)X.spd=(X.spd||0)+(Math.min(12,v)-(X.spd||0))*Math.min(1,dt*8);}(X.lastP=X.lastP||new V3()).copy(fp.p);}t0(dt);if(!MZ.on||MZRD.on||!MZ.mons.length)return;if(X.mons!==MZ.mons&&MZXM.L===MZ.mons)muster();
- for(const D of MZXM.dens)if(D.heap&&!D.na){D.na=1;for(const E of D.m)if(!E.role)E.role='nap';}X.patTick(dt);if(fp)lively(dt);if((hush-=dt)<0){hush=.4;denTick();}};}
+{const t0=mazeTick;mazeTick=function(dt){if(MZ.on&&!MZRD.on&&fp){if(X.lastP&&dt>0){const v=X.lastP.angleTo(fp.p)*R/dt;if(v<20)X.spd=(X.spd||0)+(Math.min(12,v)-(X.spd||0))*Math.min(1,dt*8);}(X.lastP=X.lastP||new V3()).copy(fp.p);}t0(dt);if(!MZ.on||MZRD.on||!MZ.mons.length)return;if(X.mons!==MZ.mons&&MZXM.L===MZ.mons&&!COMZ.g)muster();
+ for(const D of MZXM.dens)if(D.heap&&!D.na){D.na=1;for(const E of D.m)if(!E.role)E.role='nap';}X.patTick(dt);if(fp&&!COMZ.g)lively(dt);if((hush-=dt)<0){hush=.4;denTick();}};}
 }
 /* ---------- The Maze, above ground: every room has its own light at night (13h9f) ----------
    RL[kind] = {L:[[x, z, y, colour, strength, reach]...], put: shape with what burns there}. Each light does two things: it goes into the lamp pool (13e; only the nearest few are drawn, so the number of lights never changes),
@@ -34145,7 +34150,7 @@ function bossFling(dirL,v,vy){const B=BOSS,W=_bA.copy(B.X).multiplyScalar(dirL.x
   B.fling={dir:W.normalize().clone(),v,t:0};fp.vy=Math.max(fp.vy||0,vy);fp.dj=1;fp.wr=null;}
 /* he gets his breath back too: half of his shut eyes open again (the later ones first), so he can't be worn down one eye a try */
 function bossRest(){const S=BOSS.eyes.filter(e=>e.shut),n=Math.ceil(S.length/2);for(const e of BOSS.eyes)e.took=0;for(const e of S.slice(-n)){e.shut=false;e.lids[0].material=e.lids[1].material=BOSS.lid||e.lids[0].material;}return n;}
-function bossKO(){const B=BOSS;B.koT=1.5;const n=bossRest();const why=B.t-(B.whyT??-9)<.3?({beat:'by the hand that beats the time',clap:'between two hands'}[B.why]||['by a poke','by a chop','by a slap','by a falling fist','by a grab from above','by the big slam'][B.why]||(B.why==null?'by the wave of the big slam':'')):'by his monsters';toast(`😵 Knocked out${why?' '+why:''}! You come to outside his hall`+(n?` · ${n===1?'one of his eyes opens':n+' of his eyes open'} again`:''),false);$('fade').style.opacity=1;B.fling=null;B.mode='sleep';
+function bossKO(){const B=BOSS;if(COMR.on&&COMR.ko())return;/* friends in there: 9out-7red */B.koT=1.5;const n=bossRest();const why=B.t-(B.whyT??-9)<.3?({beat:'by the hand that beats the time',clap:'between two hands'}[B.why]||['by a poke','by a chop','by a slap','by a falling fist','by a grab from above','by the big slam'][B.why]||(B.why==null?'by the wave of the big slam':'')):'by his monsters';toast(`😵 Knocked out${why?' '+why:''}! You come to outside his hall`+(n?` · ${n===1?'one of his eyes opens':n+' of his eyes open'} again`:''),false);$('fade').style.opacity=1;B.fling=null;B.mode='sleep';
   B.koMove=1;}
 /* a moment after a knock-out (game time, so it keeps step with the frames): you wake outside his front door, most of your health back */
 function bossKOMove(){const B=BOSS;B.koMove=0;const D=(MZ.doors||[])[0];if(fp&&D){fp.p.copy(mzCellDir(D.n));const t=mzCellDir(D.c).sub(fp.p);t.addScaledVector(fp.p,-t.dot(fp.p));if(t.lengthSq()>1e-10)fp.f.copy(t.normalize());fp.y=groundH(fp.p);fp.vy=0;}
@@ -34156,14 +34161,14 @@ function bossMelee(swung){const B=BOSS;if(!B.live||!B.g||B.dead||!fp||fp.inRocke
   for(const e of B.eyes){if(e.shut)continue;const w=e.grp.getWorldPosition(new THREE.Vector3()),r=e.r*B.hm.scale.x,d=w.distanceTo(chest)-r;if(d>BOSS_REACH)continue;
     const a=look.angleTo(w.clone().sub(camera.position)),sc=a<.9?a:1+d;if(sc<bs){bs=sc;best={e,w};}}
   if(!best)return false;if(!swung&&swtMelee())return true;/* hammer, hoe, spear: at the blow (13zx-toolswing) */if(!swung&&!needSwing())return true;if(!swung)try{toolAirSwing();}catch(e){}bossHitEye(best.e,best.w);return true;}
-function bossHitEye(e,w){const B=BOSS;/* Normal and Hard: more than one blow an eye (13h0) */const more=mzHp(1)-(e.took=(e.took||0)+1);if(more>0){bossPow(w);bossSnd('eye');e.blink=.12;B.shake=Math.max(B.shake,.4);toast(`Eye hit · ${more} more`,true);return;}e.took=0;e.shut=true;e.lids[0].material=e.lids[1].material=B.lidShut;bossPow(w);bossSnd('eye');B.shake=Math.max(B.shake,.7);
+function bossHitEye(e,w){const B=BOSS;/* Normal and Hard: more than one blow an eye (13h0) */if(COMR.on&&COMR.hit(e,w))return;const more=(COMR.on?COMR.need():mzHp(1))-(e.took=(e.took||0)+1);if(more>0){bossPow(w);bossSnd('eye');e.blink=.12;B.shake=Math.max(B.shake,.4);if(COMR.on)COMR.told(e,more);if(!COMR.ap)toast(`Eye hit · ${more} more`,true);return;}e.took=0;e.shut=true;e.lids[0].material=e.lids[1].material=B.lidShut;bossPow(w);bossSnd('eye');B.shake=Math.max(B.shake,.7);
   const left=B.eyes.filter(x=>!x.shut).length;
-  if(!left){bossDie();return;}
+  if(!left){if(COMR.on)COMR.last(e);bossDie();return;}
   /* one of his hands grabs you and throws you down (13i5); without it his head butts you away, across the hall */
   if(typeof bossGrab==='function'&&fp&&bossGrab(e)){toast(`👁️ Got one! ${left} eye${left===1?'':'s'} to go`,true);return;}
   B.lunge=1;B.roar={t:0,d:1.1,k:.8};const me=bossMe();if(me){const away=new THREE.Vector3(me.x,0,me.z);if(away.lengthSq()<1e-4)away.set(0,0,1);away.normalize();bossFling(away,14,7.5);}
   toast(`👁️ Got one! ${left} eye${left===1?'':'s'} to go · he throws you off`,true);}
-function bossDie(){const B=BOSS;needKill(true);B.dead=.001;B.roar={t:0,d:3,k:1};bossSnd('die');B.shake=1.2;
+function bossDie(){const B=BOSS;if(!COMR.on||COMR.part())needKill(true);B.dead=.001;B.roar={t:0,d:3,k:1};bossSnd('die');B.shake=1.2;
   for(const h of B.hands){h.a=h.ret=null;h.drop={wait:.9+Math.random()*1.1,vy:Math.random()*2,fl:(h.top-h.L.y)*1.6,r:0,spin:(Math.random()-.5)*3};}
   for(const f of B.fx)f.life=Math.min(f.life,.2);
   toast('👁️ The last eye shuts! The Red Monster is beaten',true);
@@ -34201,15 +34206,15 @@ function bossSnd(k,g=1){try{const A=audio();if(!A||!SET.vol)return;
 function bossTick(dt){const B=BOSS;bossFeel(dt);if(!B.live){/* not in a frame that makes one of the purple ones */const m=MZ.made;MZ.made=0;if(m&&(B.pendM=(B.pendM||0)+1)%40)return;if(B.pend&&B.tpl&&(B.pendN=(B.pendN||0)+1)>1){const st=B.pend;B.pend=null;bossSetup(st);}return;}if(!B.g||B.gone)return;
   const cd=camera.position.distanceTo(_bA.copy(B.C).multiplyScalar(R+10)),vis=cd<100;   /* he's hidden by his walls and the planet's curve from further off */
   if(!B.compiled&&B.t0==null)B.t0=performance.now();if(!B.compiled&&performance.now()-B.t0>4000){B.compiled=1;gpuAsk([B.g,new THREE.Sprite(bossPowMat())]);}   /* his shaders, a few seconds after you land (not all at once with the maze's) */if(vis!==(B.g.parent===scene)){if(vis)scene.add(B.g);else scene.remove(B.g);}
-  const me=bossMe(),inRoom=bossInRoom();if(!vis&&!inRoom&&!B.fling)return;
+  const me=bossMe(),inRoom=bossInRoom();if(!vis&&!inRoom&&!B.fling&&!(COMR.on&&COMR.busy()))return;
   B.t+=dt;B.inv=Math.max(0,B.inv-dt);B.shake=Math.max(0,B.shake-dt*1.8);B.koT=Math.max(0,(B.koT||0)-dt);if(B.koMove&&B.koT<=1.05)bossKOMove();B.standOn=me?bossHandUnder():null;
   /* waking up, the fight, losing track of you */
-  if(!B.dead&&!B.koT){if(B.mode==='sleep'&&inRoom){B.mode='fight';B.atkT=2.5;B.roar={t:0,d:2.4,k:1};bossSnd('roar',1);B.shake=.8;toast(B.met?'👹 The Red Monster again! Shut his eyes: hit them up close':'👹 The Red Monster wakes! Climb his hands and hit his eyes up close',true);B.met=1;}
+  if(COMR.on)COMR.mode();else if(!B.dead&&!B.koT){if(B.mode==='sleep'&&inRoom){B.mode='fight';B.atkT=2.5;B.roar={t:0,d:2.4,k:1};bossSnd('roar',1);B.shake=.8;toast(B.met?'👹 The Red Monster again! Shut his eyes: hit them up close':'👹 The Red Monster wakes! Climb his hands and hit his eyes up close',true);B.met=1;}
     else if(B.mode==='fight'&&!inRoom)B.mode='sleep';}
   if(B.roar){B.roar.t+=dt;if(B.roar.t>=B.roar.d)B.roar=null;}
-  if(B.mode==='fight'&&!B.dead&&me&&!B.koT){const ign=typeof playerIgnored==='function'&&playerIgnored();B.atkT-=dt;if(B.atkT<=0&&!ign&&BEAT.on){const m=bhMe();B.atkT=m&&bhRound(m)?bhPause(m):.25;}
+  if(COMR.on)COMR.round(dt);else if(B.mode==='fight'&&!B.dead&&me&&!B.koT){const ign=typeof playerIgnored==='function'&&playerIgnored();B.atkT-=dt;if(B.atkT<=0&&!ign&&BEAT.on){const m=bhMe();B.atkT=m&&bhRound(m)?bhPause(m):.25;}
     B.roarT-=dt;if(B.roarT<=0&&!B.roar){B.roar={t:0,d:2,k:1};bossSnd('roar',.85);B.roarT=9+Math.random()*7;}}
-  if(B.dead){B.dead+=dt;if(B.dead>6.5&&!B.paid)bossPay();if(B.dead>7.6){B.gone=true;scene.remove(B.g);return;}}
+  if(B.dead){B.dead+=dt;if(B.dead>6.5&&!B.paid){if(!COMR.on||COMR.part())bossPay();else{B.paid=1;if(B.st)B.st.bossWon=1;}}if(B.dead>7.6){B.gone=true;scene.remove(B.g);return;}}
   bossPose(dt);bossEyes(dt);bossHands(dt);bossHandsDraw();bossClouds(dt);bossFx(dt);
   /* the hands are solid, and the one you stand on carries you (13i3) */
   if(me)bhCatch(dt);B.standOn=me?bossHandUnder():null;
@@ -34357,7 +34362,9 @@ function bhAhead(x,z,D,hf,g){for(const o of[0,.35,-.35,.7,-.7,1.1,-1.1,1.6,-1.6]
 /* the two places where the beats are slapped (BH_SPOT) belong to those hands alone: an attack that would land there lands beside it, and nobody flies through low down. k 0..1 how much */
 function bhOffSpot(p,hf,k=1){const s=p.x<0?-1:1,dx=p.x-s*BH_SPOT.x,dz=p.z-BH_SPOT.z,d=Math.hypot(dx,dz),r=(hf+2.4)*.62+.25;if(d<r&&k>0){const c=Math.atan2(p.x,p.z),q=(r-d)*k,l=d>.05;p.x+=(l?dx/d:s*Math.cos(c))*q;p.z+=(l?dz/d:-s*Math.sin(c))*q;}return p;}
 const BH_BACK=[0,6,7,8.5,8.5,11.5];
-function bhRound(me){const B=BOSS,S=BHST,A=B.anger||0,up=me.y>1.5,out=B.hands.reduce((n,h)=>n+(h.a&&h.a.k!=='beat'&&h.a.k!=='grab'?1:0),0),cap=up?(A>.5?2:1):2+Math.round(A*2.6);if(out>=cap||B.hands.some(h=>h.a&&h.a.k==='clap'&&!h.a.done))return false;/* nothing else lands while two hands close on you */bhGuard(me);if(bhClap(me,A))return true;const gone=bhGone();
+/* with friends each of us has his own row of blows (9out-7red): a.co = whom it is after. bhHis: is it one of his; bhTo, bhToV: where he stands and looks */
+const bhHis=a=>!COMR.on||a.co===COMR.co,bhTo=(a,me)=>COMR.on?COMR.me(a.co):me,bhToV=a=>COMR.on?COMR.view(a.co):bhView(),bhRad=(z,up)=>up?1.05:[.75,.95,bhHalf(2)*1.05+.3,bhHalf(3)*.95+.3,bhHalf(4)*.8+.2,bhHalf(5)*.95][z],bhLen=z=>z===0?3.0:z===1?4.6:0;
+function bhRound(me){const B=BOSS,S=BHST,A=B.anger||0,up=me.y>1.5,out=B.hands.reduce((n,h)=>n+(h.a&&h.a.k!=='beat'&&h.a.k!=='grab'&&bhHis(h.a)?1:0),0),cap=up?(A>.5?2:1):2+Math.round(A*2.6);if(out>=cap||B.hands.some(h=>h.a&&h.a.k==='clap'&&!h.a.done&&bhHis(h.a)))return false;/* nothing else lands while two hands close on you */bhGuard(me);if(bhClap(me,A))return true;const gone=bhGone();
   const n=Math.min(cap-out,up?(Math.random()<A?2:1):2+(Math.random()<.15+A?1:0)+(Math.random()<A-.45?1:0)),L=[];
   const fresh=()=>{S.pack=B.hands.map(h=>h.i);for(let i=S.pack.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[S.pack[i],S.pack[j]]=[S.pack[j],S.pack[i]];}};if(!S.pack.length)fresh();
   const big=()=>L.reduce((a,h)=>a+(h.z>3?1:0),0);
@@ -34372,7 +34379,7 @@ function bhRound(me){const B=BOSS,S=BHST,A=B.anger||0,up=me.y>1.5,out=B.hands.re
     let x=me.x,z=me.z;if(!up){if(j===0){x+=dx*sp*.55;z+=dz*sp*.55;}else{const q=j%2?1:-1,o=(1.2+Math.random()*1.8+(h.z>3?1.2:0))*(j>2?1.6:1);x+=sx*o*q+dx*sp*.9;z+=sz*o*q+dz*sp*.9;}
       const hf=bhHalf(h.z),r=Math.hypot(x,z)||1,r0=BOSS_CLOUD_R+1+hf*.8,r1=h.z<2?Math.max(BOSS_ROOM-3.4-hf,rm):BOSS_ROOM-3.4-hf;const f=r<r0?r0/r:r>r1?r1/r:1;x*=f;z*=f;const o=bhOffSpot({x,z},hf);x=o.x;z=o.z;}
     /* which way it comes: for the line of the poke and the chop */const from=Math.atan2(me.x-h.L.x,me.z-h.L.z),vo=j?(j%2?.42:-.42)*(sx*Math.cos(bhView())-sz*Math.sin(bhView())<0?-1:1):0,D=up||h.z===0?3.2:BH_BACK[h.z],vw=bhAhead(x,z,D,bhHalf(h.z),bhView()+vo),yaw=up||h.z===0?vw+Math.PI/2:h.z===1?vw+Math.PI/2+(Math.random()-.5)*.9:vw+Math.PI/2;
-    bhStart(h,{k:h.z,Tb,lead,x,z,vw,vo,back:D,ty:up?me.y:0,up:up?1:0,dr:K.dr*(1-.35*A),H:up?0:K.H*.45,yaw,hold:[.16,.34,.3,.4,.6,.7][h.z]*(1-.4*A),n:h.z===0&&!up?2:1,rad:up?1.05:[.75,.95,bhHalf(2)*1.05+.3,bhHalf(3)*.95+.3,bhHalf(4)*.8+.2,bhHalf(5)*.95][h.z],len:h.z===0?3.0:h.z===1?4.6:0});});
+    bhStart(h,{k:h.z,Tb,lead,x,z,vw,vo,back:D,ty:up?me.y:0,up:up?1:0,dr:K.dr*(1-.35*A),H:up?0:K.H*.45,yaw,hold:[.16,.34,.3,.4,.6,.7][h.z]*(1-.4*A),n:h.z===0&&!up?2:1,rad:bhRad(h.z,up),len:bhLen(h.z)});});
   bossSnd('wind');return true;}
 /* inside a line: s along it from its middle, half length len, half width w */
 const bhLine=(a,p)=>{const dx=p.x-a.x,dz=p.z-a.z,c=Math.cos(a.yaw),s=-Math.sin(a.yaw);return[dx*c+dz*s,-dx*s+dz*c];};
@@ -34409,8 +34416,8 @@ function bossHands(dt){const B=BOSS,S=BHST,t=B.t,K=bhShapes(),sm=bossSm,bt=BEAT.
     if(!B.dead&&!h.a&&!h.ret){if(h.act){const c=h.act;c.t+=dt;const e=sm(0,.4,c.t)*(1-sm(c.d-.4,c.d,c.t));if(near&&c.t<c.d-.4)c.t=c.d-.4;if(c.k==='drum'){drm=1.5*e;dph=c.t*9;b+=.15*e;}else if(c.k==='stretch'){b-=.8*e*Math.sin(Math.min(1,c.t/c.d)*Math.PI);w+=.35*e;}else if(c.k==='wave'){ro+=.5*Math.sin(c.t*7)*e;ti+=.55*e;}
           else if(c.k==='point'&&me){pose=c.t>.2&&c.t<c.d-.2?'point':h.own;yaw=bhLerpA(yaw,Math.atan2(me.x-x,me.z-z)-Math.PI/2,e);ti-=.2*e;b+=.12*Math.sin(c.t*11)*e;}if(c.t>=c.d)h.act=null;}
       else if((h.actT-=dt)<=0&&!near){h.actT=5+Math.random()*13;const q=['drum','drum','stretch','wave',h.z<3?'point':'stretch'];h.act={k:q[Math.floor(Math.random()*5)],t:0,d:2+Math.random()*1.6};}}
-    /* your weight */{const st=B.standOn===h?1:0,f=[.5,.34,.24,.16,.10,.06][h.z]*st;h.dv+=((f-h.dip)*46-h.dv*7.5)*Math.min(dt,.04);h.dip+=h.dv*Math.min(dt,.04);top-=h.dip;}
-    let a=h.a,Pk=null;if(a){const N=a.Tb-bt;if(!a.set&&N>a.lead){a=null;/* not yet */if(near){/* you've come close: another one goes */const o=h.a;if(o.k==='beat'){h.a=null;const g=bhGone(),q=bhPick(o.s,g);if(q)bhStart(q,bhBeatJob(q,o.i,o.Tb,o.s));else h.a=o;}}}
+    /* your weight */{const st=B.standOn===h||COMR.on&&COMR.stands(h)?1:0,f=[.5,.34,.24,.16,.10,.06][h.z]*st;h.dv+=((f-h.dip)*46-h.dv*7.5)*Math.min(dt,.04);h.dip+=h.dv*Math.min(dt,.04);top-=h.dip;}
+    let a=h.a,Pk=null;if(a){const N=a.Tb-bt;if(!a.set&&N>a.lead){a=null;/* not yet */if(near&&!COMR.g){/* you've come close: another one goes */const o=h.a;if(o.k==='beat'){h.a=null;const g=bhGone(),q=bhPick(o.s,g);if(q)bhStart(q,bhBeatJob(q,o.i,o.Tb,o.s));else h.a=o;}}}
       else if(!a.set){a.set=1;a.s0=h.L.top==null?{x,z,top,yaw,ti,ro,b,w}:{x:h.L.x,z:h.L.z,top:h.L.top,yaw:h.yaw,ti:h.ti,ro:h.ro,b:h.aH[0],w:h.aH[3]};a.L=Math.max(.05,Math.min(a.lead,N));}}
     if(B.dead&&h.drop){const D=h.drop;if((D.wait-=dt)>0){if(!a){x=h.L.x;z=h.L.z;top=h.L.top+0;x+=.05*Math.sin(t*50+h.ph);ti=h.ti;ro=h.ro;yaw=h.yaw;}}else if(!a){if(!D.go){D.go=1;D.x=h.L.x;D.z=h.L.z;D.top=h.L.top;D.yaw=h.yaw;}D.vy-=12*dt;D.top=Math.max(D.fl,D.top+D.vy*dt);if(D.top===D.fl&&D.vy<0){if(D.vy<-3)bhDust(D.x,D.z,bhHalf(h.z)*.7,2+h.z,.3+.2*h.z,0);D.vy*=-.25;}D.r+=dt*D.spin*(D.top>D.fl+.05?1:.1);x=D.x;z=D.z;top=D.top;yaw=D.yaw+D.r;ti=D.r*.3;ro=D.r*.2;b=.5;k=Math.max(.001,(1-sm(4,6.4,B.dead))*(D.nr=Math.max(0,Math.min(D.nr??1,(D.nr??1)-(HALL.bye&&me&&Math.hypot(x-me.x,z-me.z)<7+bhHalf(h.z)?dt*4:0)))));/* none lies in the way of your last look at him (13i6) */}}
     if(a&&(a.k==='beat'||a.k==='clap')){(a.k==='clap'?bhClapPose:bhBeatPose)(h,a,K,_bho);({x,z,mid,yaw,ti,ro,b,w,sq,pose}=_bho);}
@@ -34418,7 +34425,7 @@ function bossHands(dt){const B=BOSS,S=BHST,t=B.t,K=bhShapes(),sm=bossSm,bt=BEAT.
       const s0=a.s0,L=a.L,u=Math.max(0,Math.min(1,1-(N-a.dr)/Math.max(.01,L-a.dr))),far=Math.hypot(a.x-s0.x,a.z-s0.z);if(u>.12||N<0)pose=Pk;Kp=K[pose];const Sc=h.S*K[h.own].half/Kp.half,flick=c===0||a.up,chop=c===1&&!a.up;
       /* how far its middle is over what it hits: flat, or on its edge */const under=chop?Kp.ez*Sc*.92:Kp.bot*Sc;
       const e=sm(.06,.74,u),tr=sm(.50,.80,u)*(N>a.dr?1:0);bhVia(s0.x,s0.z,a.x,a.z,e,_bho);x=_bho.x;z=_bho.z;yaw=bhLerpA(s0.yaw,a.yaw,sm(0,.6,u));hot=beat?0:sm(.10,.45,u)*(.72+.28*Math.sin(bt*26))*(1-sm(.12,.4,-N));const S0=s0.top-K[h.own].top*h.S;
-      /* round with your view */if(a.vw!=null&&N>a.dr+.16&&me&&a.vt!==bt){const d=Math.min(.1,Math.max(0,bt-(a.vt??bt)));a.vt=bt;const g=bhAhead(a.x,a.z,a.back,bhHalf(h.z),bhView()+a.vo),q=bhLerpA(a.vw,g,1-Math.exp(-d*5));if(!chop)a.yaw+=q-a.vw;a.vw=q;}
+      /* round with your view */if(a.vw!=null&&N>a.dr+.16&&bhTo(a,me)&&a.vt!==bt){const d=Math.min(.1,Math.max(0,bt-(a.vt??bt)));a.vt=bt;const g=bhAhead(a.x,a.z,a.back,bhHalf(h.z),bhToV(a)+a.vo),q=bhLerpA(a.vw,g,1-Math.exp(-d*5));if(!chop)a.yaw+=q-a.vw;a.vw=q;}
       if(flick){/* a poke: aims, draws back, and out it shoots; twice */const tm=N<-.17&&a.n>1?N+BSCORE.beat:N,dx=Math.cos(a.yaw),dz=-Math.sin(a.yaw),bk=a.up?2.4:3.2,len=a.up?.9:1.9;let q;if(tm>a.dr)q=-bk*(.55+.45*sm(.55,1,u));else if(tm>0)q=-bk+(bk+len*.25)*Math.pow(1-tm/a.dr,2);else q=len*.25*(1-sm(0,.16,-tm))-bk*.5*sm(.05,.2,-tm);
         if(N>a.dr){x+=dx*q*e;z+=dz*q*e;}else{x=a.x+dx*q;z=a.z+dz*q;}a.fx=a.x-dx;a.fz=a.z-dz;const hy=a.ty+(a.up?1.0:.95);mid=S0+(hy-S0)*e+Math.sin(Math.PI*e)*(far*.05+1);ti=0;ro=0;b=.04*Math.sin(bt*40)*tr;sq=1;k=1+.15*e;if(tm<a.dr&&tm>-.08)k*=1.12;}
       else{const H=a.H;/* lift, stiffen, over the place, down */let y;if(N>a.dr){y=S0+(a.ty+under+H*(.8+.2*tr)-S0)*e+Math.sin(Math.PI*Math.min(1,u*1.25))*(1+far*.10);ti=pM2(s0.ti,chop?0:.38+.20*tr,sm(.35,.95,u))-.22*Math.sin(Math.min(1,u*3)*Math.PI);b=-.75*Math.sin(Math.min(1,u*2.2)*Math.PI)+.35*sm(.5,1,u);x+=(.05+.05*h.z)*Math.sin(bt*47+h.i)*tr;z+=(.03+.03*h.z)*Math.sin(bt*39+h.i*2)*tr;sq=1-.10*Math.sin(Math.min(1,u*5)*Math.PI);if(chop)ro=pM2(s0.ro,Math.PI/2*(h.mir?1:-1),sm(.1,.6,u));else ro=s0.ro*(1-u);if(c===4)w=.5*sm(.3,.9,u);if(a.vw!=null){x+=Math.sin(a.vw)*a.back*e;z+=Math.cos(a.vw)*a.back*e;}}
@@ -34426,7 +34433,7 @@ function bossHands(dt){const B=BOSS,S=BHST,t=B.t,K=bhShapes(),sm=bossSm,bt=BEAT.
         else{const q=-N;sq=chop?1:1-.34*Math.exp(-q*13)*Math.cos(q*24);y=a.ty+under*sq;ti=0;ro=chop?Math.PI/2*(h.mir?1:-1):0;b=.16*Math.sin(Math.min(1,q/.09)*Math.PI);if(c===4){pose=q>.04?'grab':'spread';Kp=K[pose];if(q>.3)y+=(q-.3)*3;}}
         /* fingers never go into the floor */const dn=(1.65*Math.max(0,-b))*Sc*Kp.half*Kp.half*4,cl=Math.max(0,y-a.ty-under);if(b<0&&dn>cl)b*=cl/dn;const td=Math.max(0,ti)*Kp.half*Sc;if(td>cl)ti*=cl/td;mid=y;/* stuck in the floor: it tugs (13i9c) */if(a.stk&&N<-.4&&-N<a.hold-.15){const g=Math.max(0,Math.sin(-N*8.5));x+=.09*Math.sin(bt*52)*g;z+=.07*Math.sin(bt*43)*g;ti+=.10*g;b+=.30*g;w+=.2*g;}}
       if(!beat&&!a.rush&&N<a.dr+.02){a.rush=1;bossSnd('rush');}
-      if(N<=0&&!a.done&&a.k!=='beat'){a.done=1;a.now=1;bhImpact(h,a,-N);}if(a.n>1&&!a.d2&&N<-.17){a.x+=me?Math.max(-1.6,Math.min(1.6,me.x-a.x))*.6*1:0;a.z+=me?Math.max(-1.6,Math.min(1.6,me.z-a.z))*.6:0;if(!a.up)bhOffSpot(a,bhHalf(h.z));a.d2=1;}
+      if(N<=0&&!a.done&&a.k!=='beat'){a.done=1;a.now=1;bhImpact(h,a,-N);}if(a.n>1&&!a.d2&&N<-.17){const m=bhTo(a,me);a.x+=m?Math.max(-1.6,Math.min(1.6,m.x-a.x))*.6*1:0;a.z+=m?Math.max(-1.6,Math.min(1.6,m.z-a.z))*.6:0;if(!a.up)bhOffSpot(a,bhHalf(h.z));a.d2=1;}
       if(a.n>1&&!a.d3&&N<=-BSCORE.beat){a.d3=1;bhImpact(h,a,-N-BSCORE.beat);}
       if(-N>a.hold+(a.n>1?BSCORE.beat:0)&&!a.now)h.end=1;a.now=0;}
    
@@ -34743,7 +34750,7 @@ bossEyes=function(dt){const B=BOSS;if(!B.eyes.length||!B.eyes[0].F)return;if(B.m
   if(!isFinite(B.piv.position.y+(me?me.x:0)))return;
   for(const e of B.eyes){const V=e.V,U=e.U;e.F.updateWorldMatrix(true,false);_beM.copy(e.F.matrixWorld).invert();let near=99;
     /* where he looks, in the eye's own frame: at you, within 52°, with small jumps */
-    const L=_beW;if(me&&!B.dead){L.copy(me).applyMatrix4(_beM);near=L.length()*e.r*B.hm.scale.x;L.normalize();}else L.set(.35*Math.sin(t*.5+e.i),.25*Math.sin(t*.37+e.i*2),1).normalize();/* dizzy: they roll, each its own way round (13i9c) */if(B.dizzy>0&&!e.shut){const q=Math.min(1,B.dizzy*2.5),w=t*(e.i%2?7:-7)+e.i;L.set(L.x*(1-q)+.62*Math.cos(w)*q,L.y*(1-q)+.62*Math.sin(w)*q,L.z).normalize();e.cl=Math.max(e.cl,.22*q);}
+    const L=_beW,you=COMR.on?COMR.eye(e,me):me;/* with friends each eye has one of you */if(you&&!B.dead){L.copy(you).applyMatrix4(_beM);near=L.length()*e.r*B.hm.scale.x;L.normalize();}else L.set(.35*Math.sin(t*.5+e.i),.25*Math.sin(t*.37+e.i*2),1).normalize();/* dizzy: they roll, each its own way round (13i9c) */if(B.dizzy>0&&!e.shut){const q=Math.min(1,B.dizzy*2.5),w=t*(e.i%2?7:-7)+e.i;L.set(L.x*(1-q)+.62*Math.cos(w)*q,L.y*(1-q)+.62*Math.sin(w)*q,L.z).normalize();e.cl=Math.max(e.cl,.22*q);}
     if((V.sT-=dt)<0){const big=Math.random()<.14;V.sT=big?.25+Math.random()*.3:.25+Math.random()*1.1;V.sac.set(Math.random()-.5,Math.random()-.5).multiplyScalar(big?.55:.085*(1+an));}
     const j=V.fear>.2?.05*Math.sin(t*61+e.i):0;L.x+=V.sac.x+j;L.y+=V.sac.y;L.normalize();const a=Math.acos(Math.max(-1,Math.min(1,L.z)));if(a>.9){const s=Math.sin(.9)/Math.max(1e-5,Math.hypot(L.x,L.y));L.set(L.x*s,L.y*s,Math.cos(.9));}
     V.look.lerp(L,Math.min(1,dt*17)).normalize();e.ball.quaternion.setFromUnitVectors(_beZ,V.look);U.uLk.value.copy(V.look);U.uRot.value.setFromMatrix4(_beM.makeRotationFromQuaternion(e.ball.quaternion));e.look.copy(e.ex).multiplyScalar(V.look.x).addScaledVector(e.ez,V.look.y).addScaledVector(e.n,V.look.z);
@@ -34791,7 +34798,8 @@ vec3 grP(vec3 p){p.z*=uMir;float k=uG,th=smoothstep(-.050,-.072,p.z)*smoothstep(
 vec3 grN(vec3 p,vec3 n){vec3 t=normalize(cross(n,abs(n.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.))),b=cross(n,t);vec3 o=grP(p);vec3 r=cross(grP(p+t*.002)-o,grP(p+b*.002)-o);return length(r)>1e-12?normalize(r):n;}
 `;
 const GR_AX=[.004,-.092,0];/* the middle of his grip in the hand's own numbers */
-function grMake(){if(GRM&&GRM.for===BOSS.g)return GRM;const K=bhShapes().spread,U={uG:{value:0},uMir:{value:1}},g=new THREE.Group();g.visible=false;
+function grMake(){return GRM&&GRM.for===BOSS.g?GRM:GRM=grNew();}
+function grNew(){const K=bhShapes().spread,U={uG:{value:0},uMir:{value:1}},g=new THREE.Group();g.visible=false;
   const skin=new THREE.MeshToonMaterial({color:new THREE.Color('#c72a1d'),emissive:0x4a0c08,gradientMap:toonGrad});skin.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.vertexShader=GR_GLSL+sh.vertexShader.replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nobjectNormal=grN(position,normal);').replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed=grP(transformed);');};skin.customProgramCacheKey=()=>'bossgrip';
   const ink=new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:U,vertexShader:GR_GLSL+`void main(){vec4 mv=modelViewMatrix*vec4(grP(position),1.);mv.xyz+=normalize(normalMatrix*grN(position,normal))*clamp(-mv.z*.0026,.012,.22);gl_Position=projectionMatrix*mv;}`,fragmentShader:'void main(){gl_FragColor=vec4(.03,.01,.01,1.);}'});
   const H=[0,1].map(m=>{const b=new THREE.Mesh(K.geo[m][0],skin),k=new THREE.Mesh(K.geo[m][0],ink);k.userData.ink=1;k.userData.noShadow=1;b.userData.recvShadow=1;for(const o of[b,k]){o.frustumCulled=false;o.raycast=()=>{};}const q=new THREE.Group();q.add(b,k);g.add(q);return q;});BOSS.g.add(g);
@@ -34799,7 +34807,7 @@ function grMake(){if(GRM&&GRM.for===BOSS.g)return GRM;const K=bhShapes().spread,
   const lm=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.8,depthWrite:false}),L=new THREE.InstancedMesh(new THREE.CylinderGeometry(.5,.08,1,5,1),lm,26),s=new THREE.Shape();for(let i=0;i<10;i++){const a=i*Math.PI/5+Math.PI/2,r=i%2?.42:1;s[i?'lineTo':'moveTo'](Math.cos(a)*r,Math.sin(a)*r);}
   const sg=new THREE.ExtrudeGeometry(s,{depth:.28,bevelEnabled:true,bevelSize:.10,bevelThickness:.10,bevelSegments:2,curveSegments:1}).translate(0,0,-.14),S=new THREE.InstancedMesh(sg,new THREE.MeshToonMaterial({color:0xffd23c,emissive:0x5a3a00,gradientMap:toonGrad}),5),SK=new THREE.InstancedMesh(sg,new THREE.MeshBasicMaterial({color:0x1a0c08,side:THREE.BackSide}),5);SK.userData.ink=1;
   for(const o of[L,S,SK]){o.frustumCulled=false;o.userData.noShadow=1;o.raycast=()=>{};o.visible=false;o.instanceMatrix.setUsage(THREE.DynamicDrawUsage);BOSS.g.add(o);}
-  return GRM={for:BOSS.g,g,H,U,L,S,SK,star:0};}
+  return{for:BOSS.g,g,H,U,L,S,SK,star:0};}
 /* ---- helpers in his frame ---- */
 const grW=v=>v.clone().applyMatrix4(BOSS.g.matrixWorld),grL=v=>v.clone().applyMatrix4(_rgM.copy(BOSS.g.matrixWorld).invert());
 /* a direction in his frame out in the world */
@@ -34810,18 +34818,23 @@ function grQ(y,z){return dvQ(y,z);}
 /* from a to b round his head and not through it: turned about him, out to r at least in between */
 function grWay(a,b,f,r,o){const r0=Math.hypot(a.x,a.z),r1=Math.hypot(b.x,b.z),g=bhLerpA(Math.atan2(a.x,a.z),Math.atan2(b.x,b.z),f),m=Math.sin(Math.PI*f),turn=Math.min(1,Math.abs(bhLerpA(Math.atan2(a.x,a.z),Math.atan2(b.x,b.z),1)-Math.atan2(a.x,a.z))/1.2),q=r0+(r1-r0)*f;const rr=q+Math.max(0,r-q)*m*turn;return(o||new THREE.Vector3()).set(Math.sin(g)*rr,a.y+(b.y-a.y)*f,Math.cos(g)*rr);}
 /* ---- the start ---- */
-function bossGrab(e){const B=BOSS;if(B.grab||B.dead||!fp||fp.inRocket||flight||VIT.down||B.koT)return false;const me=bhMe();if(!me)return false;const M=grMake(),p0=bhP(me.x,me.y,me.z);
+/* which hand, where to, from which side: {h, to, side}. With friends the host works it out for whoever it is (9out-7red) */
+function grPlan(me,p0){const B=BOSS;
   /* which hand: a middle sized one that's free, near, with nothing of him in between; not the one he stands on */
   let h=null,bs=1e9;for(const c of B.hands){if(c.wl||c.a||c.ret||c.drop||c===B.standOn||c.z<1||c.z>4)continue;const d=c.P.distanceTo(p0)+(c.z===2||c.z===3?0:9)+(bhFree(c.L.top==null?c.home:{x:c.L.x,z:c.L.z,y:c.L.top},me)?0:16)+(c.P.distanceTo(p0)<2.4?8:0);if(d<bs){bs=d;h=c;}}
   if(!h)h=B.hands.find(c=>c!==B.standOn&&!c.wl)||B.hands[0];
-  try{if(fp.board)boardOff();if(fp.sit)sofaStand();}catch(x){}fp.roll=null;fp.emote=null;fp.flipT=null;fp.kick=null;fp.wr=null;fp.sj=null;B.fling=null;fp.vy=0;try{petDrop&&PET.carry&&petDrop();}catch(x){}
-  for(const c of B.hands)if(c.a&&c.a.k!=='beat')bhHome(c);h.a=null;h.act=null;const from={P:h.P.clone(),Q:h.Q.clone(),Sc:h.Sc||h.S};h.ret={t:0,d:1e9,s:bhSnap(h)};h.held=1;
   /* where he's thrown: in front, on the side with the fewest hands in the way */
   const H0=new THREE.Vector3(0,16.0,8.6);let to=null,best=-1e9;for(let i=0;i<24;i++){const a=(Math.random()-.5)*1.9,r=17+Math.random()*7,q={x:Math.sin(a)*r,z:Math.cos(a)*r,y:0},P=bhP(q.x,0,q.z);let v=-Math.abs(a)*.4;for(const c of B.hands){if(c===h)continue;const d=grSeg(c.P,H0,P)-BH_SIZE[c.z]*.5;v-=d<1.2?(1.2-d)*3:0;const n=c.P.distanceTo(P)-BH_SIZE[c.z]*.5;v-=n<2?4:0;}if(typeof waterDist==='function'&&waterDist(grW(P).normalize())<2)v-=9;if(v>best){best=v;to={...q,P};}}
-  const f0=grL(fp.p.clone().multiplyScalar(R).add(fp.f)).sub(grL(fp.p.clone().multiplyScalar(R))),u0=grUp(p0);f0.addScaledVector(u0,-f0.dot(u0)).normalize();
   /* the side the camera films from: the one with more air */
   let side=1,sb=-1e9;for(const s of[1,-1]){let v=0;const C=new THREE.Vector3(s*8.5,18,14.5);for(const c of B.hands){if(c===h)continue;const d=grSeg(c.P,C,new THREE.Vector3(0,17,6))-BH_SIZE[c.z]*.45;if(d<1)v-=1-Math.max(-2,d);}if(to.x*s<0)v+=.5;if(v>sb){sb=v;side=s;}}
+  return{h,to,side,H0};}
+/* P: the plan, if it's made already */
+function bossGrab(e,P){const B=BOSS;if(B.grab||B.dead||!fp||fp.inRocket||flight||VIT.down||B.koT)return false;const me=bhMe();if(!me)return false;const M=grMake(),p0=bhP(me.x,me.y,me.z),{h,to,side,H0}=P||grPlan(me,p0);
+  try{if(fp.board)boardOff();if(fp.sit)sofaStand();}catch(x){}fp.roll=null;fp.emote=null;fp.flipT=null;fp.kick=null;fp.wr=null;fp.sj=null;B.fling=null;fp.vy=0;try{petDrop&&PET.carry&&petDrop();}catch(x){}
+  for(const c of B.hands)if(c.a&&c.a.k!=='beat'&&(!COMR.on||c.a.co===COMR.id()))bhHome(c);const from=grTake(h);
+  const f0=grL(fp.p.clone().multiplyScalar(R).add(fp.f)).sub(grL(fp.p.clone().multiplyScalar(R))),u0=grUp(p0);f0.addScaledVector(u0,-f0.dot(u0)).normalize();
   B.grab={t:0,h,e,from,p0,u0,q0:grQ(u0,f0),H0,to,side,snd:{},p:p0.clone(),q:new THREE.Quaternion(),sy:1,cam:null,look:null,up:null,pitch:fp.pitch,mir:h.mir?1:0,r:Math.random()};B.held=1;B.inv=9;B.safeT=B.t+GR.end+1.5;B.roar=null;document.body.classList.add('grabbed');return true;}
+function grTake(h){h.a=null;h.act=null;const from={P:h.P.clone(),Q:h.Q.clone(),Sc:h.Sc||h.S};h.ret={t:0,d:1e9,s:bhSnap(h)};h.held=1;return from;}
 function grSeg(p,a,b){const d=_rgA.copy(b).sub(a),k=Math.max(0,Math.min(1,_rgB.copy(p).sub(a).dot(d)/d.lengthSq()));return _rgB.copy(a).addScaledVector(d,k).distanceTo(p);}
 /* ---- where he is at t ---- */
 function grBody(G,t){const s=dvS,P=G.p,Q=G.q,Up=_rgS.set(0,1,0),qH=G.qH||(G.qH=grQ(new THREE.Vector3(0,1,.10),new THREE.Vector3(0,0,-1))),W=G.W||(G.W=G.H0.clone().add(new THREE.Vector3(-G.side*1.5,4.6,3.4))),T=G.T||(G.T=G.to.P),up1=grUp(T);G.sy=1;
@@ -34837,7 +34850,16 @@ function grBody(G,t){const s=dvS,P=G.p,Q=G.q,Up=_rgS.set(0,1,0),qH=G.qH||(G.qH=g
   return G;}
 /* the hand that holds him: his middle in its grip, its back behind him, the thumb at his chest */
 function grHand(G,t,o){const m=G.mir?1:-1,y=_rgA.set(0,0,-1).applyQuaternion(G.q).clone(),z=_rgA.set(0,1,0).applyQuaternion(G.q).clone().multiplyScalar(m),x=new THREE.Vector3().crossVectors(y,z);o.q=(o.q||new THREE.Quaternion()).setFromRotationMatrix(_rgM.makeBasis(x,y,z));
-  const S=LITTLE.S,c=new THREE.Vector3(-.034*S,.29*S*Math.min(1.25,G.sy),-.05*S).applyQuaternion(G.q).add(G.p);o.p=(o.p||new THREE.Vector3()).set(GR_AX[0],GR_AX[1],GR_AX[2]*m).multiplyScalar(-GR.Sc).applyQuaternion(o.q).add(c);o.y=y;o.x=x;/* through his own eyes: it closes round him from below, not through his head */if(fp&&!fp.tp&&G.t<GR.grab+.2)o.p.addScaledVector(_rgA.set(0,1,0).applyQuaternion(G.q),-.95*(1-dvS(GR.shut,GR.grab+.2,G.t)));return o;}
+  const S=LITTLE.S,c=new THREE.Vector3(-.034*S,.29*S*Math.min(1.25,G.sy),-.05*S).applyQuaternion(G.q).add(G.p);o.p=(o.p||new THREE.Vector3()).set(GR_AX[0],GR_AX[1],GR_AX[2]*m).multiplyScalar(-GR.Sc).applyQuaternion(o.q).add(c);o.y=y;o.x=x;/* through his own eyes: it closes round him from below, not through his head */if(fp&&!fp.tp&&!G.o&&G.t<GR.grab+.2)o.p.addScaledVector(_rgA.set(0,1,0).applyQuaternion(G.q),-.95*(1-dvS(GR.shut,GR.grab+.2,G.t)));return o;}
+/* what you see of the hand t seconds in (M its meshes) */
+function grShow(G,M,t,dt){const s=dvS,h=G.h;
+  const g=M.H[G.mir];M.g.visible=t<GR.let+.62;M.H[0].visible=!G.mir;M.H[1].visible=!!G.mir;M.U.uMir.value=G.mir?-1:1;const N=G.n||(G.n={});if(t<GR.let){grHand(G,t,N);const m=G.last||(G.last={p:new THREE.Vector3(),v:new THREE.Vector3(),q:new THREE.Quaternion()});if(dt>1e-4)m.v.copy(N.p).sub(m.p).divideScalar(dt);m.p.copy(N.p);m.q.copy(N.q);
+      if(t<GR.shut+.02){/* swooping in: from behind him, wide open, and the last bit home */const u=Math.min(1,t/GR.shut),e=u*u*(3-2*u),f=G.from,A=_rgC.copy(N.p).addScaledVector(N.y,2.6*(1-s(.45,1,u)));const p=grWay(f.P,A,e,8.5,_rgS);p.y+=(fp&&fp.tp||G.o?1.6:-3)*Math.sin(Math.PI*u);g.position.copy(p);g.quaternion.copy(f.Q).slerp(N.q,s(0,.8,u));g.scale.setScalar(f.Sc+(GR.Sc-f.Sc)*e);M.U.uG.value=-.16*s(.1,.6,u)*(1-s(.7,1,u));}
+      else{g.position.copy(N.p);g.quaternion.copy(N.q);const k=1+.05*Math.sin(t*33)*(t<GR.roar?.4:1);g.scale.setScalar(GR.Sc);M.U.uG.value=Math.min(1,s(GR.shut-.04,GR.grab+.03,t)*(1+.10*Math.exp(-Math.max(0,t-GR.grab)*9)))+(k-1)*.5;}
+      if(t<GR.shut+.02)M.U.uG.value=Math.max(M.U.uG.value,s(GR.shut-.04,GR.grab+.03,t));}
+  else if(t<GR.let+.62){/* lets go: the fingers fly open, it swings through and turns to its own flat way of floating */const u=t-GR.let,m=G.last,v=_rgA.copy(m.v).clampLength(0,26);g.position.copy(m.p).addScaledVector(v,.16*(1-Math.exp(-u*7)));M.U.uG.value=(1-s(0,.07,u))-.22*s(.03,.1,u)*(1-s(.25,.6,u));
+      const a=G.fl||(G.fl=(()=>{const up=grUp(m.p),x=new THREE.Vector3(1,0,0).applyQuaternion(m.q);x.addScaledVector(up,-x.dot(up)).normalize();return{q:new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,up,new THREE.Vector3().crossVectors(x,up))),yaw:Math.atan2(x.x,x.z)-Math.PI/2};})());g.quaternion.copy(m.q).slerp(a.q,s(.08,.6,u));g.scale.setScalar(GR.Sc+(h.S*bhShapes()[h.own].half/bhShapes().spread.half-GR.Sc)*s(.1,.6,u));}
+  return g;}
 /* ---- every frame (from updateCamera) ---- */
 function grOnce(G,k,f){if(G.snd[k])return;G.snd[k]=1;try{f();}catch(e){if(!window._grE){window._grE=1;console.error('grab',e);}}}
 function grTick(dt){const B=BOSS,G=B.grab,M=GRM,h=G.h,s=dvS;/* the first two in full; after that the lift and the roar go by quicker, and from the sixth quicker still */const n=B.eyes.filter(e=>e.shut).length,q=n>5?2.1:n>2?1.55:1;dt*=G.t<GR.wind||G.t>GR.pop?q:G.t<GR.let?1:Math.min(q,1.25);const t=G.t+=dt;B.inv=9;B.atkT=Math.max(B.atkT,1.5);
@@ -34851,18 +34873,13 @@ function grTick(dt){const B=BOSS,G=B.grab,M=GRM,h=G.h,s=dvS;/* the first two in 
   if(t>GR.pop)grOnce(G,'pop',()=>{sample('move-spring',{g:.9,rate:1.15});sample('pop-large-out',{g:.5,rate:.8});M.star=2.6;});
   grBody(G,Math.min(t,GR.end));
   /* ---- the hand ---- */
-  const g=M.H[G.mir];M.g.visible=t<GR.let+.62;M.H[0].visible=!G.mir;M.H[1].visible=!!G.mir;M.U.uMir.value=G.mir?-1:1;const N=G.n||(G.n={});if(t<GR.let){grHand(G,t,N);const m=G.last||(G.last={p:new THREE.Vector3(),v:new THREE.Vector3(),q:new THREE.Quaternion()});if(dt>1e-4)m.v.copy(N.p).sub(m.p).divideScalar(dt);m.p.copy(N.p);m.q.copy(N.q);
-      if(t<GR.shut+.02){/* swooping in: from behind him, wide open, and the last bit home */const u=Math.min(1,t/GR.shut),e=u*u*(3-2*u),f=G.from,A=_rgC.copy(N.p).addScaledVector(N.y,2.6*(1-s(.45,1,u)));const p=grWay(f.P,A,e,8.5,_rgS);p.y+=(fp.tp?1.6:-3)*Math.sin(Math.PI*u);g.position.copy(p);g.quaternion.copy(f.Q).slerp(N.q,s(0,.8,u));g.scale.setScalar(f.Sc+(GR.Sc-f.Sc)*e);M.U.uG.value=-.16*s(.1,.6,u)*(1-s(.7,1,u));}
-      else{g.position.copy(N.p);g.quaternion.copy(N.q);const k=1+.05*Math.sin(t*33)*(t<GR.roar?.4:1);g.scale.setScalar(GR.Sc);M.U.uG.value=Math.min(1,s(GR.shut-.04,GR.grab+.03,t)*(1+.10*Math.exp(-Math.max(0,t-GR.grab)*9)))+(k-1)*.5;}
-      if(t<GR.shut+.02)M.U.uG.value=Math.max(M.U.uG.value,s(GR.shut-.04,GR.grab+.03,t));}
-  else if(t<GR.let+.62){/* lets go: the fingers fly open, it swings through and turns to its own flat way of floating */const u=t-GR.let,m=G.last,v=_rgA.copy(m.v).clampLength(0,26);g.position.copy(m.p).addScaledVector(v,.16*(1-Math.exp(-u*7)));M.U.uG.value=(1-s(0,.07,u))-.22*s(.03,.1,u)*(1-s(.25,.6,u));
-      const a=G.fl||(G.fl=(()=>{const up=grUp(m.p),x=new THREE.Vector3(1,0,0).applyQuaternion(m.q);x.addScaledVector(up,-x.dot(up)).normalize();return{q:new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,up,new THREE.Vector3().crossVectors(x,up))),yaw:Math.atan2(x.x,x.z)-Math.PI/2};})());g.quaternion.copy(m.q).slerp(a.q,s(.08,.6,u));g.scale.setScalar(GR.Sc+(h.S*bhShapes()[h.own].half/bhShapes().spread.half-GR.Sc)*s(.1,.6,u));}
+  const g=grShow(G,M,t,dt);
   if(t>=GR.let+.62)grGive(G);if(h.held){h.k=.004;h.Sc=1e-4;h.P.copy(g.position);}
   /* ---- him ---- */
   const w=grW(G.p),d=w.clone().normalize();fp.p.copy(d);fp.y=w.length()-R;fp.vy=0;fp.h=fp.y;fp.jy=t<GR.hit?1:0;fp.gnd=t<GR.hit?null:fp.y;fp.swim=false;fp.flipT=null;fp.roll=null;fp.kick=null;fp.dj=1;const f=grD(_rgA.set(0,0,1).applyQuaternion(t<GR.hit&&t>GR.let?G.q0:G.q));f.addScaledVector(d,-f.dot(d));if(f.lengthSq()>1e-6)fp.f.copy(f.normalize());
   grLines(G,t,dt);grCam(G,t,dt);camSky(d.clone().multiplyScalar(R),d);if(t>=GR.end)grEnd(false);}
 /* its place is its own again */
-function grGive(G){const h=G.h;if(!h.held)return;h.held=0;const g=GRM.H[G.mir],a=G.fl||{yaw:0},F=bhF(g.position);h.L.x=F.x;h.L.z=F.z;h.L.y=F.y;h.L.top=F.y+bhShapes()[h.own].top*h.S;h.yaw=a.yaw;h.ti=0;h.ro=0;h.pose=h.own;h.Sc=h.S;h.k=1;h.ret=null;bhHome(h,1.6);GRM.g.visible=false;}
+function grGive(G){const h=G.h;if(!h.held)return;h.held=0;const M=G.M||GRM,g=M.H[G.mir],a=G.fl||{yaw:0},F=bhF(g.position);h.L.x=F.x;h.L.z=F.z;h.L.y=F.y;h.L.top=F.y+bhShapes()[h.own].top*h.S;h.yaw=a.yaw;h.ti=0;h.ro=0;h.pose=h.own;h.Sc=h.S;h.k=1;h.ret=null;bhHome(h,1.6);M.g.visible=false;}
 function grEnd(cut){const B=BOSS,G=B.grab;if(!G)return;grGive(G);GRM.g.visible=false;GRM.L.visible=false;B.grab=null;B.held=0;B.inv=1.5;B.safeT=B.t+1.5;document.body.classList.remove('grabbed');if(!fp)return;fp.up=null;fp.dj=0;fp.sj=null;fp.camL=null;
   if(!cut){fp.y=groundH(fp.p);fp.gnd=fp.y;fp.jy=0;fp.pitch=.25;}B.grOut={t:0,p:camera.position.clone(),q:camera.quaternion.clone()};}
 function grMouth(o){const B=BOSS;return o.set(0,-.045,.075).applyMatrix4(B.hm.matrixWorld).applyMatrix4(_rgM.copy(B.g.matrixWorld).invert());}
@@ -34946,27 +34963,27 @@ const hallNear=F=>fp?fp.p.angleTo(F.up)*R:99;
 /* every frame of the maze (from bossTick, before the hands) */
 function bossHallTick(dt){const B=BOSS,H=HALL;if(!state||!state.maze||typeof MZRD==='object'&&MZRD.on)return;if(!B.live||!B.g||!MZX.doors.length){if(H.st&&!MZX.doors.length)bossHallOff();return;}
   if(H.st!==state||!H.leaves.length||H.d!==MZX.doors){bossHallMake();H.d=MZX.doors;}
-  const cd=camera.position,on=bossOn()&&!B.koMove;
+  const cd=camera.position,inn=bossOn()&&!B.koMove,on=COMR.on?COMR.fight():inn;
   /* the doors */
-  if(!on)H.want=0;else if(!H.want&&MZX.doors.every(D=>hallNear(D.F)>HALL_IN))H.want=1;
+  if(!on)H.want=0;else if(COMR.on){if(COMR.shut())H.want=1;}else if(!H.want&&MZX.doors.every(D=>hallNear(D.F)>HALL_IN))H.want=1;
   if(B.dead&&B.dead<3)H.want=1;const was=B.shut||0;
   if(H.want){if(was<1){if(!was)try{busIn('foe',()=>{sample('whoosh-medium-hard',{g:.7,rate:.6});});}catch(e){}H.v=(H.v||.4)+dt*9;B.shut=Math.min(1,was+H.v*dt);if(B.shut>=1){H.v=0;H.jolt=.5;B.shake=Math.max(B.shake,.75);
         for(const D of MZX.doors){const p=bossToLocal(_hlB.copy(D.F.up).multiplyScalar(R)),f=bhF(p);bhDust(f.x,f.z,1.6,9,1.1,0);bhDust(f.x*.97,f.z*.97,.8,5,.8,0,3);}
-        try{busIn('foe',()=>{sample('cinematic-slam-massive',{g:.75,rate:1.15});sample('impact-deep-hard',{g:1,rate:.7});noise(.5,240,.7,.3,'lowpass');});}catch(e){}if(!H.said){H.said=1;toast('The doors slam shut!',false);}if(on&&H.look0!==state){H.look0=state;H.look=HALL_LOOK;B.roar={t:-.45,d:2.2,k:1};H.lr=0;}}}}
+        try{busIn('foe',()=>{sample('cinematic-slam-massive',{g:.75,rate:1.15});sample('impact-deep-hard',{g:1,rate:.7});noise(.5,240,.7,.3,'lowpass');});}catch(e){}if(!H.said){H.said=1;toast('The doors slam shut!',false);}if(inn&&H.look0!==state){H.look0=state;H.look=HALL_LOOK;B.roar={t:-.45,d:2.2,k:1};H.lr=0;}}}}
   else if(was>0){if(was===1)try{busIn('foe',()=>{sample('bass-rumble-short',{g:.6});noise(1.6,320,3,.08,'bandpass');});}catch(e){}H.v=0;B.shut=Math.max(0,was-dt/1.8);}
   H.jolt=Math.max(0,(H.jolt||0)-dt);{const k=B.shut||0,e=H.want?k:k*k*(3-2*k);hallLeaves(e-.035*Math.sin(H.jolt*38)*H.jolt*2);const v=H.leaves.length&&camera.position.distanceTo(_hlA.copy(B.C).multiplyScalar(R))<110;for(const l of H.leaves)l.m.visible=v;for(const g of H.gaps)g.g.visible=v&&cd.dot(B.C)>0;}
   /* nothing strikes before the doors are shut and you have had your look: a blow in the doorway threw you out again and he went back to sleep */
-  if(on&&!B.dead&&((B.shut||0)<1||H.look>0))B.atkT=Math.max(B.atkT||0,1.6);
-  if(H.look>0){H.look-=dt;if(!on||B.dead||B.grab||!fp||fp.jy&&fp.y>3)H.look=0;else{if(!H.lr&&H.look<HALL_LOOK-.45){H.lr=1;bossSnd('roar',1);B.shake=Math.max(B.shake,.9);}
+  if(inn&&!B.dead&&((B.shut||0)<1||H.look>0))B.atkT=Math.max(B.atkT||0,1.6);
+  if(H.look>0){H.look-=dt;if(!inn||B.dead||B.grab||!fp||fp.jy&&fp.y>3)H.look=0;else{if(!H.lr&&H.look<HALL_LOOK-.45){H.lr=1;bossSnd('roar',1);B.shake=Math.max(B.shake,.9);}
       hallGaze(BOSS_HC,1-Math.exp(-dt*7*Math.min(1,H.look/.5)*Math.min(1,(HALL_LOOK-H.look)/.35+.1)));}}
   /* his end: his last breath blows you clear of his clouds (you fell through them and saw black when they burst), and your eyes stay on him while he goes */
   if(B.dead&&fp&&!fp.inRocket&&bossInRoom()){const p=bossToLocal(_hlB.copy(fp.p).multiplyScalar(R+fp.y)),r=Math.hypot(p.x,p.z);if(!H.bye&&B.dead>.75){H.bye=1;if(r<17){for(const h of B.hands)if(h===B.standOn&&h.drop)h.drop.wait=0;B.shake=1;bossFling(_hlC.set(p.x/(r||1),0,r?p.z/r:1),17,8.5);try{busIn('foe',()=>sample('whoosh-medium-hard',{g:.9,rate:.5}));}catch(e){}}}
     if(H.bye&&B.dead<5.4)hallGaze(BOSS_HC*(1-.9*bossSm(2.5,6,B.dead)),1-Math.exp(-dt*6*Math.min(1,(B.dead-.75)/.4)*Math.min(1,(5.4-B.dead)/.8)));}else if(!B.dead)H.bye=0;
   /* the gaps: a wave a few seconds after the 2nd, 4th and 6th eye */
   const shut=B.eyes.filter(e=>e.shut).length,due=Math.min(3,Math.floor(shut/2));
-  if(!on||B.dead){if(H.q.length||H.wave<due||MZ.mons.some(E=>E.hall))bossHallClear();H.wave=due;H.q=[];}
-  else if(H.wave<due&&!B.held){if(H.t<=0)H.t=.9;else if((H.t-=dt)<=0){H.t=0;H.wave++;const n=mzMany(HALL_WAVE[H.wave-1]);const O=H.gaps.slice().sort((a,b)=>Math.abs(hallNear(a.F)-22)-Math.abs(hallNear(b.F)-22)).slice(0,3+(H.wave>2?1:0));for(const g of O){g.on=1;g.t=0;}for(let i=0;i<n;i++)H.q.push({g:O[i%O.length],t:1.7+.7*Math.floor(i/O.length)+.2*(i%O.length),small:i%2});bossSnd('roar',.5);toast('Something is coming out of the walls!',false);}}
-  for(const g of H.gaps){const go=g.on&&(H.q.some(q=>q.g===g)||g.t<3.2);if(g.on){g.t+=dt;if(!go)g.on=0;}const k0=g.k;g.k=Math.max(0,Math.min(1,g.k+(go?dt/1.2:-dt/1.5)));if(g.k!==k0){const e=g.k*g.k*(3-2*g.k);g.sl.position.set(3.35*e+.02*Math.sin(H.st?g.k*160:0),.015*Math.sin(g.k*120),.80);if((g.snd-=dt)<=0){g.snd=.16;const n=Math.max(0,1-hallNear(g.F)/60);try{busIn('foe',()=>{noise(.22,170+60*Math.random(),1.2,.30*n,'bandpass');noise(.12,900,.8,.05*n,'bandpass');});}catch(e){}const f=bhF(bossToLocal(_hlB.copy(g.F.up).multiplyScalar(R)));if(Math.random()<.5)bhDust(f.x*.96,f.z*.96,.9,3,.5,0);}}
+  if(COMR.g)COMR.gaps(H);else if(!on||B.dead){if(H.q.length||H.wave<due||MZ.mons.some(E=>E.hall))bossHallClear();H.wave=due;H.q=[];}
+  else if(H.wave<due&&!(COMR.on?COMR.held():B.held)){if(H.t<=0)H.t=.9;else if((H.t-=dt)<=0){H.t=0;H.wave++;const n=mzMany(HALL_WAVE[H.wave-1]);const O=H.gaps.slice().sort((a,b)=>Math.abs(hallNear(a.F)-22)-Math.abs(hallNear(b.F)-22)).slice(0,3+(H.wave>2?1:0));for(const g of O){g.on=1;g.t=0;}for(let i=0;i<n;i++)H.q.push({g:O[i%O.length],t:1.7+.7*Math.floor(i/O.length)+.2*(i%O.length),small:i%2});bossSnd('roar',.5);toast('Something is coming out of the walls!',false);}}
+  for(const g of H.gaps){const go=g.on&&(COMR.g||H.q.some(q=>q.g===g)||g.t<3.2);if(g.on){g.t+=dt;if(!go)g.on=0;}const k0=g.k;g.k=Math.max(0,Math.min(1,g.k+(go?dt/1.2:-dt/1.5)));if(g.k!==k0){const e=g.k*g.k*(3-2*g.k);g.sl.position.set(3.35*e+.02*Math.sin(H.st?g.k*160:0),.015*Math.sin(g.k*120),.80);if((g.snd-=dt)<=0){g.snd=.16;const n=Math.max(0,1-hallNear(g.F)/60);try{busIn('foe',()=>{noise(.22,170+60*Math.random(),1.2,.30*n,'bandpass');noise(.12,900,.8,.05*n,'bandpass');});}catch(e){}const f=bhF(bossToLocal(_hlB.copy(g.F.up).multiplyScalar(R)));if(Math.random()<.5)bhDust(f.x*.96,f.z*.96,.9,3,.5,0);}}
     const bl=(B.t*1.3+g.c)%3.1;g.ey.visible=g.k>.25&&bl>.14;g.ey.position.x=.10*Math.sin(B.t*1.7+g.c);}
   for(let i=H.q.length-1;i>=0;i--){const q=H.q[i];q.t-=dt;if(q.t<=0&&q.g.k>.9){const L=mzLevel().en,ok=MZ.mons.reduce((n,E)=>n+(E.hall&&!E.dead?1:0),0)<HALL_MAX*Math.min(2,L);/* on Normal and Hard those that find it full wait their turn */if(!ok&&L>1){q.t=.4;continue;}if(ok&&MZ_TPL)hallMon(q.g,q.small);H.q.splice(i,1);}}}
 /* one comes in: a small quick one or a grown one */
@@ -35204,14 +35221,14 @@ function bhWallPen(L){const B=BOSS;let pen=0;if(B.dead||!B.hands)return 0;for(co
    bhClap(me,anger) starts one (from bhRound), bhClapPose(h,a,K,o) is where they are, as 13i3's bhBeatPose. When it catches you Little is squeezed thin for a moment (BHC.sq). No marks on the floor (the user's rule). ---------- */
 var BHC={LOCK:.34,LEAD:1.75,AHEAD:6.2,next:9,sq:0,pow:null};
 function bhLock(hf){return Math.max(BHC.LOCK,(.88*hf-.1)/5.9+.05);}
-function bhClap(me,A){const B=BOSS,S=BHST;if(B.t<(S.clapT||0)&&S.clapT-B.t<20||B.hands.some(h=>h.a&&h.a.k==='clap'))return false;const up=me.y>1.5;if(Math.random()>(up?.30:.42)+.25*A)return false;const gone=bhGone();
+function bhClap(me,A){const B=BOSS,S=BHST;if(B.t<(S.clapT||0)&&S.clapT-B.t<20||B.hands.some(h=>h.a&&h.a.k==='clap'&&bhHis(h.a)))return false;const up=me.y>1.5;if(Math.random()>(up?.30:.42)+.25*A)return false;const gone=bhGone();
   for(const z of up?[2,1]:[4,3,2]){const C=B.hands.filter(h=>h.z===z&&bhSafe(h,gone)&&bhGap(h.L,me)>3.5).sort((a,b)=>bhGap(a.L,me)-bhGap(b.L,me));if(C.length<2)continue;let a=C[0],b=C.slice(1).find(h=>h.mir!==a.mir)||C[1];const g=gone.slice();g[a.i]=1;if(!bhReachAll(B.hands,g,b.i))continue;
-    const ld=BHC.LEAD*bhTempo()*(up?1.1:1),Tb=BEAT.on?beatMain(BEAT.t+ld):BEAT.t+ld;/* not with another blow: there must always be a way out */if(B.hands.some(h=>h.a&&h.a.k!=='beat'&&h.a.Tb>Tb-.6))return false;const /* one left and one right of where you look, so you see them both */vx=fp.f.dot(B.X),vz=fp.f.dot(B.F),yaw=Math.atan2(-vz,vx);
+    const ld=BHC.LEAD*bhTempo()*(up?1.1:1),Tb=BEAT.on?beatMain(BEAT.t+ld):BEAT.t+ld;/* not with another blow: there must always be a way out */if(B.hands.some(h=>h.a&&h.a.k!=='beat'&&h.a.Tb>Tb-.6&&bhHis(h.a)))return false;const /* one left and one right of where you look, so you see them both */vx=fp.f.dot(B.X),vz=fp.f.dot(B.F),yaw=Math.atan2(-vz,vx);
     /* which one goes left: the nearer way for both */const o=(a.L.x-me.x)*Math.sin(yaw)+(a.L.z-me.z)*Math.cos(yaw),q=(b.L.x-me.x)*Math.sin(yaw)+(b.L.z-me.z)*Math.cos(yaw);if(o<q)[a,b]=[b,a];
     const pr={x:me.x,z:me.z,ty:up?me.y:0,yaw,done:0,up:up?1:0};[a,b].forEach((h,i)=>bhStart(h,{k:'clap',Tb,lead:Tb-BEAT.t,x:me.x,z:me.z,ty:pr.ty,dr:.12*(1-.25*A),H:0,yaw,sd:i?-1:1,pr,hold:.42*(1-.4*A),n:1,rad:bhHalf(z)*.75,len:0,up:pr.up}));
     S.clapT=B.t+(8-3*A)*(.8+.5*Math.random());bossSnd('wind');try{busIn('foe',()=>sample('whoosh-medium-hard',{g:.6,rate:.55}));}catch(e){}return true;}
   return false;}
-function bhClapPose(h,a,K,o){const sm=bossSm,bt=BEAT.t,N=a.Tb-bt,s0=a.s0,p=a.pr,Kp=K.open,Sc=h.S*K[h.own].half/Kp.half,hf=bhHalf(h.z),u=Math.max(0,Math.min(1,1-(N-a.dr)/Math.max(.01,a.L-a.dr))),e=sm(0,.55,u),me=bhMe();
+function bhClapPose(h,a,K,o){const sm=bossSm,bt=BEAT.t,N=a.Tb-bt,s0=a.s0,p=a.pr,Kp=K.open,Sc=h.S*K[h.own].half/Kp.half,hf=bhHalf(h.z),u=Math.max(0,Math.min(1,1-(N-a.dr)/Math.max(.01,a.L-a.dr))),e=sm(0,.55,u),me=bhTo(a,bhMe());
   /* they go where you go, a little behind, and then no more */if(a.sd>0&&N>bhLock(hf)&&me&&p.t!==bt){const dt=Math.min(.1,Math.max(0,bt-(p.t??bt))),k=1-Math.exp(-dt*7);p.t=bt;p.x+=(me.x-p.x)*k;p.z+=(me.z-p.z)*k;if(p.up&&me.y>1.2)p.ty+=(me.y-p.ty)*k;
       const r=Math.hypot(p.x,p.z)||1,r0=BOSS_CLOUD_R+1.5,r1=Math.max(BOSS_ROOM-5,Math.min(BOSS_ROOM-3,Math.hypot(me.x,me.z)-.4));if(!p.up){const f=r<r0?r0/r:r>r1?r1/r:1;p.x*=f;p.z*=f;}}
   a.x=p.x;a.z=p.z;a.ty=p.ty;let fw=N>a.dr?1:N>0?Math.pow(N/a.dr,1.5):0;fw*=BHC.AHEAD*(p.up?.7:1);const nx=Math.sin(p.yaw)*a.sd,nz=Math.cos(p.yaw)*a.sd,touch=Kp.bot*Sc*.9,wide=hf*1.15+1.7,pull=sm(.5,1,u);let off,sq=1,b=0,w=0,ti;
@@ -35817,7 +35834,7 @@ var BSCORE={beat:0.394737,b0:0.05,bar:4,loop:[14.65125,71.49336],on:0.05025,guit
 const BMUS_VOL=.62;
 var BMUS={src:null,g:null,lp:null,id:null,end:null},BBAR={el:null,id:null,hp:-1,max:0,out:0};
 function bossFight(){try{if(!state||!fp||flight)return null;
-  if(state.maze&&BOSS.live&&!BOSS.gone){const left=BOSS.eyes.filter(e=>!e.shut).length;if(BOSS.dead)return{id:'maze',won:1};if(BOSS.mode==='fight'||bossInRoom()&&!BOSS.koT)return{id:'maze',name:'The Red Monster',sub:`${left} of ${BOSS.eyes.length} eyes open`,hp:left,max:BOSS.eyes.length,seg:1};return null;}
+  if(state.maze&&BOSS.live&&!BOSS.gone){const left=BOSS.eyes.filter(e=>!e.shut).length;if(BOSS.dead)return{id:'maze',won:1};if(BOSS.mode==='fight'||!COMR.on&&bossInRoom()&&!BOSS.koT)return{id:'maze',quiet:COMR.on&&COMR.quiet()/* friends fight him, you're elsewhere: the clock runs, no song and no bar */,name:'The Red Monster',sub:`${left} of ${BOSS.eyes.length} eyes open`,hp:left,max:BOSS.eyes.length,seg:1};return null;}
   if(state.sparta&&SP.live&&SP.boss){const B=SP.boss;if(B.dead)return SP.fight?{id:'sparta',won:1}:null;if(SP.fight)return{id:'sparta',name:'The Spartan Champion',sub:'Hit him with your water shot or swing at him',hp:Math.max(0,B.hp),max:B.maxHp};}
   }catch(e){}return null;}
 /* the War Zone's fight: on once he comes after you or you hit him, off when you've been far away (or on the safe spot) for a while */
@@ -35839,12 +35856,12 @@ function bossBar(F){const B=BBAR;if(!B.el){const e=document.createElement('div')
 function bmusStop(secs){const M=BMUS;if(!M.src)return;const A=actx,t=A.currentTime,s=M.src,g=M.g;g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+secs);try{s.stop(t+secs+.05);}catch(e){}M.src=M.g=M.lp=M.id=null;}
 function bmusTick(){const F=bossFight(),A=actx,near=!!(state&&(state.maze||state.sparta));if(!F&&BEAT.on)beatEnd();
   if(!near){if(BMUS.src)bmusStop(1.2);if(SMP.buf['music-boss']&&!BMUS.end){for(const n of['music-boss','music-boss-end']){delete SMP.buf[n];delete SMP.wait[n];}}return;}
-  if(!A||A.state!=='running')return;const buf=smpLoad('music-boss');smpLoad('music-boss-end');
+  if(F&&F.quiet){if(BMUS.src)bmusStop(1.8);return;}if(!A||A.state!=='running')return;const buf=smpLoad('music-boss');smpLoad('music-boss-end');
   if(F&&F.won)return;   /* the last chord: beatWon, 13l2 */
   if(!F){if(BMUS.src)bmusStop(1.8);return;}
   if(!BMUS.src&&buf&&BEAT.on&&BEAT.id===F.id&&!BEAT.end){const s=A.createBufferSource(),g=A.createGain(),lp=A.createBiquadFilter();s.buffer=buf;lp.type='lowpass';lp.frequency.value=20000;lp.Q.value=.5;s.connect(lp).connect(g).connect(musGain);beatJoin(A,s,g,buf,BMUS_VOL);Object.assign(BMUS,{src:s,g,lp,id:F.id});}
   if(BMUS.lp){const m=!$('menuWrap').hidden;if(m!==BMUS.muf){BMUS.muf=m;BMUS.lp.frequency.setTargetAtTime(m?620:20000,A.currentTime,m?.09:.16);BMUS.g.gain.setTargetAtTime(m?BMUS_VOL*.6:BMUS_VOL,A.currentTime,.12);}}else BMUS.muf=false;}
-setInterval(()=>{try{bossBar(bossFight());}catch(e){if(!window._bbErr){window._bbErr=1;console.error(e);}}try{bmusTick();}catch(e){if(!window._bmErr){window._bmErr=1;console.error(e);}}},100);
+setInterval(()=>{try{const F=bossFight();bossBar(F&&F.quiet?null:F);}catch(e){if(!window._bbErr){window._bbErr=1;console.error(e);}}try{bmusTick();}catch(e){if(!window._bmErr){window._bmErr=1;console.error(e);}}},100);
 /* ---------- the boss IS the beat (13l2) ----------
    The user's wish: every beat you hear in the boss song is the boss smashing one of his hands on the floor. BSCORE (13k9, written by
    tools/music/boss_rock.py) says when each slap sounds in the file, with which hand, how strong. Everything here reads one clock:
@@ -35886,14 +35903,14 @@ function beatEnd(){if(BMUS.src&&!BEAT.end)bmusStop(1.8);BEAT.on=0;BEAT.id=null;B
 function beatBegin(id){if(BMUS.src)bmusStop(.12);if(BMUS.end){try{BMUS.end.stop();}catch(e){}}   /* every fight has its own song, from the first slap */
   Object.assign(BEAT,{on:1,id,end:0,src:0,t:-BEAT_LEAD[id],off:99,i:0,j:0,lastA:-9,kA:0,p0:performance.now()/1000+BEAT_LEAD[id]});const D=DRUMMERS[id];if(D&&D.begin)D.begin();try{bmusTick();}catch(e){}}
 /* he's beaten: the last chord's own slaps; it starts a moment later, so his hands can come down on it */
-function beatWon(){Object.assign(BEAT,{end:1,src:0,t:-.17,off:99,i:0,j:0,p0:performance.now()/1000+.17});if(BMUS.src)bmusStop(.07);const A=actx,f=A&&A.state==='running'?SMP.buf['music-boss-end']:null;
-  if(f){const s=A.createBufferSource(),g=A.createGain();s.buffer=f;g.gain.value=BMUS_VOL*1.05;s.connect(g).connect(musGain);BMUS.t0=A.currentTime+.17;s.start(BMUS.t0);BMUS.end=s;s.onended=()=>{BMUS.end=null;};BEAT.src=2;}}
-function beatNow(){const A=actx;if(BEAT.test!=null)return BEAT.test;if((BMUS.src&&BEAT.src===1||BEAT.src===2)&&A&&A.state==='running')return A.currentTime-beatLat(A)-BMUS.t0;return performance.now()/1000-BEAT.p0;}
+function beatWon(){const T=COMR.g?COMR.beat()??-.17:-.17,at=Math.max(0,-T);Object.assign(BEAT,{end:1,src:0,t:T,off:99,i:0,j:0,p0:performance.now()/1000-T});if(BMUS.src)bmusStop(.07);const A=actx,f=A&&A.state==='running'&&!(COMR.on&&COMR.quiet())?SMP.buf['music-boss-end']:null;
+  if(f){const s=A.createBufferSource(),g=A.createGain();s.buffer=f;g.gain.value=BMUS_VOL*1.05;s.connect(g).connect(musGain);BMUS.t0=A.currentTime-T;s.start(A.currentTime+at,Math.max(0,T));BMUS.end=s;s.onended=()=>{BMUS.end=null;};BEAT.src=2;}}
+function beatNow(){const A=actx;if(BEAT.test!=null)return BEAT.test;if(COMR.g){const t=COMR.beat();/* the host's song: 9out-7red */if(t!=null)return t;}if((BMUS.src&&BEAT.src===1||BEAT.src===2)&&A&&A.state==='running')return A.currentTime-beatLat(A)-BMUS.t0;return performance.now()/1000-BEAT.p0;}
 function beatTick(dt){const B=BEAT,F=bossFight();if(!F){if(B.on)beatEnd();return;}
   if(F.won){if(B.on&&!B.end&&B.id===F.id)beatWon();if(!B.on)return;}else if(!B.on||B.id!==F.id||B.end)beatBegin(F.id);
   /* the audio clock moves in steps (up to some 25 ms), so what it says is always a little old: the computer's clock carries it, set by the freshest
      reading seen (off = the largest difference, let down very slowly). A real jump (the sound held up, a hidden tab) is taken at once */
-  const now=performance.now()/1000,r=beatNow(),was=B.t,o=r-now;if(!(o<=B.off&&o>B.off-.06))B.off=o;else B.off-=dt*.002;const t=B.test!=null?r:now+B.off;B.t=t;if(B.src)B.p0=now-t;   /* if the sound stops, the other clock goes on from here */
+  const now=performance.now()/1000,r=beatNow(),was=B.t,o=r-now;if(!(o<=B.off&&o>B.off-.06))B.off=o;else B.off-=dt*(COMR.g?Math.min(.05,B.off-o):.002);const t=B.test!=null?r:now+B.off;B.t=t;if(B.src)B.p0=now-t;   /* if the sound stops, the other clock goes on from here */
   if(t<was-.2||t>was+1.5){if(B.lastA>t)B.lastA=-9;B.i=beatSeek(t);B.j=Math.max(B.i,0);}
   const D=DRUMMERS[B.id];
   while(beatT(B.i)<=t){const i=B.i++,late=t-beatT(i);if(beatK(i)===3){B.lastA=beatT(i);B.kA=1;}if(late<.25){if(D)D.hit(i,late);}}
@@ -75749,9 +75766,9 @@ var MZXM={L:null,dens:[],zz:null};
  const wallBy=E=>{const G=mzGrid();for(let k=0,s0=Math.floor(Math.random()*4);k<4;k++){const s=(s0+k)%4;if(MZ.open.has(mzEdge(E.cell,G.nb[E.cell*4+s])))continue;const[a,b]=G.cor[E.cell*4+s],n=a.clone().add(b).normalize().sub(E.p);n.addScaledVector(E.p,-n.dot(E.p));const d=n.length()*R;if(d<.5)continue;return{n:n.normalize(),A:a,B:b};}return null;};
  const settle=()=>{/* who sleeps and who squabbles, once for each new crowd */MZXM.L=MZ.mons;for(const D of MZXM.dens)if(D.o)D.o.parent&&D.o.parent.remove(D.o);MZXM.dens=[];const F=MZ.mons.filter(E=>E.mode==='wander'&&!E.mdl);let i=0;const put=(E,D,s,a,d,face)=>{const c=mzCellDir(D.c),[x,z]=basisAt(c),dir=x.clone().multiplyScalar(Math.cos(a)).addScaledVector(z,Math.sin(a));E.p.copy(c).addScaledVector(dir,d/R).normalize();E.cell=D.c;E.to=-1;E.prevCell=-1;if(face)E.h.copy(dir).multiplyScalar(face);else E.h.crossVectors(c,dir).addScaledVector(dir,-.35);E.h.addScaledVector(E.p,-E.h.dot(E.p)).normalize();E.mode='idle';E.idleT=1;E.den={D,s,p:E.p.clone(),h:E.h.clone()};D.m.push(E);};
   for(let k=0;k<MZRM.nDen&&i+3<=F.length;k++){const q=MZRMden(k),heap=q.kd==='sleep',D={heap,kd:q.kd,c:mzRandomCell(24),m:[],o:null},a=Math.random()*6.28;if(MZXM.dens.some(e=>e.c===D.c))continue;for(let s=0;s<q.n;s++)heap?put(F[i++],D,s,a+s*2.09,1.20,0):put(F[i++],D,s,a+s*6.283/q.n,q.r,-1);MZXM.dens.push(D);}};
- const tick0=mazeTick;mazeTick=function(dt){if(MZ.on&&MZ.mons.length&&MZXM.L!==MZ.mons)settle();const was=MZ.on?MZ.mons:[];
+ const tick0=mazeTick;mazeTick=function(dt){if(MZ.on&&MZ.mons.length&&MZXM.L!==MZ.mons&&!COMZ.g)settle();const was=MZ.on?MZ.mons:[];
   for(const E of was){E.zm=E.mode;if(E.den&&calm(E)){E.mode='idle';E.idleT=1;E.p.copy(E.den.p);E.h.copy(E.den.h);E.sp=0;}if(E.zr&&E.mode==='chase'&&E.zr.t<.7)E.sp=0;
-   /* walking up to its wall */const A=E.za;if(A&&A.wall&&E.mode==='idle'){E.h.lerp(A.wall.n,Math.min(1,dt*5)).addScaledVector(E.p,-E.h.dot(E.p)).normalize();v1.copy(E.p).multiplyScalar(R);E.zd=Math.max(.2,mzSegDist(v1.normalize(),A.wall.A,A.wall.B)*R-MZ_T/2);if(E.zd>1.28&&!A.on){if(!mzStep(E,1.5*dt,A.wall.n)||(A.wt=(A.wt||0)+dt)>4)E.za=null;}else A.on=1;}}
+   /* walking up to its wall */const A=E.za;if(A&&A.wall&&E.mode==='idle'&&!COMZ.g){E.h.lerp(A.wall.n,Math.min(1,dt*5)).addScaledVector(E.p,-E.h.dot(E.p)).normalize();v1.copy(E.p).multiplyScalar(R);E.zd=Math.max(.2,mzSegDist(v1.normalize(),A.wall.A,A.wall.B)*R-MZ_T/2);if(E.zd>1.28&&!A.on){if(!mzStep(E,1.5*dt,A.wall.n)||(A.wt=(A.wt||0)+dt)>4)E.za=null;}else A.on=1;}}
   tick0(dt);if(!MZ.on)return;
   for(const E of was){if(E.dead){E.za=E.den=null;continue;}const c=calm(E);if(E.den&&!c){const D=E.den.D;E.den=null;for(const O of D.m)if(O!==E&&O.den&&O.zwk==null)O.zwk=.25+Math.random()*.5;}
    if(E.zwk!=null&&(E.zwk-=dt)<=0){E.zwk=null;if(E.den){E.den=null;E.za=null;if(c){E.mode='idle';E.idleT=2;}}}
@@ -75763,7 +75780,7 @@ var MZXM={L:null,dens:[],zz:null};
    if(A){const go=!A.wall||A.on;if(go)A.t+=dt;else E.idleT=Math.max(E.idleT,4);const live=A.t<A.d&&(A.ok?A.ok(E,A):A.id==='roar'?E.mode==='chase':c&&(E.mode==='idle')&&go);A.w=Math.max(0,Math.min(1,A.w+(live?dt/.35:-dt/(c?.40:.16))));if(!live&&A.w<=0&&(go||!c))E.za=null;}}
   dens(dt);};
  /* what they fight over, and the letters that rise from a sleeper */
- const dens=dt=>{const T=performance.now()/1000;for(const D of MZXM.dens){const on=D.m.every(E=>E.den&&E.mdl&&E.mdl.root.parent===MZ.g);if(D.heap){const z=D.m.find(E=>E.den&&E.mdl&&E.mdl.root.parent===MZ.g);if(z&&!D.o){D.o=mzxBits(5,mzxShare('zed',()=>zxGeo('mzlm|zed',K=>{const c=bm(BM.glow,0xffffff);K.tube([[-.08,.10,0],[.08,.10,0],[-.08,-.10,0],[.08,-.10,0]],.022,4,c);})),mzxShare('mzed',()=>new THREE.MeshBasicMaterial({color:0xe8d8ff})),(k,t,p)=>{const u=(t*.22+k*.2)%1;p[0]=.25*S(u*7+k)*u;p[2]=0;p[1]=.7+1.5*u;p[3]=(.4+1.3*u)*Math.min(1,u*6)*Math.min(1,(1-u)*5);},2);}if(D.o){if(!z){if(D.o.parent)D.o.parent.remove(D.o);}else{if(!D.o.parent)MZ.g.add(D.o);D.o.position.copy(z.mdl.root.position);v1.copy(camera.position).sub(D.o.position);v2.copy(z.p);v1.addScaledVector(v2,-v1.dot(v2)).normalize();v3.crossVectors(v2,v1);D.o.matrix.makeBasis(v3,v2,v1);D.o.quaternion.setFromRotationMatrix(D.o.matrix);D.o.userData.go(T);}}}
+ const dens=dt=>{const T=performance.now()/1000;for(const D of MZXM.dens){const on=(D.kd!=='tug'||D.m.length>1)&&D.m.every(E=>E.den&&E.mdl&&E.mdl.root.parent===MZ.g);if(D.heap){const z=D.m.find(E=>E.den&&E.mdl&&E.mdl.root.parent===MZ.g);if(z&&!D.o){D.o=mzxBits(5,mzxShare('zed',()=>zxGeo('mzlm|zed',K=>{const c=bm(BM.glow,0xffffff);K.tube([[-.08,.10,0],[.08,.10,0],[-.08,-.10,0],[.08,-.10,0]],.022,4,c);})),mzxShare('mzed',()=>new THREE.MeshBasicMaterial({color:0xe8d8ff})),(k,t,p)=>{const u=(t*.22+k*.2)%1;p[0]=.25*S(u*7+k)*u;p[2]=0;p[1]=.7+1.5*u;p[3]=(.4+1.3*u)*Math.min(1,u*6)*Math.min(1,(1-u)*5);},2);}if(D.o){if(!z){if(D.o.parent)D.o.parent.remove(D.o);}else{if(!D.o.parent)MZ.g.add(D.o);D.o.position.copy(z.mdl.root.position);v1.copy(camera.position).sub(D.o.position);v2.copy(z.p);v1.addScaledVector(v2,-v1.dot(v2)).normalize();v3.crossVectors(v2,v1);D.o.matrix.makeBasis(v3,v2,v1);D.o.quaternion.setFromRotationMatrix(D.o.matrix);D.o.userData.go(T);}}}
    else if(D.kd==='tug'){if(on&&!D.o){D.o=zxInked(zxGeo('mzlm|tugbone',K=>{mzxBone(K,1.20,.075);}));}if(D.o){if(!on){if(D.o.parent)D.o.parent.remove(D.o);}else{if(!D.o.parent)MZ.g.add(D.o);const a=D.m[0].mdl.ch.head[1],b=D.m[1].mdl.ch.head[1];v1.setFromMatrixPosition(a.matrixWorld);v2.setFromMatrixPosition(b.matrixWorld);D.o.position.copy(v1).add(v2).multiplyScalar(.5);v2.sub(v1).normalize();v3.copy(D.m[0].p);v1.crossVectors(v3,v2).normalize();v3.crossVectors(v2,v1);D.o.matrix.makeBasis(v2,v3,v1.negate());D.o.quaternion.setFromRotationMatrix(D.o.matrix);D.o.rotateX(.25*S(T*11));}}}}};}
 /* ---- the Red Monster between his blows ---- small turns laid over 13i's own: outside his hall he yawns, scratches his head with a spare hand and dozes; in the fight he grins after you and
    chuckles, and has a tantrum now and then. Hands near you, or that hit, are never touched, and his head turns so little that standing on it stays true */
@@ -75875,7 +75892,7 @@ function mzBend(E,on){const L=E.lf;if(!L)return;const M=E.mdl;if(!M.sp){M.sp=[];
   L.Jw=(L.J||0)*w;L.J=0;L.X=L.Y=L.Z=L.YW=L.BS=L.BP=L.BT=L.TU=L.TS=0;L.TW=1;L.gwn=L.gw;L.gw=1;L.hu=Math.max(0,L.hu-dt*2.6);};
  /* where it looks, after everything else */
  const after=(E,dt,L)=>{if(!mzHas(E,'head')||E.dead)return;const M=E.mdl,H=M.ch.head[0],J=M.ch.head[1],A=E.za,w=A?A.w:0,hunt=E.mode==='chase'||E.mode==='attack'||E.mode==='jump'||E.mode==='sting';let gw=1-w+w*L.gwn,y=0,p=0;L.gwn=1;if(E.mode==='attack'||E.mode==='jump')gw*=.35;
-  const at=hunt&&fp?_a.copy(fp.p).multiplyScalar(R+(fp.y||0)+1.35):L.look&&L.lt>0?_a.copy(L.look):null;if(L.lt>0)L.lt-=dt;
+  const tg=COMZ.on?COMZ.of(E):fp,at=hunt&&tg?_a.copy(tg.p).multiplyScalar(R+(tg.y||0)+1.35):L.look&&L.lt>0?_a.copy(L.look):null;if(L.lt>0)L.lt-=dt;
   if(at){M.root.worldToLocal(at);at.y-=.95;at.z-=.35;y=Math.atan2(at.x,at.z);p=-Math.atan2(at.y,Math.hypot(at.x,at.z));if(Math.abs(y)>2.5)y=0;}
   else if(!hunt){if(E.mode==='wander'&&E.to>=0&&E.sp>.3&&!E.wl){/* the head goes round the corner first */mzCellDir(E.to,_b).sub(E.p);_b.addScaledVector(E.p,-_b.dot(E.p));_c.crossVectors(E.p,E.h);y=Math.atan2(_b.dot(_c),_b.dot(E.h))*.9;p=.12+.06*S(L.t*2);}
    else{if((L.gt-=dt)<=0){L.gt=rnd(.5,2.4);L.Gy=rnd(-.75,.75);L.Gp=rnd(-.25,.34);}y=L.Gy;p=L.Gp;}}
@@ -75906,11 +75923,11 @@ function mzBend(E,on){const L=E.lf;if(!L)return;const M=E.mdl;if(!M.sp){M.sp=[];
  const okW=E=>E.mode==='wander'&&E.wl&&E.wl.a>1.8&&!E.wl.go&&E.wl.c==null;
  /* the crowd that waits its turn goes round you instead of standing there; into the free side, never closer */
  const circle=(E,dt)=>{const L=E.lf;if(!L)return;const held=fp&&E.mode==='chase'&&!E.wl&&(E.sp||0)<.5&&mzHold(E,E.near)&&!playerIgnored()&&!(E.zr&&E.zr.t<.7);if(!held||mzLegsLeft(E)<3){E.cv=null;return;}if((L.ct=(L.ct??rnd(0,2))-dt)<=0){L.ct=rnd(1.2,3.4);L.cs=Math.random()<.28?0:Math.random()<.2?-(L.cs||1):L.cs||(Math.random()<.5?1:-1);}const A=E.za,v=(A&&A.w>.3&&A.id!=='menace'?0:L.cs||0)*1.25*mzPace(E);L.cv=(L.cv||0)+(v-(L.cv||0))*Math.min(1,dt*4);if(Math.abs(L.cv)<.05){E.cv=null;return;}_a.copy(fp.p).normalize().sub(E.p);_a.addScaledVector(E.p,-_a.dot(E.p)).normalize();_c.crossVectors(E.p,_a).normalize().multiplyScalar(Math.sign(L.cv));if(!mzStep(E,Math.abs(L.cv)*dt,_c)){L.cs=-Math.sign(L.cv);L.cv*=-.3;L.ct=rnd(1,2.4);}(E.cv||(E.cv=new V3())).copy(_c).multiplyScalar(Math.abs(L.cv));};
- const f0=mazeTick;mazeTick=function(dt){const on=MZLF.on&&MZ.on&&!!MZ.mons;if(on)for(const E of MZ.mons){if(!E.lf||E.dead)continue;circle(E,dt);const A=E.za;
+ const f0=mazeTick;mazeTick=function(dt){const on=MZLF.on&&MZ.on&&!!MZ.mons;if(on)for(const E of MZ.mons){if(!E.lf||E.dead||COMZ.g)continue;if(!COMZ.on||!COMZ.other(E))circle(E,dt);const A=E.za;
     if(A&&A.id==='greet'&&E.mode==='idle'&&A.O&&!A.O.dead){/* they turn to each other and come nose to nose */const O=A.O;_a.copy(O.p).sub(E.p);_a.addScaledVector(E.p,-_a.dot(E.p));const d=_a.length()*R;_a.normalize();E.h.lerp(_a,Math.min(1,dt*4)).addScaledVector(E.p,-E.h.dot(E.p)).normalize();if(!A.on){A.t=0;if(d<3.75&&d>3.1&&E.h.dot(_a)>.94)A.r=1;else if(d>3.7)mzStep(E,1.3*dt,_a);else if(d<3.15)mzStep(E,.9*dt,_a.negate());A.wt=(A.wt||0)+dt;E.idleT=A.d+.5;if(A.r&&O.za&&O.za.r)A.on=O.za.on=1;if(A.wt>5||O.mode!=='idle'||!O.za||O.za.id!=='greet')A.t=A.d;}}
     if(A&&A.id==='hang'){if(okW(E)&&A.t<A.d){E.wl.hg=A.s?1.36:-1.36;if(!A.dn){A.dn=1;E.wl.hg=-1.36;}E.wl.hg=-1.36;E.dash=-.01;}else if(E.wl)E.wl.hg=null;}else if(E.wl&&E.wl.hg!=null)E.wl.hg=null;}
   f0(dt);if(!on||!MZ.on)return;const me=fp&&!fp.inRocket,safe=me&&MZ.safe&&MZ.safe.has(mzCellOf(fp.p)),down=typeof VIT!=='undefined'&&VIT.down,spd=me&&MZ.pv?MZ.pv.length():0,T=now();
-  for(const E of MZ.mons){const L=E.lf;if(!L||E.dead||!E.mdl||E.mdl.root.parent!==MZ.g||!mine(E))continue;const A=E.za,was=L.was;L.was=E.mode;
+  for(const E of MZ.mons){const L=E.lf;if(!L||E.dead||!E.mdl||E.mdl.root.parent!==MZ.g||!mine(E))continue;const A=E.za,was=L.was;L.was=E.mode;if(COMZ.g)continue;
    if(calm(E)&&!E.den&&E.role!=='nap'){
     if(E.mode==='idle'&&A&&A.id==='doze'&&A.t>=A.d&&A.w<.35){start(E,'startle');E.idleT=3.2;continue;}
     /* it heard you, but hasn't seen you */if(me&&!playerIgnored()&&!safe&&spd>3.6&&E.near<25&&(!A||A.id!=='hark'&&A.id!=='doze'&&A.id!=='greet')&&!E.wl&&T>(L.hk||0)&&Math.random()<dt*1.4){L.hk=T+rnd(7,14);const a=start(E,'hark');E.mode='idle';E.idleT=Math.max(E.idleT||0,a.d+.2);(L.look||(L.look=new V3())).copy(fp.p).multiplyScalar(R+1.3);L.lt=a.d+.8;continue;}
@@ -88680,7 +88697,7 @@ ARMS.blast=()=>{const k=heldItem(),D=k&&GUN.L[k];return D&&(D.shot||D.cls==='baz
 /* a boss is beaten. mini: one of the Maze's halls */
 ARMS.boss=mini=>{if(!profile)return;st().b=(st().b||0)+1;const w=heldItem();if(ARMS.is(w))ARMS.xp(w,mini?90:260);if(ARMS.onBoss)ARMS.onBoss(mini);saveProfile();};
 {const b0=bossBeaten;bossBeaten=function(id){b0(id);safe(()=>ARMS.boss(0));};
- /* the Red Monster's eyes */const h0=bossHitEye;bossHitEye=function(e,w){const k=heldItem();if(WPN.W[k])ARMS.xp(k,30);return h0(e,w);};}
+ /* the Red Monster's eyes */const h0=bossHitEye;bossHitEye=function(e,w){const k=heldItem();if(WPN.W[k]&&!COMR.ap)ARMS.xp(k,30);return h0(e,w);};}
 /* ================= on the screen: a line in the weapon's place of the hotbar, a small message for a level ================= */
 document.head.insertAdjacentHTML('beforeend',`<style>#hotbar .hs .arB{position:absolute;left:7px;right:7px;bottom:3px;height:4px;border-radius:3px;background:rgba(20,17,43,.28);overflow:hidden;pointer-events:none}#hotbar .hs .arB::after{content:'';position:absolute;inset:0;width:var(--k,0%);background:#ffb52e;border-radius:3px}
 #armUp{position:fixed;left:50%;bottom:132px;z-index:15;display:none;align-items:center;gap:12px;padding:9px 18px 9px 12px;border:3.5px solid #14112b;border-radius:18px;background:#fff6e0;color:#14112b;box-shadow:0 5px 0 #14112b;font:600 16px/1.2 Fredoka,system-ui,sans-serif;pointer-events:none;transform:translateX(-50%)}#armUp.on{display:flex;animation:armUp 3.6s both}#armUp i{font-style:normal;height:46px;display:grid;place-items:center}#armUp i img,#armUp i svg{max-width:96px;height:46px;object-fit:contain}#armUp b{display:block;font-size:20px}#armUp em{font-style:normal;color:#a8321f}
@@ -97086,7 +97103,7 @@ const perks=C=>C.p||(C.p=[]);
 const pslot=(C,i)=>{const k=perks(C)[i],p=k&&ARMS.pOpen(k)&&ARMS.P[k],on=CLAS.sel==='p'+i;return`<div class="clI clK${on?' on':''}"><button class="p" data-s="p${i}" aria-pressed="${on}" ${p?`title="${esc(p.n)}"`:''} aria-label="Perk ${i+1}: ${p?esc(p.n):'empty'}">${p?`<i>${ARMS.svg(p.ic)}</i><b>${esc(p.n)}</b>`:'<i class="e"></i><b>Perk</b>'}</button></div>`;};
 const plist=C=>`<div class="arG pk">${Object.entries(ARMS.P).map(([k,p])=>{const o=ARMS.pOpen(k),w=perks(C).includes(k);return`<button class="arA${w?' on':''}${o?'':' no'}" data-pk="${k}" ${o?'':'disabled'} aria-pressed="${w}"><i>${ARMS.svg(p.ic)}</i><span><b>${esc(p.n)}</b>${ARMS.chips(p.stats)}</span><em>${w?'On':o?'':ARMS.pWhy(k)}</em></button>`;}).join('')}</div>`;
 const islot=(C,i)=>{const q=C.i[i],on=CLAS.sel==='i'+i;if(!q)return`<div class="clI${on?' on':''}"><button class="p" data-s="i${i}" aria-label="Item ${i+1}: empty"><i class="e"></i></button></div>`;const[k,n]=q,mx=Math.min(clasCap(k),clasPool(k));return`<div class="clI${on?' on':''}${mx?'':' gone'}"><button class="p" data-s="i${i}" title="${esc(nameOf(k))}" aria-label="Item ${i+1}: ${esc(nameOf(k))}"><i>${pic(k)}</i><b>${esc(nameOf(k))}</b></button><div class="n"><button data-m="${i}" aria-label="One less">−</button><em>${Math.min(n,mx)}</em><button data-p="${i}" ${n<mx?'':'disabled'} aria-label="One more">+</button></div></div>`;};
-/* the Maze: how hard (13h0) */const dif=()=>CLAS.to!=='maze'?'':`<div class="clD" role="group" aria-label="Difficulty">${MZLV.map((q,i)=>`<button class="d${(profile.mzDif|0)===i?' on':''}" data-d="${i}" aria-pressed="${(profile.mzDif|0)===i}"><b>${q.n}</b><span>Enemies ×${q.en}</span><span>Health ×${q.hp}</span><span>Damage ×${q.dmg}</span><span>Boss damage ×${q.big}</span></button>`).join('')}</div>`;
+/* the Maze: how hard (13h0) */const dif=()=>CLAS.to!=='maze'?'':`<div class="clD" role="group" aria-label="Difficulty">${MZLV.map((q,i)=>`<button class="d${(COMZ.lv??(profile.mzDif|0))===i?' on':''}" data-d="${i}" ${COMZ.lv!=null?'disabled ':''}aria-pressed="${(COMZ.lv??(profile.mzDif|0))===i}"><b>${q.n}</b><span>Enemies ×${q.en}</span><span>Health ×${q.hp}</span><span>Damage ×${q.dmg}</span><span>Boss damage ×${q.big}</span></button>`).join('')}</div>`;
 const page=()=>{const k=CLAS.view==='arm'&&CLAS.sel[0]==='w'&&cur().w[+CLAS.sel[1]];return k&&clasPool(k)>0?k:null;};
 const draw=()=>{const el=$('clsPan');if(!open())return;const Q=clasL(),C=cur(),wk=page();if(!wk)CLAS.view=null;const L=choice(),kinds=[...new Set(L.map(wrmKind))],sc=el.querySelector('.clP,.arR')?.scrollTop||0,used=k=>C.w.includes(k)||C.i.some(q=>q[0]===k),f=document.activeElement&&el.contains(document.activeElement)?Object.entries(document.activeElement.dataset)[0]:null;
  el.innerHTML=`<div class="wrBox clBox" role="dialog" aria-label="Edit your class"><header><h2>Edit your class</h2>${CLAS.to?`<span class="to">${esc(CLAS.TO[CLAS.to])}</span>`:''}<button class="wrX" data-a="x" aria-label="Back">✕</button></header>
@@ -97657,7 +97674,7 @@ if(fn(globalThis.LINE_WIRE))globalThis.LINE_WIRE(LINE);
    CO.tick = functions(dt) for every frame while a line is open, CO.pulse = functions for four times a second, also in a covered window (a worker's clock: a hidden window draws nothing). CO.when(event, fn): 'start' (role) 'join' (id) 'leave' (id, why) 'look' (id, look) 'rk' (id, rocket) 'say' (id, text) 'there' (he has landed) 'end' (why, role).
    CO.see() = what the screens show (13zy-co-7screen), CO.watch(fn) is told when it changed. CO.now() = the host's clock. CO.C = cleaners. CO.V = this version of the game (build.py writes it): only equal ones play together.
    Kept (CO.S): the code of one's own planet (the same every day, so friends can come back), one's name, the planets visited. Only in the Windows app; elsewhere nothing of this shows (CO.test = 1 before the start: everywhere, for tests). */
-var CO={role:null,id:'h',st:null,why:null,k:0,V:'d43697977108',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
+var CO={role:null,id:'h',st:null,why:null,k:0,V:'c15bb3be781c',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
 {
 const KEY='neon-orbit-friends-settings',MAX=8;
 /* ================= cleaners ================= */
@@ -97994,14 +98011,14 @@ const spot=COV.spot=()=>{const st=COV.U.st,h=CO.P.get('h'),L=Object.values(st.lo
 /* a bay with somebody's rocket in it is taken */
 {const f0=rkparkBay;rkparkBay=function(st){if(!COV.on||!COV.U||st!==COV.U.st)return f0.apply(this,arguments);const K=[];for(const p of CO.P.values())if(p.rk){const k='~rk'+p.id;st.items[k]={type:'wreck',p:p.rk.p,rocketOf:1};K.push(k);}try{return f0.apply(this,arguments);}finally{for(const k of K)delete st.items[k];}};}
 /* ================= his own game goes on ================= */
-let KP=null,KT=0,KS=0,BP=null,SK=0/* his own clock, while the host's stands in his real profile (COV.own) */;const mine=fn=>{if(BP){/* COV.own: it's in its place already */const l=STORE.lock,k=profile.skyT;profile.skyT=SK;STORE.lock=false;COV.mine=1;try{return fn();}finally{SK=profile.skyT;profile.skyT=k;COV.mine=0;STORE.lock=l;}}if(!KP)return;const P=profile,l=STORE.lock,cv=CREATIVE;profile=KP;STORE.lock=false;COV.mine=1;if(COB.real!=null)CREATIVE=COB.real;try{return fn();}finally{COV.mine=0;CREATIVE=cv;STORE.lock=l;profile=P;P.credits=KP.credits;}};
+let KP=null,KT=0,KS=0,BP=null,SK=0/* his own clock, while the host's stands in his real profile (COV.own) */;const mine=fn=>{if(BP){/* COV.own: it's in its place already */const l=STORE.lock,k=profile.skyT,cv=CREATIVE;profile.skyT=SK;STORE.lock=false;COV.mine=1;if(COB.real!=null)CREATIVE=COB.real;try{return fn();}finally{SK=profile.skyT;profile.skyT=k;COV.mine=0;CREATIVE=cv;STORE.lock=l;}}if(!KP)return;const P=profile,l=STORE.lock,cv=CREATIVE;profile=KP;STORE.lock=false;COV.mine=1;if(COB.real!=null)CREATIVE=COB.real;try{return fn();}finally{COV.mine=0;CREATIVE=cv;STORE.lock=l;profile=P;P.credits=KP.credits;}};
 /* how long the game was open counts for his farm (12v-autosell) */
 const keepOn=()=>{const n=Date.now(),P=BP?profile:KP;if(!P)return;P.onS=(P.onS||0)+Math.min(90,Math.max(0,(n-KT)/1000));KT=n;},keepSave=()=>{if(!KP&&!BP)return;keepOn();KS=KT;mine(saveProfile);};
 {const f0=awTick;awTick=function(dt){return COV.on?mine(()=>f0(dt)):f0(dt);};const f1=BZV.away;BZV.away=dt=>COV.on?mine(()=>f1(dt)):f1(dt);}
 /* his real profile while he's away */COV.kept=()=>BP?profile:KP;
 /* 1: his real profile is in its place again while he's still here, to choose his class and fly out with us (9out-0trip); 0: put away again. Saves stay locked either way */
 const pour=(P,Q)=>{for(const k of Object.keys(P))delete P[k];Object.assign(P,Q);},redraw=()=>{hotSig='';for(const f of[bagSync,hotSync,renderHot,renderInv,renderLevel])safely(f);};
-COV.own=on=>{if(!COV.on||!!on===!!BP)return;/* he builds: what he wears of the host's goes back first, or it would land in his real profile */COB.close();keepOn();const c=JSON.parse(JSON.stringify(profile));if(on){BP=c;pour(profile,KP);KP=null;SK=profile.skyT;profile.skyT=c.skyT;}else{KP=c;KP.skyT=SK;pour(profile,BP);BP=null;profile.credits=KP.credits;}redraw();};
+COV.owned=()=>!!BP;COV.own=on=>{if(!COV.on||!!on===!!BP)return;/* he was building there: that puts things of the host's into the profile (8build), so it ends first */if(on){COB.close();COB.off();}keepOn();const c=JSON.parse(JSON.stringify(profile));if(on){BP=c;pour(profile,KP);KP=null;SK=profile.skyT;profile.skyT=c.skyT;}else{KP=c;KP.skyT=SK;pour(profile,BP);BP=null;profile.credits=KP.credits;}redraw();};
 addEventListener('pagehide',()=>{if(COV.on&&(KP||BP)){safely(keepSave);safely(svqFlush);}});
 /* ================= off he goes ================= */
 /* the profile he goes on with: the bag empty but for what he may use there, no first-time films */
@@ -99446,7 +99463,8 @@ CO.when('end',(why,role)=>{T=COT.T=null;WAITS=null;COT.L.clear();if(role!=='gues
   return f0.apply(this,arguments);};}
 /* also to a world he hasn't opened in his own game yet: his friend takes him along */{const f0=worldRow;worldRow=function(id){return GO&&GO.to===id?{ok:true,note:'Fly ▶'}:f0.apply(this,arguments);};}
 const landHeld0=()=>LND.on;
-/* the one that was made when the trip began */let MAKE=null;{const f0=spartaNew;spartaNew=function(){if(MAKE&&MAKE.sparta)return SP.cur=MAKE;return f0.apply(this,arguments);};}
+/* the one that was made when the trip began */let MAKE=null;{const f0=spartaNew;spartaNew=function(){if(MAKE&&MAKE.sparta)return SP.cur=MAKE;return f0.apply(this,arguments);};
+ const m0=mazeState;mazeState=function(){return MAKE&&MAKE.maze?MAZE_CUR=MAKE:m0();};}
 {const f0=startFlight;startFlight=function(d){const was=COT.in(),r=f0.apply(this,arguments);if(!flight||flight.dest!==d)return r;
   if(host()&&T){if(d===T.to&&T.ph==='ask'){T.ph='up';tell();draw();}else if(d!==T.to&&T.ph!=='ask'){off();over();}}
   /* a guest leaves by himself: to his own planet, or any other. Flying back with the host 'friend' is where he goes, and the line stays */
@@ -99467,7 +99485,7 @@ const pick=()=>{if(!A||!COV.there())return;COV.own(1);A.cl=1;draw();try{if(!CLAS
 const free=()=>!flight&&!LND.on&&!moving&&!drag&&!SAVEG.busy&&!PAV.on&&!(fp&&(fp.hs||fp.dive))&&!VIT.down&&!CIN.on&&!ALS&&!NEED.trip&&!dlg&&!BOL.ride&&!(rkInside&&(ENG.cine||rkInside.out));
 const black=(on,s=.3)=>{const el=psFadeEl();el.style.transition=`opacity ${s}s`;el.style.opacity=on?1:0;};
 const go=()=>{const to=T.to,st=T.st;GO={to,st,n:T.n,sk:T.sk,t:0};draw();COV.own(1);COV.out=1;if(!CLAS.pend||CLAS.pend.to!==to)CLAS.pend=null;CO.send('here',2);const fly=(profile.level||0)>=1&&COV.fly;black(1);
-  setTimeout(()=>{if(!GO||flight)return;try{if(!COV.there())throw new Error('not there');COV.shut();if(!fp){/* the building menu is open */safely(()=>{setTool('look');closePop();deselectLot();});backHere();}SP.cur=to==='sparta'?st:SP.cur;
+  setTimeout(()=>{if(!GO||flight)return;try{if(!COV.there())throw new Error('not there');COV.shut();if(!fp){/* the building menu is open */safely(()=>{setTool('look');closePop();deselectLot();});backHere();}if(to==='sparta')SP.cur=st;else if(to==='maze')MAZE_CUR=st;
     if(fly){if(!rkInside)enterRocketNow();if(!rkInside)throw new Error('no cockpit');RI.tr=null;RI.deck=0;RI.seat='pilot';rkInside.yaw=0;rkInside.pitch=-.1;CLAS.go=to;try{if(!launchTo(to)&&!ENG.cine&&!flight)throw new Error('no launch');}finally{CLAS.go=null;}}
     else jump(to,st);}catch(e){console.error('friends out',e);stay();}black(0,.7);},340);};
 const stay=()=>{GO=null;COV.out=0;COV.own(0);A={n:T?T.n:0,a:0,t:0,cl:0};if(guest()){CO.send('here',1);CO.send('za',{n:A.n,a:0});}draw();};
@@ -99480,6 +99498,8 @@ COT.leave=()=>{if(!COT.in()||host()||VIT.down||fp&&fp.hs)return false;lost=home=
 /* the host has gone: back to his planet, as if he came for a visit */
 const back=()=>{if(CO.st!=='out')return;CO.to('loading');CO.k=0;CO.changed();CO.send('want',1);};
 /* ================= his sky ================= the same sun and night for all out there */
+/* his own profile is in place from the moment he comes along: no more building at the host's (it would be dressed up with the host's things) */
+{const m0=COB.may;COB.may=()=>!COV.owned()&&m0();}
 {const f0=orbNow;orbNow=function(){return OUT&&OUT.sk!=null&&!ORB.hold&&!flight&&!(COT.host())?Date.now()/1000+(OUT.off=guest()?CO.off/1000:OUT.off||0)+OUT.sk:f0();};}
 /* his class counts out there, not while his profile is put away */
 {const f0=CLAS.tick;CLAS.tick=()=>{if(COV.on)return;f0();};}
@@ -99776,6 +99796,539 @@ COF.ringHit=(E,q,r)=>{if(COT.guest())return;q.b=q.b||{};COF.each(id=>{const c=WZ
 COF.peace=P=>{if(!COT.host()||!P)return;for(const[id,p]of COF.all())if(id!=='h'&&wzDist(p,P.d)<P.r+110)CO.send('zq',wzF().k||0,{to:id});};let pt=-1e9;
 CO.kind('zq',{from:'host',clean:d=>C.int(d,0,99),do:k=>{if(!COT.guest()||!SP.live||performance.now()-pt<3e4)return;pt=performance.now();const f=PW.S('sparta').f||(PW.S('sparta').f={t:0,l:{},k:0}),mine=f.t>=8&&!f.pe;if(mine){f.pe=1;f.l={};}if(WF.hf)WF.hf.pe=1;wzPeaceFor(Math.min(k,f.k||0));PW.save();}});
 COF.END.push(()=>{A=B=null;TAP=null;was='';SH.length=0;});
+}
+/* ---------- playing with friends: the Maze for several (13zy-co-9out-4maze) ---------- the design: tools/friends/PLAN.md, "Step 3", "The Maze"; the trip 9out-0trip, who is where (COF.PL) 9out-1foes
+   The maze itself: mazeNew's state is the host's (COT.W.maze: the seed, the landmarks, the plan of its rooms); walls and rooms follow from it and stand in every game by themselves. COMZ.lv = the host's difficulty, for all (13h0); the class screen shows the others which one it is.
+   The purple monsters: the host's game moves them, each after one of us (COMZ.turn puts that friend in fp's place for its turn, 13h mazeTick), his friends hold the same ones as puppets in MZ.mons (COMZ.step), drawn by the same mzPose, LATE ms behind.
+   A blow of theirs is tested by each game against its own player only: at the host's in the old way for those that are after himself, else by brush(E). So you're hit when you see it, and only then, and nothing about it goes over the line.
+   A blow of ours counts at once on our own screen (mzHitPart, parts come off, it dies) and goes to the host ('mh'), who does the same. XP for one that dies: who has hit it, or stands within 60 m (COMZ.far).
+   Messages: ml the difficulty · mn (safe) n new, s what it does, d gone · mp (quick) where they are · mh a guest's blows · mq a guest asks for all of them again. COMZ.stat() for the tests: tools/friends/out.py */
+{
+const V3=THREE.Vector3,C=CO.C,{num,int,obj}=C,PI=Math.PI,LATE=170,MOD=1e7,HZ=.1,SEE=66,PAY=60,rnd=Math.round,q5=v=>rnd(v*1e5),_a=new V3(),_b=new V3(),_c=new V3();
+const fin=x=>typeof x==='number'&&isFinite(x),safely=(f,...a)=>{try{return f(...a);}catch(e){console.error('friends maze',e);}},now=()=>Date.now()%MOD,sec=()=>performance.now()/1000;
+const vec=(a,n=3)=>Array.isArray(a)&&a.length===n&&a.every(fin),unit=a=>{if(!vec(a))return null;const l=Math.hypot(...a);return l>.5&&l<2?Math.abs(l-1)<1e-6?a.slice()/* to the last digit: the walls are worked out from it */:a.map(x=>x/l):null;};
+/* ================= the world ================= */
+const LM=new Set(['ssafe','mzchest','mzalien','mzmono',...MZL_DECO]),NC=6*MZ_N*MZ_N,cell=v=>int(v,0,NC-1,-1),cells=(L,n)=>Array.isArray(L)&&L.length<=n&&L.every(c=>Number.isInteger(c)&&c>=0&&c<NC)?L.slice():null;
+COT.W.maze={is:d=>!!C.obj(d)&&Array.isArray(d.mzRm)&&!('wzr'in d),
+  make:()=>{const s=mazeState();mzCarve(s);return s;},
+  pack:st=>({seed:st.mazeSeed,F:st.mzrF,landing:st.landing,heart:st.mzHeart,boss:st.mzBoss,halls:st.mzHalls,lv:lvl(),mzRm:(st.mzRm||[]).map(r=>[r.t,r.c,r.q,r.s,r.e?1:0,r.x&&r.x.o?1:0]),I:Object.entries(st.items).filter(([,r])=>LM.has(r.type)).map(([k,r])=>[k,r.type,r.p,r.f])}),
+  clean:d=>{d=C.val(d,30000,7);if(!C.obj(d)||!Array.isArray(d.I)||!Array.isArray(d.mzRm)||!Array.isArray(d.halls))return null;
+    const st={v:1,size:200,theme:'earth',maze:1,name:'The Maze',credits:0,lots:{},walls:{},floors:{},items:{},doors:{},storage:{},windows:{},water:{v:6,lakes:[],rivers:[],target:0},nature:1,loose:1,plantsV:99};
+    st.mazeSeed=int(d.seed,0,4294967295);st.mzrF=int(d.F,0,5);const L=unit(d.landing),H=unit(d.heart),B=unit(d.boss);if(!L||!H||!B)return null;st.landing=L;st.spSafe=L;st.mzHeart=H;st.mzBoss=B;st.mzHalls=d.halls.slice(0,20).map(unit);if(st.mzHalls.some(h=>!h))return null;
+    for(const q of d.I.slice(0,60)){if(!Array.isArray(q)||typeof q[0]!=='string'||!/^mz[a-z]{1,8}\d{0,2}$/.test(q[0])||!LM.has(q[1]))continue;const p=unit(q[2]),f=unit(q[3]);if(p&&f)st.items[q[0]]={type:q[1],p,f,placed:1};}if(!st.items.mzsafe||!st.items.mzchest)return null;
+    st.mzRm=[];st.mzRmV=2;for(const q of d.mzRm.slice(0,120)){if(!Array.isArray(q)||!Object.hasOwn(MZRM.K,q[0]))return null;const c=cells(q[1],30),D=Array.isArray(q[2])&&q[2].length&&q[2].length<9?q[2].map(e=>{const r=cells(e,2);return r&&r.length===2&&mzSideTo(r[0],r[1])>=0?r:null;}):null;if(!c||!c.length||!D||D.some(e=>!e))return null;const r={t:q[0],c,q:D,s:int(q[3],0,1e6),x:{}};if(q[4])r.e=1;if(q[5])r.x.o=1;st.mzRm.push(r);}
+    return st;},
+  /* round the clearing, each in his own slice, clear of the camp (13h8) and of the walls */
+  seat:(st,i)=>{const d=new V3(...st.landing).normalize(),it=st.items.mzsafe,z=new V3(...it.f);z.addScaledVector(d,-z.dot(d)).normalize();const x=new V3().crossVectors(d,z),R0=100,a=[2.55,3.75,1.75,4.55,.9,5.4,.2][(i-1)%7],p=d.clone().multiplyScalar(Math.cos(9.6/R0)).addScaledVector(z.clone().multiplyScalar(Math.cos(a)).addScaledVector(x,Math.sin(a)),Math.sin(9.6/R0)).normalize(),f=d.clone().addScaledVector(p,-d.dot(p)).normalize();return{d:p.toArray(),f:f.toArray()};}};
+/* ================= how hard: the host's choice ================= */
+const lvl=()=>COMZ.lv??(profile&&profile.mzDif|0),host=()=>COMZ.on&&!COMZ.g;let told='';
+const show=()=>{const L=document.querySelectorAll('#clsPan .clD .d');L.forEach((b,i)=>{const on=i===lvl();b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.disabled=COMZ.lv!=null;});};
+CO.kind('ml',{from:'host',clean:d=>int(d,0,MZLV.length-1),do:d=>{if(!COT.T||COT.T.to!=='maze')return;COMZ.lv=d;show();}});
+const level=()=>{const T=COT.T,mz=T&&T.to==='maze';if(CO.role==='host'){if(!mz){told='';return;}const s=lvl()+'|'+[...CO.P.keys()].join();if(s!==told){told=s;CO.send('ml',lvl(),{all:1});}}
+  else if(COMZ.lv!=null&&!mz&&!(COT.in()&&state.maze)&&!(flight&&flight.dest==='maze')){COMZ.lv=null;show();}};CO.pulse.push(()=>safely(level));
+COT.on.push(on=>{if(on&&state&&state.maze&&COT.host())COMZ.lv=lvl();if(!on)COMZ.lv=null;});
+/* ================= each one's place in the host's game ================= */
+const KEYS=['hold','hn','hc','trT','lpT','pv'],S=new Map(),slot=id=>{let s=S.get(id);if(!s)S.set(id,s={hold:1e9,hn:0,hc:0,trT:0,lpT:0,pv:null});return s;};
+let WHO=null,HOME=null,CUR=null,HQ={me:null,c:-1,safe:true,ign:true},FR=[],lastM=null,quiet=0;
+const spot=(p,ign)=>{const c=p?mzCellOf(p):-1;return{me:p,c,safe:p?MZ.safe.has(c):true,ign:!!ign};};
+const rest=COMZ.rest=()=>{if(WHO===null)return;const s=slot(WHO);for(const k of KEYS){s[k]=MZ[k];MZ[k]=HOME.k[k];}fp=HOME.fp;VIT.down=HOME.dn;MZRM.spd=HOME.spd;WHO=null;};
+const enter=q=>{HOME={fp,dn:VIT.down,spd:MZRM.spd,k:{}};const s=slot(q.id);for(const k of KEYS){HOME.k[k]=MZ[k];MZ[k]=s[k];}MZ.pv=q.vel;fp=q.fp;VIT.down=q.dn?{}:null;MZRM.spd=q.vel.length();WHO=q.id;};
+/* f in the host's own place, for a moment */const home=f=>{if(WHO===null)return f();const w=WHO,a=fp,b=VIT.down,E=CUR,n=E&&E.near;fp=HOME.fp;VIT.down=HOME.dn;WHO=null;if(E)E.near=E.coD;try{return f();}finally{fp=a;VIT.down=b;WHO=w;if(E)E.near=n;}};
+/* f in friend id's place */const as=COMZ.as=(id,f)=>{const q=id==='h'||id===WHO?null:COF.PL.get(id);if(!q||!q.fp.p)return id==='h'?home(f):f();return home(()=>{enter(q);try{return f();}finally{rest();}});};
+COMZ.who=()=>WHO;COMZ.fr=()=>FR;COMZ.other=E=>E.co!=null&&E.co!==(COMZ.g?CO.id:'h');COMZ.near=E=>E.coN<58;
+/* fp of the one it is after (its eyes follow him) */COMZ.of=E=>{const id=E.co;if(id==null||id===(COMZ.g?CO.id:'h'))return HOME&&WHO!==null?HOME.fp:fp;const q=COF.PL.get(id);return q&&q.fp.p?q.fp:fp;};
+/* whom it goes for: the nearest who can be hurt; who hit it in the last 6 s counts 12 m nearer, and it stays with one it has */
+const pick=E=>{const T=sec();let b=null,bd=1e9,near=1e9,any='h',ad=1e9;const m=(id,p,ok)=>{const d=p.angleTo(E.p)*R;if(id==='h')E.coD=d;else near=Math.min(near,d);if(d<ad){ad=d;any=id;}const s=d-(E.coH===id&&T-E.coHT<6?12:0)-(E.co===id?3:0);if(ok&&s<bd){bd=s;b=id;}};E.coD=99;if(HQ.me)m('h',HQ.me,!HQ.safe&&!HQ.ign);for(const q of FR)m(q.id,q.p,!q.mz.safe&&!q.mz.ign);E.coN=near;return b??any;};
+COMZ.turn=E=>{const id=E.co=pick(E);CUR=E;grow(E);/* nobody has a body for it here, but a friend sees it: is it on a wall when he comes? */if(!E.mdl&&!E.coW&&E.coN<58){E.coW=1;if(!E.wl&&E.coN>14&&E.coD>14&&Math.random()<(E.lurk?1:.4))mzWallPut(E);}
+  if(id==='h'){rest();COMZ.ign=HQ.ign||HQ.safe;return HQ;}const q=COF.PL.get(id);if(WHO!==id){rest();enter(q);}COMZ.ign=q.mz.ign||q.mz.safe;return q.mz;};
+/* two of us at it: it stands more, once (in the Depths: 6deep) */const grow=E=>{if(E.coG||E.role||MZRD.on||!(E.coD<30&&E.coN<30))return;E.coG=1;let n=0;for(const q of FR)if(q.p.angleTo(E.p)*R<30)n++;const k=1+.35*n;E.k*=k;for(let i=0;i<E.part.length;i++)E.part[i]*=k;};
+/* what the old code does with his ears and eyes */
+{const f0=purpleVoice;purpleVoice=function(){return WHO===null?f0.apply(this,arguments):home(()=>f0.apply(this,arguments));};}
+{const f0=mzCry;mzCry=function(){return WHO===null?f0.apply(this,arguments):home(()=>f0.apply(this,arguments));};}
+{const f0=sample;sample=function(){if(WHO!==null&&CUR&&CUR.coD>16)return null;return f0.apply(this,arguments);};}
+{const f0=mzSide;mzSide=function(E,f){if(WHO===null)return f0.apply(this,arguments);_a.copy(mzWorld(E)).normalize().sub(fp.p);const u=fp.p,x=_b.crossVectors(fp.f,u),a=Math.atan2(_a.dot(x),_a.dot(fp.f));return f?Math.sin(a):Math.abs(a);};}
+{const f0=mzBonk;mzBonk=function(E,k){if(WHO!==null)return;return f0.apply(this,arguments);};}
+{const f0=hurt;hurt=function(){return WHO!==null?false:f0.apply(this,arguments);};}
+{const f0=mzRandomCell;mzRandomCell=function(m){let c=f0.apply(this,arguments);if(host())for(let k=0;k<12&&FR.some(q=>mzCellDir(c,_a).angleTo(q.p)*R<(m||0));k++)c=f0.apply(this,arguments);return c;};}
+/* how many come right up to one, how many come after him at all: counted for each of us */
+{const f0=mzRanks;mzRanks=function(){if(!host()||!FR.length)return f0();const L=new Map([['h',[]]]);for(const q of FR)L.set(q.id,[]);for(const E of MZ.mons)if(!E.dead&&E.mode!=='wander'&&E.mode!=='idle'){const l=L.get(E.co??'h'),q=E.co&&E.co!=='h'?COF.PL.get(E.co):null,d=q?q.p.angleTo(E.p)*R:E.near;if(l&&d<14)l.push(d);}
+  for(const[id,l]of L){l.sort((a,b)=>a-b);const w=()=>MZRD.on?99:rnd(6*mzWild()*mzLevel().en)-1,o=id==='h'?MZ:slot(id);o.hold=l[2]??1e9;o.hn=l.length;o.hc=id==='h'?w():as(id,w);}};}
+/* he comes to in the clearing: those that got him don't stand there waiting */
+const woke=q=>{if(!q.dn&&q.dw&&!MZRD.on)safely(mzAway);q.dw=q.dn;};
+/* ================= hit by one of them: tested here, against me ================= */
+const brush=E=>{if(E.dead||!fp||fp.inRocket||VIT.down)return;const G=E.role==='boss';if(G&&!E.tail){COMZ.boss(E);return;}const m=G?'sting':E.mode,X=m==='sting'?E.tail:null,J=m==='jump'?E.j:null;if(m!=='attack'&&!X&&!(J&&J.ph!=='crouch')){E.bH=0;return;}
+  /* a new one of the same kind right after the last */const t=m==='attack'?E.clipT:X?X.t:J.t;if(t<(E.bT||0)-.25&&!(J&&J.ph==='land'))E.bH=0;E.bT=t;if(E.bH)return;
+  const me=_c.copy(fp.p).normalize(),d=E.p.angleTo(me)*R,y=fp.y||0;if(d>14||typeof playerIgnored==='function'&&playerIgnored()||!MZRD.on&&MZ.safe.has(mzCellOf(me)))return;
+  if(m==='attack'){if(t>.5){E.bH=1;if(t<.75&&d<MZ_MS*1.25)mzBonk(E,'Bite');}}
+  else if(X){if(t>.57&&t<.82&&_a.copy(me).multiplyScalar(R+y+.9).distanceTo(X.to)<1.15){E.bH=1;mzBonk(E,'Sting');}}
+  else if(J.ph==='fly'?d<1.35&&Math.abs((E.hop||0)-y)<1.6:t<.14&&d<2.1&&y<1.3){E.bH=1;mzBonk(E,'Leap');}};
+/* ================= who has hit it, and who is paid ================= */
+COMZ.far=E=>COMZ.g?E.coPay===false:!!E.coHit&&!E.coHit.has('h')&&!(E.p.angleTo((HOME&&WHO!==null?HOME.fp:fp).p)*R<PAY);
+let REM=0,HB=[];
+{const f0=mzTell;mzTell=function(){if(REM)return;return f0.apply(this,arguments);};}
+{const f0=mzHitPart;mzHitPart=function(E,i,o){if(!COMZ.on||REM||E.dead||!(E.part[i]>0))return f0.apply(this,arguments);if(!COMZ.g){(E.coHit||(E.coHit=new Set())).add('h');E.coH='h';E.coHT=sec();return f0.apply(this,arguments);}
+  if(!E.coId)return f0.apply(this,arguments);const had=E.part[i],r=f0.apply(this,arguments),d=had-Math.max(0,E.part[i]),v=o&&o.dir||E.h;if(d>0&&HB.length<80)HB.push([E.coId,i,rnd(d*100),E.part[i]>0?0:1,rnd(v.x*100),rnd(v.y*100),rnd(v.z*100)]);if(E.dead)E.coDt=sec();return r;};}
+/* on a shield, on a guardian: no part goes, the whole blow is told */COMZ.blow=(E,i,dmg,dir)=>{const v=dir||E.h;if(HB.length<80)HB.push([E.coId,i,rnd(dmg*100),2,rnd(v.x*100),rnd(v.y*100),rnd(v.z*100)]);};COMZ.rem=()=>REM;
+CO.kind('mh',{from:'guest',clean:d=>Array.isArray(d)&&d.length<=80?d:null,do:(L,by)=>{if(!host())return;const q=COF.PL.get(by);if(!q||q.dn)return;const t=sec();if(!(t-q.mT<1)){q.mT=t;q.mN=0;}
+  for(const a of L){if(!vec(a,7)||++q.mN>90)continue;const E=byId.get(a[0]),i=int(a[1],0,MZP.length-1);if(!E||E.dead||!(E.part[i]>0)||E.p.angleTo(q.p)*R>130)continue;const dir=new V3(num(a[4],-100,100),num(a[5],-100,100),num(a[6],-100,100));if(dir.lengthSq()<1)dir.copy(E.h);dir.normalize();const dmg=num(a[2],0,40000)/100;
+    (E.coHit||(E.coHit=new Set())).add(by);E.coH=by;E.coHT=t;REM=1;try{mzHitPart(E,i,{dmg:a[3]===2?dmg:a[3]?Math.max(dmg,E.part[i]):Math.min(dmg,E.part[i]*.98),dir,raw:1,own:false,chain:1});}catch(e){console.warn('friends maze',e);}finally{REM=0;}}}});
+/* ================= the host: what there is, and what it does ================= */
+let ids=0,ht=0,bytes=0;const byId=new Map(),G=new Map(),MODE=['wander','idle','chase','attack','jump','sting','drop','fall'],MOVE=[];
+const zaOf=E=>{const A=E.za;if(!A||E.den||!E.mdl||A.wall&&!A.on||A.id==='greet'&&!A.on||A.id==='sleep')return 0;return[A.id,A.s?1:0,rnd(Math.min(A.d,60)*100),rnd((A.y||0)*100),A.wall?rnd((E.zd||1)*100):0];};
+const put=E=>{const m=E.role==='boss'&&E.tail?'sting':E.mode,J=E.j,X=E.tail,D=E.drop;let j=0;if(m==='jump'&&J)j=J.ph==='crouch'?[0,rnd(J.c*100)]:J.ph==='fly'?[1,rnd(J.T*100),rnd(J.h*100),rnd((J.y0||0)*100),...J.from.toArray().map(q5),...J.to.toArray().map(q5)]:[2];else if(m==='sting'&&X)j=X.t<.48?[0]:[1,...X.to.toArray().map(v=>rnd(v*100))];else if(m==='drop'&&D)j=[rnd(D.T*100),rnd(D.y*100),...D.P.toArray().map(v=>rnd(v*100))];
+  const N=E.den;return[Math.max(0,MODE.indexOf(m)),E.part.map(v=>rnd(Math.max(0,v)*100)),E.co||'h',zaOf(E),j,N?[MZXM.dens.indexOf(N.D),N.D.kd,N.s,...N.h.toArray().map(v=>rnd(v*100))]:0,E.role==='nap'?1:0,E.pat&&E.pat.L===E?1:0,COMZ.xput(E)];};
+const time=E=>E.role==='boss'?E.tail?E.tail.t:E.bt==='rest'&&E.bite>0?E.bite:E.bT:E.mode==='attack'?E.clipT:E.mode==='jump'&&E.j?E.j.t:E.mode==='sting'&&E.tail?E.tail.t:E.mode==='drop'&&E.drop?E.drop.t:0;
+/* where: on the ground [p, h, hop], or on a wall [the wall's foot, its normal, how far up, heading, how far over the top, which side] */
+const pos=E=>{const W=E.wl;if(!W)return[q5(E.p.x),q5(E.p.y),q5(E.p.z),rnd(E.h.x*100),rnd(E.h.y*100),rnd(E.h.z*100),rnd((E.hop||0)*50)];const g=_b.copy(W.x).normalize();return[q5(g.x),q5(g.y),q5(g.z),rnd(W.n.x*200),rnd(W.n.y*200),rnd(W.n.z*200),rnd(W.a*100),rnd(W.th*100),W.c==null?-1:rnd(W.c*100),_c.crossVectors(g,W.n).dot(W.t)>0?1:0];};
+COMZ.info=E=>[rnd((E.sc||1)*100),rnd((E.k||1)*100),rnd((E.spd||1)*100)];
+const send=(k,o,id)=>{CO.send(k,o,k==='mp'?{to:id,u:1}:{to:id});bytes+=JSON.stringify(o).length;};
+const source=()=>{const T=now(),dead=[],live=new Set();for(const E of MZ.mons){if(E.coX)continue;if(!E.coId){if(E.dead)continue;E.coId=++ids;byId.set(ids,E);}else if(!E.dead&&!byId.has(E.coId))byId.set(E.coId,E);/* back above ground */live.add(E.coId);if(E.dead){E.coX=1;byId.delete(E.coId);const v=E.vel||E.h;dead.push([E.coId,[E.coId,1,E.part[7]>0?0:1,rnd(v.x*50),rnd(v.y*50),rnd(v.z*50),E.coHit?[...E.coHit].join(''):'']]);}}
+  for(const[i,E]of byId)if(!live.has(i)){byId.delete(i);dead.push([i,[i,0]]);}
+  const memo=new Map(),of=E=>{let m=memo.get(E);if(!m){const s=put(E),j=JSON.stringify(s);if(j!==E.coS){E.coS=j;E.coV=(E.coV||0)+1;}memo.set(E,m={s,t:rnd(time(E)*100),p:null});}return m;};
+  for(const q of FR){let g=G.get(q.id);if(!g)G.set(q.id,g=new Map());const N=[],St=[],D=[],P=[];for(const[i,d]of dead)if(g.delete(i))D.push(d);
+    for(const[i,E]of byId){const m=E.p.angleTo(q.p)*R,h=g.get(i);if(m>(h?SEE+8:SEE)){if(h){g.delete(i);D.push([i,0]);}continue;}const M=of(E);
+      if(!h){if(N.length>30)continue;N.push([i,COMZ.info(E),M.s,M.t,pos(E)]);g.set(i,{v:E.coV,t:T,s:'',k:0});continue;}
+      if(h.v!==E.coV){h.v=E.coV;St.push([i,M.s,M.t]);}
+      if((T-h.t+MOD)%MOD>=(m<26?90:m<45?180:300)){const a=M.p||(M.p=pos(E)),s=a.join();if(s!==h.s){h.s=s;h.k=1;h.t=T;P.push([i,...a]);}else if(h.k){h.k=0;h.t=T;P.push([i,...a]);}}}
+    if(N.length||St.length||D.length)send('mn',{T,l:COMZ.lay(),n:N,s:St,d:D},q.id);for(let i=0;i<P.length;i+=20)send('mp',[T,P.slice(i,i+20)],q.id);}
+  for(const id of G.keys())if(!COT.L.has(id))G.delete(id);};
+CO.kind('mq',{from:'guest',clean:d=>d===0?[]:vec(d,d&&d.length)&&d.length<60?d:null,do:(d,by)=>{const g=G.get(by);if(!g)return;if(!d.length)g.clear();else for(const i of d)g.delete(i);}});
+/* ================= the guest: the same ones ================= */
+const E_=new Map(),T0=T=>{let d=T-CO.now()%MOD;if(d>MOD/2)d-=MOD;if(d<-MOD/2)d+=MOD;return CO.now()+d;},arr=(v,n)=>Array.isArray(v)&&v.length<=n?v:[];
+/* a row of a place → {p,h,hop} or {w, x,n,a,th,c,sg} */
+const row=a=>{if(vec(a,7)){const p=new V3(a[0],a[1],a[2]),h=new V3(a[3],a[4],a[5]);if(p.length()<5e4||p.length()>2e5)return null;p.normalize();h.addScaledVector(p,-h.dot(p));if(h.lengthSq()<1)h.copy(basisAt(p)[0]);return{p,h:h.normalize(),hop:num(a[6],0,1500)/50};}
+  if(!vec(a,10))return null;const x=new V3(a[0],a[1],a[2]),n=new V3(a[3],a[4],a[5]);if(x.length()<5e4||x.length()>2e5||n.length()<50)return null;x.normalize();n.addScaledVector(x,-n.dot(x)).normalize();return{w:1,x,n,a:num(a[6],-400,900)/100,th:num(a[7],-400,400)/100,c:a[8]<0?null:num(a[8],0,315)/100,sg:a[9]?1:-1};};
+const wall=(E,d)=>{const x=d.x.clone().multiplyScalar(R),t=new V3().crossVectors(d.x,d.n).multiplyScalar(d.sg).normalize(),c=mzCellOf(_a.copy(x).addScaledVector(d.n,.6).normalize()),W={X:[x.clone().addScaledVector(t,-5),x.clone().addScaledVector(t,5)],N:[d.n,d.n],S:[0,10],C:[c,c],Q:[null,null],s:5,s0:0,i:0,end:10,a:d.a,th:d.th,c:d.c,go:d.c!=null?{p:{c},m:c}:null,T:1,y:0,x:new V3(),n:new V3(),t:new V3(),P:new V3(),up:new V3(),f:new V3()};mzWallAt(E,W);return W;};
+const STx=s=>{if(!Array.isArray(s)||s.length!==9||!vec(s[1],MZP.length))return null;const j=s[4]===0?null:Array.isArray(s[4])&&s[4].length<=10&&s[4].every(fin)?s[4]:null,z=Array.isArray(s[3])&&s[3].length===5&&typeof s[3][0]==='string'&&MZXM.DO&&Object.hasOwn(MZXM.DO,s[3][0])?[s[3][0],...s[3].slice(1).map(v=>num(v,-1e4,1e4))]:0,N=Array.isArray(s[5])&&s[5].length===6&&['sleep','tug','feed','dig','spar'].includes(s[5][1])?s[5]:0;return{m:MODE[int(s[0],0,MODE.length-1)],part:s[1].map(v=>num(v,0,1e6)/100),co:/^[h1-7]$/.test(s[2])?s[2]:'h',za:z,j,den:N&&vec(s[5].slice(3))&&int(N[0],0,200,-1)>=0?N:0,nap:s[6]?1:0,lamp:s[7]?1:0,x:COMZ.xclean(s[8])};};
+const den=(E,N)=>{if(!N){if(E.den){const D=E.den.D,i=D.m.indexOf(E);if(i>=0)D.m.splice(i,1);if(!D.m.length){const k=MZXM.dens.indexOf(D);if(k>=0)MZXM.dens.splice(k,1);for(const o of[D.o,D.o2])if(o&&o.parent)o.parent.remove(o);}E.den=null;E.za=null;}return;}if(E.den&&E.den.k===N[0])return;let D=MZXM.dens.find(q=>q.co===N[0]);if(!D)MZXM.dens.push(D={co:N[0],kd:N[1],heap:N[1]==='sleep',na:1,c:mzCellOf(E.p),m:[],o:null});const h=new V3(N[3],N[4],N[5]);h.addScaledVector(E.p,-h.dot(E.p));if(h.lengthSq()<1)h.copy(E.h);E.den={D,s:int(N[2],0,2),p:E.p.clone(),h:h.normalize(),k:N[0]};D.m.push(E);};
+const lamp=(E,on)=>{const P=MZRM.pat.find(p=>p.L===E);if(on&&!P)MZRM.pat.push({L:E,m:[E],T:{w:new V3(),k:'mzc'+E.coId}});};
+/* what it does now, begun t seconds ago */
+const set=(E,s,t,first)=>{if(E.dead)return;for(let i=0;i<s.part.length;i++){const v=Math.min(first?1e9:E.part[i],s.part[i]);if(!first&&E.part[i]>0&&!(v>0)&&i!==7){E.part[i]=0;mzLose(E,i,E.h);}else if(v>0||i!==7||first)E.part[i]=v;}
+  E.co=s.co;E.role=s.nap?'nap':E.coR||null;if(E.coR)COMZ.xset(E,s.x,t,first);den(E,s.den);if(s.lamp)lamp(E,1);const z=s.za;if(z&&!(E.za&&E.za.id===z[0])&&!E.den){E.zs=0;E.za={id:z[0],s:z[1],t:0,w:0,d:z[2]/100,y:z[3]/100};if(z[4]){E.zd=z[4]/100;E.za.wall={n:E.h.clone()};E.za.on=1;}}else if(!z&&E.za&&!E.den&&E.za.id!=='roar')E.za.d=Math.min(E.za.d,E.za.t);
+  const m=s.m,j=s.j;if(m!=='jump')E.j=null;if(m!=='sting')E.tail=null;if(m!=='drop')E.drop=null;if(m!=='jump'&&E.mode==='jump')E.hop=0;
+  if(m==='attack'){if(E.mode!=='attack'||t<E.clipT-.3){E.clipT=t;E.bH=0;E.cur=null;mzPlay(E,'Bite',{once:true,fade:.12});}}
+  else if(m==='jump'&&j){if(j[0]===0){E.j={ph:'crouch',t,k:0,c:num(j[1],10,300)/100,T:.7,aim:null};E.bH=0;if(!first&&j[1]>50)purpleVoice('snarl',E,{force:1,g:1.2});}
+    else if(j[0]===1&&j.length===10){const a=new V3(j[4],j[5],j[6]).normalize(),b=new V3(j[7],j[8],j[9]).normalize(),x=new V3().crossVectors(a,b);if(x.lengthSq()<1e-12)x.copy(E.h).cross(a);E.j={ph:'fly',t,k:0,T:num(j[1],10,500)/100,h:num(j[2],0,900)/100,y0:num(j[3],0,900)/100,from:a,to:b,ax:x.normalize(),ang:a.angleTo(b)};E.wl=null;if(!first){E.cur=null;mzPlay(E,'Bite',{once:true,fade:.08,ts:1.1});purpleVoice('screech',E,{force:1,r:1.06});mzCry(E,'whoosh-medium-soft',{g:.5,rate:.8});}}
+    else if(j[0]===2){E.j={ph:'land',t,k:1};E.hop=0;if(!first){E.b.vy=-3.4;if(E.near<16)sample('impact-medium-soft',{rate:.7,g:.5*(1-E.near/16)});}}}
+  else if(m==='sting'&&j){if(j[0]===0||!E.tail){if(!E.tail){E.tail={t,to:E.p.clone().multiplyScalar(R+.8)};E.bH=0;mzPlay(E,'Idle',{ts:1.6});if(!first)purpleVoice('click',E,{force:1,g:1.2});}}if(j[0]===1&&j.length===4){E.tail.fin=new V3(j[1],j[2],j[3]).multiplyScalar(.01);E.tail.t=Math.max(t,.48);}}
+  else if(m==='drop'&&j&&j.length===5){E.drop={t,T:num(j[0],5,500)/100,y:num(j[1],0,1200)/100,P:new V3(j[2],j[3],j[4]).multiplyScalar(.01)};E.wl=null;if(!first&&E.near<24)cue('mazeDrop',{g:hearK(E.p.clone().multiplyScalar(R),24)});}
+  if(E.mode==='drop'&&m!=='drop'){E.b.vy=-3.4;if(E.near<16)sample('impact-medium-soft',{rate:.8,g:.4*(1-E.near/16)});}
+  E.mode=E.coM=m;};
+/* between two places it was at */
+const glide=(E,t,dt)=>{const B=E.coB;while(B.length>1&&B[1][0]<=t)B.shift();const a=B[0],b=B[1];if(!a)return;const A=a[1],Z=b&&t>a[0]?b[1]:null,k=Z?Math.min(1,(t-a[0])/(b[0]-a[0])):0;let sp=0;const at=d=>d.w?d.x:d.p;E.hop=0;
+  if(Z){_a.copy(at(Z)).sub(at(A)).multiplyScalar(R/((b[0]-a[0])/1000));sp=Math.min(14,_a.length());(E.vel||(E.vel=new V3())).lerp(_a,Math.min(1,dt*14));}else if(E.vel)E.vel.multiplyScalar(Math.pow(.001,dt));
+  if(!A.w&&(!Z||!Z.w)){E.wl=null;if(Z){E.p.copy(A.p).lerp(Z.p,k).normalize();E.h.lerp(_a.copy(A.h).lerp(Z.h,k),.6);E.hop=A.hop+(Z.hop-A.hop)*k;}else{E.p.copy(A.p);E.h.lerp(A.h,.4);E.hop=A.hop;}E.h.addScaledVector(E.p,-E.h.dot(E.p));if(E.h.lengthSq()<1e-4)E.h.copy(A.h);E.h.normalize();E.cell=mzCellOf(E.p);}
+  else if(!Z)E.wl=wall(E,A);
+  else if(A.w&&Z.w&&(A.c==null)===(Z.c==null)&&A.sg===Z.sg){E.wl=wall(E,{x:A.x.clone().lerp(Z.x,k).normalize(),n:A.n.clone().lerp(Z.n,k).normalize(),a:A.a+(Z.a-A.a)*k,th:A.th+(Z.th-A.th)*k,c:A.c==null?null:A.c+(Z.c-A.c)*k,sg:A.sg});sp=Math.hypot(sp,(Z.a-A.a)/((b[0]-a[0])/1000));}
+  else{/* off the floor onto the wall, or over its top: from the one to the other */const f=d=>{if(d.w)return wall(E,d);E.p.copy(d.p);E.h.copy(d.h);return{P:d.p.clone().multiplyScalar(R+Math.max(0,groundH(d.p))),up:d.p.clone(),f:d.h.clone()};},u=f(A),v=f(Z),W=Z.w?v:u;const P=u.P.clone().lerp(v.P,k),U=u.up.clone().lerp(v.up,k).normalize(),F=u.f.clone().lerp(v.f,k);F.addScaledVector(U,-F.dot(U)).normalize();W.P.copy(P);W.up.copy(U);W.f.copy(F);E.wl=W;E.p.copy(P).normalize();}
+  E.sp=(E.sp||0)+(sp-(E.sp||0))*Math.min(1,dt*10);};
+COMZ.step=(E,dt,near)=>{if(!E.coB)return;const t=CO.now()-LATE;while(E.coQ.length&&E.coQ[0][0]<=t){const q=E.coQ.shift();set(E,q[1],q[2]+Math.min(1.5,(t-q[0])/1000));if(E.dead)return;}E.mode=E.coM;
+  const J=E.mode==='jump'?E.j:null;if(J&&J.ph==='fly'){J.t+=dt;const k=J.k=Math.min(1,J.t/J.T);E.wl=null;E.p.copy(J.from).applyAxisAngle(J.ax,J.ang*k).normalize();E.h.addScaledVector(E.p,-E.h.dot(E.p)).normalize();E.hop=J.h*4*k*(1-k)*(J.y0?.6:1)+(J.y0||0)*(1-k*k);E.cell=mzCellOf(E.p);}
+  else{glide(E,t,dt);if(J)J.t+=dt;if(J&&J.ph==='land')E.hop=0;}
+  if(E.coR)COMZ.xstep(E,dt,near);if(E.mode==='attack')E.clipT+=dt;else if(E.mode==='drop'&&E.drop){E.wl=null;E.drop.t+=dt;}
+  else if(E.mode==='sting'&&E.tail){const X=E.tail,q=COMZ.of(E);X.t+=dt;if(X.fin)X.to.copy(X.fin);else if(q&&X.t<.48){const l=mzClip2(E.p,q.p.clone().normalize(),8.2)||E.p.clone().addScaledVector(E.h,2/R).normalize();X.to.copy(l).multiplyScalar(R+(X.t<.3?.9:Math.max(.35,Math.min(2.2,(q.y||0)+.8))));}if(!X.snd&&X.t>.5){X.snd=1;mzCry(E,'whoosh-fast-soft',{g:.7,rate:1.15});purpleVoice('hiss',E,{force:1,r:1.15});}}
+  if(E.mdl&&near){const m=E.mode;if(m!=='attack'&&m!=='jump'&&m!=='sting')mzPlay(E,'Idle',{ts:1+E.sp*.3});mzPose(E,dt);}};
+const drop=E=>{mzAim(E,false);if(E.coR)MZRN.monOff(E);den(E,0);mzMdlOff(E);const i=MZ.mons.indexOf(E);if(i>=0)MZ.mons.splice(i,1);};
+COMZ.make=(info,E)=>{E.sc=int(info[0],40,400)/100;E.k=num(info[1],1,1e5)/100;E.spd=num(info[2],10,400)/100;if(E.sc===1)delete E.sc;if(E.spd===1)delete E.spd;};
+const add=(a,T)=>{if(!Array.isArray(a)||a.length!==5||E_.size>300)return;const id=int(a[0],1,1e9),s=STx(a[2]),r=row(a[4]);if(!id||!Array.isArray(a[1])||!s||!r)return;const old=E_.get(id);if(old){E_.delete(id);drop(old);}
+  const E={p:new V3(),cell:0,prevCell:-1,to:-1,h:new V3(1,0,0),mode:'wander',k:1,part:MZP.map(()=>1),b:{y:0,vy:0,pt:0,vp:0,rl:0,vr:0,off:0,roll:0},near:99,dead:false,fall:0,idleT:9e9,atkT:0,jumpT:0,cur:null,clipT:0,mdl:null,hitDone:false,sq:0,coId:id,coB:[[T,r]],coQ:[],coW:1};
+  if(r.w){E.p.copy(r.x);E.h.copy(r.n);}else{E.p.copy(r.p);E.h.copy(r.h);}E.cell=mzCellOf(E.p);COMZ.make(a[1],E);E_.set(id,E);MZ.mons.push(E);set(E,s,num(a[3],0,1e6)/100,1);glide(E,0,.016);};
+const gone=d=>{const E=E_.get(d[0]);if(!E)return;E_.delete(d[0]);if(d[1]!==1){if(!E.dead)drop(E);return;}if(E.dead)return;const dir=new V3(num(d[3],-900,900)||0,num(d[4],-900,900)||0,num(d[5],-900,900)||0);if(dir.lengthSq()<1)dir.copy(E.h);dir.normalize();
+  const had=typeof d[6]==='string'&&d[6].includes(CO.id);E.coPay=had||!!fp&&E.p.angleTo(fp.p)*R<PAY;den(E,0);REM=1;try{if(d[2]&&E.part[7]>0){E.part[7]=0;mzLose(E,7,dir);}if(!E.dead)mzDie(E);}finally{REM=0;}};
+const wipe=()=>{for(const E of E_.values())drop(E);E_.clear();HB=[];if(MZXM.dens.some(D=>D.co!=null))MZXM.dens=[];};
+CO.kind('mn',{from:'host',clean:d=>{d=obj(d);return d?{T:num(d.T,0,MOD),l:int(d.l,0,1e9),n:arr(d.n,60),s:arr(d.s,400),d:arr(d.d,400)}:null;},do:d=>{if(!COMZ.g||!MZ.on||MZ.mons!==lastM||d.l!==COMZ.lay())return;const T=T0(d.T);for(const a of d.d)if(Array.isArray(a))safely(gone,a);for(const a of d.n)safely(add,a,T);for(const a of d.s){const E=Array.isArray(a)&&E_.get(a[0]),s=E&&STx(a[1]);if(s&&E.coQ.length<60)E.coQ.push([T,s,num(a[2],0,1e6)/100]);}}});
+CO.kind('mp',{from:'host',clean:d=>Array.isArray(d)&&fin(d[0])&&Array.isArray(d[1])&&d[1].length<40?d:null,do:d=>{if(!COMZ.g)return;const T=T0(num(d[0],0,MOD));for(const a of d[1]){const E=Array.isArray(a)&&E_.get(a[0]),r=E&&row(a.slice(1));if(!r)continue;const B=E.coB,l=B[B.length-1];if(l&&T<=l[0])continue;/* it stood still till just now */if(l&&T-l[0]>450)B.push([T-120,l[1]]);B.push([T,r]);if(B.length>14)B.shift();}}});
+/* ================= every frame ================= */
+let mt=0,away=0;const begin=dt=>{const g=!!(MZ.on&&COT.guest()&&CO.role),on=MZ.on&&!!state&&!!state.maze&&COT.in()&&(g||COT.host()&&COT.L.size>0);if(on!==COMZ.on||g!==COMZ.g){COMZ.on=on;COMZ.g=g;lastM=null;G.clear();FR=[];if(!on||!g){E_.clear();}if(!on){S.clear();for(const E of MZ.mons)E.co=E.coW=undefined;/* a guest whose friend is gone has a maze of his own from now on */for(let i=MZ.mons.length-1;i>=0;i--)if(MZ.mons[i].coB)drop(MZ.mons[i]);}else if(g){mzMonClear();MZXM.dens=[];}}
+  if(!on)return;
+  if(g){MZ.respawn.length=0;if(MZ.mons!==lastM){for(const E of MZ.mons.slice())if(E.coB)drop(E);E_.clear();MZXM.L=MZ.mons;MZRM.mons=MZ.mons;MZXM.dens=[];MZRM.pat=[];lastM=MZ.mons;CO.send('mq',0);mt=2;}/* the line was gone and is back: all of them anew, also those that stand still */if(CO.st!=='out')away=1;else if(away){away=0;CO.send('mq',0);}if((mt-=dt)<0){mt=1;const L=[],t=sec();for(const[i,E]of E_)if(E.dead&&t-(E.coDt||t)>2.5)L.push(i);for(const i of L)E_.delete(i);if(L.length)CO.send('mq',L.slice(0,50));}return;}
+  FR=[];for(const id of COT.L.keys()){const q=COF.PL.get(id);if(!q||!q.fp.p||(q.lay||0)!==COMZ.lay())continue;q.mz=spot(q.p,q.ig||q.dn);q.fp.p=q.p;woke(q);FR.push(q);}HQ=spot(fp&&!fp.inRocket?fp.p.clone().normalize():null,HID.on||playerIgnored()||MZRD.on&&(!!MZRD.tr||CIN.on||MZRN.shown()));};
+const end=dt=>{if(!COMZ.on)return;const L=MZ.mons;if(host()){for(let i=0;i<L.length;i++){const E=L[i];if(E.co!=null&&E.co!=='h'&&E.coD<14)brush(E);E.near=E.coD!=null&&!E.dead?mzWorld(E).distanceTo(_a.copy(fp.p).multiplyScalar(R)):E.near;}if((ht-=dt)<=0){ht=ht<-HZ?HZ:ht+HZ;source();}}else{for(let i=0;i<L.length;i++)if(L[i].near<14)brush(L[i]);if(HB.length){CO.send('mh',HB);HB=[];}}};
+{const f0=mazeTick;mazeTick=function(dt){if(CO.role||COMZ.on)safely(begin,dt);if(!COMZ.on)return f0(dt);try{f0(dt);}finally{rest();}safely(end,dt);};}
+{const f0=mzMonClear;mzMonClear=function(){f0.apply(this,arguments);E_.clear();byId.clear();for(const g of G.values())g.clear();};}
+COMZ.stat=()=>({on:COMZ.on,g:COMZ.g,lv:COMZ.lv,n:COMZ.g?E_.size:byId.size,all:MZ.mons.length,fr:FR.map(q=>q.id),bytes});COMZ.byId=i=>COMZ.g?E_.get(i):byId.get(i);
+}
+/* ---------- playing with friends: the Maze's rooms (13zy-co-9out-5rooms) ---------- after 9out-4maze
+   Every game builds its rooms by itself from the same plan (13h9b); the host's are also there for a friend who is far from him. Chests, fruit, dice, music ...: each has his own.
+   Shared: 1. the lairs (13h9c): waiting, gates down, fight, beaten ('mr', the host's). Who stands before the gate while the others fight can go in. 2. the mini bosses (13h10): the host's one decides; each thing it does (D.M[x], D.stun ...) goes to the others by name ('mbx') and is
+   played there by the same code a moment later, its place and health come with 'mbq'; it turns to B.coT, but its blows are tested in each game against its own player. +60 % health for each further player in the room.
+   3. mimics: whoever wakes it, his game moves it, and it goes for him; the others see it and their blows go to him ('mm', 'mmh'). 4. cracked walls ('mw') and noise that wakes sleepers ('mnz'). */
+{
+const V3=THREE.Vector3,{num,int}=CO.C,X=MZRM,rnd=Math.round,LATE=170,MOD=1e7,_a=new V3(),_b=new V3(),q5=v=>rnd(v*1e5),fin=x=>typeof x==='number'&&isFinite(x),vec=(a,n=3)=>Array.isArray(a)&&a.length===n&&a.every(fin);
+const safely=(f,...a)=>{try{return f(...a);}catch(e){console.error('friends rooms',e);}},now=()=>Date.now()%MOD,T0=T=>{let d=T-CO.now()%MOD;if(d>MOD/2)d-=MOD;if(d<-MOD/2)d+=MOD;return CO.now()+d;},dir3=v=>v.toArray().map(q5),un=a=>{if(!vec(a))return null;const v=new V3(...a);const l=v.length();return l>5e4&&l<2e5?v.multiplyScalar(1/l):null;};
+const host=()=>COMZ.on&&!COMZ.g,mine=()=>COMZ.g?CO.id:'h',FR=()=>COMZ.fr();
+COMZ.min=v=>{let d=1e9;for(const q of FR())d=Math.min(d,v.angleTo(q.p)*R);return d;};
+/* the same luck in every game while something begins */const lucky=(s,f)=>{const m=Math.random;let a=s>>>0;Math.random=()=>{a=a+0x6D2B79F5>>>0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};try{return f();}finally{Math.random=m;}};
+/* ================= mini bosses ================= */
+const BS=new Map();let TG=null,REM=null,DEEP=0;COMZ.bosses=BS;
+const fpOf=B=>{const id=B.coT;if(id==null)return null;if(id===mine())return VIT.down?null:fp;const q=COF.PL.get(id);return q&&q.fp.p&&!q.dn&&!q.ig?q.fp:null;},swap=(f,g)=>{const a=fp;if(f)fp=f;try{return g();}finally{fp=a;}},own=f=>{const t=TG;TG=null;try{return f();}finally{TG=t;}};
+{const f0=playerIgnored;playerIgnored=function(){return TG&&TG.coT!==mine()?!fpOf(TG):f0();};}
+const P=MBS.Boss.prototype,near=B=>fp?B.p.angleTo(fp.p)*R:1e9;
+/* it hears the host: B gets what differs from the lonely one */
+const tie=COMZ.tie=(B,key)=>{B.coK=key;B.coT=null;B.coB=[];B.coQ=[];B.coL=[];BS.set(key,B);
+ B.me=()=>{const f=fpOf(B);return f&&f.p;};B.dist=()=>{const f=fpOf(B)||fp;return f?B.p.angleTo(f.p)*R:99;};B.ang=()=>swap(fpOf(B),()=>P.ang.call(B));B.dir=()=>swap(fpOf(B),()=>P.dir.call(B));
+ B.lead=t=>{const f=fpOf(B),q=f&&f!==fp?COF.PL.get(B.coT):null;return q?q.p.clone().multiplyScalar(R).addScaledVector(q.vel,t).normalize():mzLead(t);};
+ B.pose=dt=>swap(fpOf(B),()=>P.pose.call(B,dt));B.reach=(...a)=>own(()=>P.reach.apply(B,a));B.bonk=(...a)=>own(()=>P.bonk.apply(B,a));
+ B.tick=dt=>{B.bar=B.on&&near(B)<40?1:0;if(COMZ.g)safely(follow,B,dt);else if(host())aimAt(B,dt);TG=B;try{P.tick.call(B,dt);}finally{TG=null;}};
+ B.leap=(to,T,h,f)=>{if(COMZ.g){const t=CO.now();while(B.coL.length&&t-B.coL[0][0]>1800)B.coL.shift();const l=B.coL.shift();if(l)to=l[1];}else if(host())tell(B,'mbl',[now(),key,...dir3(to)]);P.leap.call(B,to,T,h,()=>{B.coJ=1;f&&f();});};
+ B.hit=(o,k,b)=>{if(!COMZ.on||REM===B)return P.hit.call(B,o,k,b);if(!COMZ.g){B.coHit=B.coHit||new Set();B.coHit.add('h');return P.hit.call(B,o,k,b);}
+  if(B.dead||B.hp<=0||B.st==='wait')return false;const r=P.hit.call(B,o,k,b);if(r){B.coHm=1;B.coHt=CO.now();const d=o.dir||B.h,p=o.p;CO.send('mbh',[key,b,rnd((o.dmg||1)*100),dir3(d),p?p.toArray().map(v=>rnd(v*100)):0,typeof o.k==='string'?o.k:'',o.melee?1:0,rnd((o.kb||0)*100),rnd((o.stun||0)*100)]);}return r;};
+ B.fall=dir=>{if(COMZ.g){if(REM!==B){B.hp=Math.max(1,B.hp);return;}if(B.coHm||near(B)<60)return P.fall.call(B,dir);}else if(!host()||B.coHit&&B.coHit.has('h')||near(B)<60)return P.fall.call(B,dir);B.hp=0;B.aimOn(false);B.st='die';B.A=null;B.D.die(B,dir);};
+ return B;};
+/* what it does goes over by its name */
+const tell=(B,k,d)=>{for(const q of FR())if(B.p.angleTo(q.p)*R<95)CO.send(k,d,k==='mbq'?{to:q.id,u:1}:{to:q.id});},MV=B=>B.D.M||{},HEARD=['taunt','flinch','stun','rage','die','enter'];
+MBS.D.king.M=MBS.king;
+const wrap=(o,x,big)=>{const f0=o[x];o[x]=function(B,...a){if(!COMZ.on||!B||!B.coK||REM===B||DEEP)return f0.apply(this,arguments);
+  if(COMZ.g){if(!big&&B.st!=='die')B.idle(9);return;}const s=Math.floor(Math.random()*1e9),v=a[0]&&a[0].isVector3?a[0]:null;tell(B,'mbx',[now(),B.coK,big?1:0,x,v?dir3(v):fin(a[0])?rnd(a[0]*1000):0,v?2:fin(a[0])?1:0,s,B.coT||'h']);DEEP=1;try{return lucky(s,()=>f0.apply(this,arguments));}finally{DEEP=0;}};};
+for(const id in MBS.D){const D=MBS.D[id];if(D.hid||!D.hits)continue;for(const x in D.M||{})if(typeof D.M[x]==='function')wrap(D.M,x,0);for(const x of HEARD)if(D[x])wrap(D,x,1);const t0=D.think;D.think=function(B){if(COMZ.g&&B.coK){B.cd=9;return;}return t0.apply(this,arguments);};}
+/* ---- the host: whom it is after, and more health for more players ---- */
+const aimAt=(B,dt)=>{if((B.coW=(B.coW||0)-dt)<=0||!fpOf(B)){let b=null,bd=1e9;const m=(id,p)=>{const d=p.angleTo(B.p)*R-(B.coH===id&&CO.now()-B.coHT<6000?7:0);if(d<bd&&p.angleTo(B.c)*R<B.r+7){bd=d;b=id;}};if(fp&&!VIT.down&&!fp.inRocket)m('h',fp.p);for(const q of FR())if(!q.dn&&!q.ig)m(q.id,q.p);/* in the middle of a blow it stays with whom it has */if(!B.A||!fpOf(B)){B.coT=b;B.coW=2.2;}}
+ if((B.coS=(B.coS||0)-dt)<=0){B.coS=.09;tell(B,'mbq',[now(),B.coK,...dir3(B.p),...B.h.toArray().map(v=>rnd(v*200)),rnd(B.y*100),rnd(B.hp*10),rnd(B.max*10),B.ph?1:0,B.coT||'h',B.on?1:0]);}};
+const grow=(B,n)=>{if(B.coN==null)B.coN=1,B.coM=B.max;if(n<=B.coN||B.hp<=0)return;const k=B.hp/B.max;B.max=rnd(B.coM*(1+.6*(n-1)));B.hp=B.max*k;B.coN=n;};COMZ.grow=grow;
+CO.kind('mbh',{from:'guest',clean:d=>Array.isArray(d)&&d.length===9?d:null,do:(d,by)=>{if(!host())return;const B=BS.get(d[0]),q=COF.PL.get(by);if(!B||!q||q.dn||B.off||B.p.angleTo(q.p)*R>90)return;const t=performance.now();if(!(t-B.coR<1000)){B.coR=t;B.coRn=0;}if(++B.coRn>120)return;const i=B.D.hits.findIndex(h=>h[0]===d[1]);if(i<0)return;const v=un(d[3])||B.h.clone().negate(),o={dmg:num(d[2],0,60000)/100,dir:v,k:typeof d[5]==='string'&&/^[a-z]{1,9}$/.test(d[5])?d[5]:undefined,melee:d[6]?1:0,kb:num(d[7],0,3000)/100,stun:num(d[8],0,300)/100,own:false};if(vec(d[4])){const p=new V3(...d[4]).multiplyScalar(.01);if(p.distanceTo(B.mid())<9)o.p=p;}
+ (B.coHit=B.coHit||new Set()).add(by);B.coH=by;B.coHT=CO.now();TG=B;try{P.hit.call(B,o,B.D.hits[i][3]||1,d[1]);}finally{TG=null;}}});
+/* ---- the others: the same thing, LATE ms behind ---- */
+const KEY=k=>typeof k==='string'&&/^(r\d{1,3}|d)$/.test(k);
+CO.kind('mbx',{from:'host',clean:d=>Array.isArray(d)&&d.length===8&&KEY(d[1])&&typeof d[3]==='string'?d:null,do:d=>{if(!COMZ.g)return;const B=BS.get(d[1]);if(B&&B.coQ.length<40)B.coQ.push([T0(num(d[0],0,MOD)),d]);}});
+CO.kind('mbl',{from:'host',clean:d=>vec(d&&[d[0],d[2],d[3],d[4]],4)&&KEY(d[1])?d:null,do:d=>{const B=COMZ.g&&BS.get(d[1]),p=un(d.slice(2,5));if(B&&p&&B.coL.length<9)B.coL.push([T0(num(d[0],0,MOD)),p]);}});
+CO.kind('mbq',{from:'host',clean:d=>Array.isArray(d)&&d.length===14&&KEY(d[1])&&vec(d.slice(2,12),10)&&fin(d[0])?d:null,do:d=>{if(!COMZ.g)return;const B=BS.get(d[1]),p=un(d.slice(2,5)),h=new V3(d[5],d[6],d[7]);if(!B||!p||h.lengthSq()<1)return;const T=T0(d[0]),l=B.coB[B.coB.length-1];if(l&&T<=l[0])return;h.addScaledVector(p,-h.dot(p)).normalize();
+ B.coB.push([T,p,h]);if(B.coB.length>20)B.coB.shift();const max=num(d[10],1,1e6)/10,hp=num(d[9],0,1e6)/10;if(max!==B.max){B.hp*=max/B.max;B.max=max;}const w=B.hp;if(B.st!=='die')B.hp=B.coHt&&CO.now()-B.coHt<500?Math.min(B.hp,Math.max(1,hp)):Math.max(1,hp);for(const f of[.75,.5,.25])if(w>B.max*f&&B.hp<=B.max*f)hearts(B);B.ph=d[11]?1:0;B.coT=/^[h1-7]$/.test(d[12])?d[12]:'h';B.coOn=!!d[13];}});
+/* a heart falls once at each quarter, whichever way his health got there */
+const hearts=B=>{const n=B.hp>B.max*.75?0:B.hp>B.max*.5?1:B.hp>B.max*.25?2:3;while((B.coHe||0)<n){B.coHe=(B.coHe||0)+1;h0(B);}},h0=MBS.heart;MBS.heart=B=>{if(COMZ.g&&B.coK)hearts(B);else h0(B);};
+const doit=(B,d)=>{const big=d[2]===1,x=d[3],o=big?B.D:MV(B);if(big?!HEARD.includes(x):!Object.hasOwn(o,x)||typeof o[x]!=='function')return;const a=d[5]===2?un(d[4])||B.h.clone():d[5]===1?num(d[4],0,9000)/1000:undefined;if(/^[h1-7]$/.test(d[7]))B.coT=d[7];REM=B;
+ try{lucky(int(d[6],0,1e9),()=>{if(x==='enter')B.start();else if(x==='die')B.fall(a||B.h.clone().negate());else{if(B.st==='die')return;ready(B);if(x==='stun')B.stun(a||2);else if(a===undefined)o[x](B);else o[x](B,a);}});}finally{REM=null;}};
+/* somebody came in the middle of it */const ready=B=>{if(B.on)return;B.on=1;B.eye=1;B.sit=0;B.brs=1.7;B.brk=1;B.aimOn(true);B.idle(9);};
+const follow=(B,dt)=>{if(!B.B)return;const t=CO.now()-LATE;while(B.coQ.length&&B.coQ[0][0]<=t)safely(doit,B,B.coQ.shift()[1]);if(B.coOn&&!B.on&&B.st!=='die'&&!B.coQ.length&&(B.coLt=(B.coLt||0)+dt)>1)ready(B);
+ const L=B.coB;while(L.length>1&&L[1][0]<=t)L.shift();if(!L.length||!B.on)return;const a=L[0],b=L[1],k=b&&t>a[0]?(t-a[0])/(b[0]-a[0]):0;_a.copy(a[1]);_b.copy(a[2]);if(k){_a.lerp(b[1],k).normalize();_b.lerp(b[2],k);}
+ if(B.jp)return;/* after its own jump it slides the last bit to where it is */if(B.coJ){B.coJ=0;B.coO=B.p.clone().sub(_a);}if(B.coO){B.coO.multiplyScalar(Math.exp(-5*dt));_a.add(B.coO).normalize();if(B.coO.length()*R<.02)B.coO=null;}B.p.copy(_a);if(B.an!=='spin'||!B.A){B.h.copy(_b);B.h.addScaledVector(B.p,-B.h.dot(B.p)).normalize();}else B.h.addScaledVector(B.p,-B.h.dot(B.p)).normalize();};
+/* ================= the lairs ================= */
+let SR=new Map(),first=true;const idx=Q=>Q.ci??(Q.ci=state.mzRm.indexOf(Q.r)),inRoom=Q=>{const L=[];if(Q.in&&!VIT.down)L.push({id:'h',p:fp.p,ig:playerIgnored()||fp.sit});for(const q of FR())if(!q.dn&&q.mz&&Q.r.c.includes(q.mz.c)&&q.p.dot(Q.d)>0)L.push(q);return L;};
+/* the way in while the gate is down */
+const doors=Q=>{if(Q.coD)return;Q.coD=1;for(const g of Q.gates)Q.use({p:MZRN.at(g.S,0,1.5),r:2.3,t:()=>COMZ.on&&!g.open&&!Q.in&&(Q.st===1||Q.st===2)?'Go in':null,use(){if(g.open)return;MZRN.stand(MZRN.at(g.S,0,-2.6),Q.d);}});};
+const won=(Q,k)=>{if(!(Q.near<60)&&!(Q.B&&(Q.B.coHm||Q.B.coHit&&Q.B.coHit.has('h'))))return;const S=MZRN.S();S.lair=S.lair||{};S.lair[k]=(S.lair[k]||0)+1;PW.count('maze','lairs');PW.pts('maze',40+20*Math.min(8,S.lair[k]));PW.save();},unchest=Q=>{if(Q.ch){const i=Q.tk.indexOf(Q.ch);if(i>=0)Q.tk.splice(i,1);Q.g.remove(Q.ch.C.g);Q.unso(Q.ch.S);Q.ch=null;}},body=Q=>{if(Q.B&&Q.B.dead&&(Q.tm+=X.dt||.016)>9){Q.B.remove();Q.B=null;}};
+const lairHost=(Q,dt,k)=>{const x=Q.r.x,i=idx(Q);doors(Q);if(Q.B&&Q.B.coK!=='r'+i)tie(Q.B,'r'+i);if(Q.B)Q.B.tick(dt);
+ if(Q.st===0){const l={};if(inRoom(Q).some(q=>!q.ig&&(X.loc(Q,q.p,l),Math.hypot(l.x,l.z)<11.2))){Q.st=1;Q.tm=0;Q.gate(false);if(Q.near<40)MZRN.at_('reverse-whoosh-short-soft',Q.at(0,0,2),{g:.6,far:40});}}
+ else if(Q.st===1){if((Q.tm+=dt)>.75){Q.st=2;Q.out=0;Q.B.start();if(Q.near<40)MZRN.pop(Q.at(0,-6,5),Q.B.name,'#ff9a8a');}}
+ else if(Q.st===2){const n=inRoom(Q).length;grow(Q.B,n);Q.out=n?0:Q.out+dt;if(Q.B.dead){Q.st=3;x.t=Date.now();x.o=0;won(Q,k);Q.save(1);Q.gate(true);X.lair.chest(Q,k,0);}else if(Q.out>3&&Q.B.st!=='die'){Q.gate(true);X.lair.wake(Q,k);}}
+ else if(Q.st===3)body(Q);
+ if(Q.st>=3&&Date.now()-x.t>X.lair.back()&&!inRoom(Q).length&&Math.min(Q.near,COMZ.min(Q.d))>40){x.t=0;x.o=0;unchest(Q);X.lair.wake(Q,k);}
+ x.done=Q.st===4?1:0;SR.set(i,Q.st>3?3:Q.st);};
+const lairGuest=(Q,dt,k)=>{const x=Q.r.x,i=idx(Q),s=SR.get(i)||0;doors(Q);
+ if(s===0&&Q.st!==0){Q.gate(true);unchest(Q);X.lair.wake(Q,k);}
+ else if((s===1||s===2)&&Q.st!==1&&Q.st!==2){if(!Q.B||Q.B.dead){unchest(Q);X.lair.wake(Q,k);}Q.gate(false);Q.st=s;if(Q.near<40)MZRN.at_('reverse-whoosh-short-soft',Q.at(0,0,2),{g:.6,far:40});}
+ else if(s===2&&Q.st===1){Q.st=2;if(Q.near<40)MZRN.pop(Q.at(0,-6,5),Q.B.name,'#ff9a8a');}
+ else if(s===3&&Q.st<3&&(!Q.B||Q.B.dead||(Q.dw=(Q.dw||0)+dt)>4.5)){Q.dw=0;Q.st=3;Q.tm=0;won(Q,k);Q.gate(true);if(!x.o)X.lair.chest(Q,k,0);else Q.st=4;}
+ else if(Q.st===3)body(Q);
+ if(Q.B&&Q.B.coK!=='r'+i)tie(Q.B,'r'+i);if(Q.B&&Q.near<84)Q.B.tick(dt);x.done=Q.st===4?1:0;};
+for(const k in X.lairs){const D=X.K[k],t0=D.tick;D.tick=(Q,dt)=>{if(!COMZ.on)return t0(Q,dt);X.dt=dt;(COMZ.g?lairGuest:lairHost)(Q,dt,k);};}
+CO.kind('mr',{from:'host',clean:d=>Array.isArray(d)&&d.length<60&&d.every(q=>vec(q,2))?d:null,do:d=>{if(!COMZ.g||!state.mzRm)return;const N=new Map();for(const[i,s]of d)if(state.mzRm[i]&&X.lairs[state.mzRm[i].t])N.set(i,int(s,0,3));for(const[i,s]of N)if(s===3&&SR.get(i)!==3){const x=state.mzRm[i].x;x.t=Date.now();/* beaten before he came: nothing in it for him */x.o=first?1:0;}for(const[i,s]of SR)if(!N.get(i)&&s===3)state.mzRm[i].x.t=state.mzRm[i].x.o=0;SR=N;first=false;}});
+/* ================= a mimic is his who woke it ================= */
+const MM=new Map(),STS=['wake','hunt','stab','bite','coins','lick','eat','dizzy','up','run','pant','away','die'],mkey=(a,b)=>a+'.'+b,Mi=()=>Object.getPrototypeOf(MM.any);
+const mtie=(M,i,j)=>{if(M.coK)return;/* also those of the Depths, 6deep */M.coK=mkey(i,j);M.coI=[i,j];M.coB=[];M.coN=0;MM.set(M.coK,M);MM.any=M;const Z=Mi(),set=M.set;
+ M.set=s=>{M.coN++;set.call(M,s);};
+ M.tick=dt=>{if(M.gone)return;if(!pup(M))return Z.tick.call(M,dt);const q=COF.PL.get(M.coO),L=M.coB,t=CO.now()-LATE;while(L.length>1&&L[1][0]<=t)L.shift();const a=L[0],b=L[1];if(a&&a[0]<=t+60){if(M.coL!==a[3]){M.coL=a[3];if(a[4]==='die'){if(M.st!=='die'){if(M.coHm||near(M)<30)Z.burst.call(M);else{M.hp=0;set.call(M,'die');}}}else if(a[4]!==M.st&&a[4]!=='eat'&&M.st!=='die'){if(a[4]==='dizzy'){M.hp=Math.max(1,M.hp);Z.buckle.call(M,0);}set.call(M,a[4]);M.a=a[5];}M.sl=a[6];M.f3=a[7];}
+   const k=b&&t>a[0]?Math.min(1,(t-a[0])/(b[0]-a[0])):0;if(M.st!=='die'){M.p.copy(a[1]);M.h.copy(a[2]);if(k){M.p.lerp(b[1],k).normalize();M.h.lerp(b[2],k);}M.h.addScaledVector(M.p,-M.h.dot(M.p)).normalize();}}
+  const f=q&&q.fp.p?{...q.fp,p:q.p.clone()}:null,h=hurt,s0=MZRN.shove,pv=MZ.pv,dn=VIT.down;hurt=()=>false;MZRN.shove=()=>{};if(f){MZ.pv=q.vel;VIT.down=null;}const g=fp;if(f)fp=f;try{Z.tick.call(M,dt);}finally{fp=g;hurt=h;MZRN.shove=s0;MZ.pv=pv;VIT.down=dn;}};
+ for(const x of['brain','flee'])M[x]=function(dt,d,a,o){if(!pup(M))return Z[x].apply(M,arguments);const op=x==='brain'?o:a;op(.5+.12*Math.sin(M.t*7));M.sp=M.vw.length();return x==='flee'?arguments[4]:undefined;};
+ M.swallow=()=>{if(!pup(M))Z.swallow.call(M);};M.burst=()=>{if(!pup(M))return Z.burst.call(M);M.hp=1;};M.buckle=s=>{if(!pup(M))Z.buckle.call(M,s);};
+ M.hit=(h,k,b)=>{if(!pup(M)||M.asleep)return Z.hit.call(M,h,k,b);const r=Z.hit.call(M,h,k,b);if(r){M.coHm=1;CO.send('mmh',[...M.coI,rnd((h.dmg||1)*100),k==null?-1:k,rnd((h.kb||0)*100),rnd((h.stun||0)*100),h.dir?dir3(h.dir):0,h.k||'',M.coO],{});}return r;};};
+const pup=M=>COMZ.on&&!!M.coO&&M.coO!=='me',SAY=(k,d,u)=>CO.send(k,d,u?{u:1}:{});
+const room=i=>X.on.find(Q=>idx(Q)===i);
+CO.kind('mm',{from:'any',pass:1,clean:d=>Array.isArray(d)&&(d.length===3||d.length===17)&&fin(d[0])&&fin(d[1])?d:null,do:(d,by)=>{if(!COMZ.on)return;const M=MM.get(mkey(d[0],d[1]));if(!M||M.gone)return;if(d.length===3){if(d[2]===0){if(M.coO===by)M.coO=null,M.coF=1;return;}/* both opened it at once: the lower one's */if(M.coO==='me'&&mine()<by)return;if(M.asleep){M.wake();}M.coO=by;M.coB=[];M.coL=null;return;}
+ if(M.coO!==by||!vec(d.slice(2,16),14))return;const p=un(d.slice(3,6)),h=new V3(d[6],d[7],d[8]);if(!p||h.lengthSq()<1)return;const T=T0(num(d[2],0,MOD)),l=M.coB[M.coB.length-1];if(l&&T<=l[0])return;M.coAt=CO.now();const st=STS[int(d[10],0,12)];M.coB.push([T,p,h.normalize(),d[9],st,num(d[11],0,900)/100,d[12]?1:0,d[13]?1:0]);if(M.coB.length>20)M.coB.shift();if(st!=='die'&&M.st!=='die')M.hp=Math.max(1,num(d[14],0,1e5)/10);M.max=num(d[15],1,1e5)/10;}});
+CO.kind('mmh',{from:'any',pass:1,clean:d=>Array.isArray(d)&&d.length===9&&vec(d.slice(0,6),6)?d:null,do:(d,by)=>{if(!COMZ.on||d[8]!==mine())return;const M=MM.get(mkey(d[0],d[1]));if(!M||M.coO!=='me'||M.gone)return;const h={dmg:num(d[2],0,40000)/100,kb:num(d[4],0,2000)/100,stun:num(d[5],0,300)/100,own:false,k:typeof d[7]==='string'&&/^[a-z]{1,9}$/.test(d[7])?d[7]:undefined};h.dir=un(d[6])||M.h.clone();const k=int(d[3],-1,7);Mi().hit.call(M,h,k<0?undefined:k);}});
+let mt=0;const mimics=dt=>{const T=CO.now(),snd=(mt-=dt)<=0;if(snd)mt=.1;const one=(M,i,j)=>{if(!M.coK)mtie(M,i,j);if(M.gone)return;const I=M.coI;
+  if(!M.asleep&&!M.coO&&!M.dead&&(!M.coF||near(M)<14&&!VIT.down)){M.coO='me';M.coF=0;SAY('mm',[...I,1]);}
+  else if(M.coO==='me'){if(VIT.down&&M.st!=='die'){if((M.coD=(M.coD||0)+dt)>1){M.coD=0;M.coO=null;M.coF=1;SAY('mm',[...I,0]);return;}}else M.coD=0;if(snd&&!M.asleep&&(!M.dead||(M.coE=(M.coE||0)+1)<9))SAY('mm',[...I,now(),...dir3(M.p),...M.h.toArray().map(v=>rnd(v*200)),M.coN,Math.max(0,STS.indexOf(M.st)),rnd(M.a*100),M.sl?1:0,M.f3?1:0,rnd(Math.max(0,M.hp)*10),rnd(M.max*10),0],1);}
+  else if(pup(M)&&!M.dead&&M.st!=='die'&&T-(M.coAt||(M.coAt=T))>3500){M.coO=null;M.coF=1;M.coAt=0;}};if(MZRD.on)COMZ.deepM.forEach((M,j)=>one(M,1000+MZRD.F.d,j));else for(const Q of X.on)(Q.mm||[]).forEach((M,j)=>one(M,idx(Q),j));for(const[k,M]of MM)if(M.gone)MM.delete(k);};
+/* ================= cracked walls, noise ================= */
+const crack=i=>{const r=state.mzRm&&state.mzRm[i];if(!r||!X.K[r.t].crack||r.x.o)return;const Q=room(i),e=Q&&Q.en.find(e=>e.wall);if(e){CR.add(i);e.hit({dmg:1e4});}else{r.x.o=1;MZ.open.add(mzEdge(...r.q[0]));}},CR=new Set();let ct=0;
+const cracks=dt=>{if((ct-=dt)>0)return;ct=.25;for(const Q of X.on)if(Q.D.crack&&Q.r.x.o&&!CR.has(idx(Q))){CR.add(idx(Q));SAY('mw',idx(Q));}};
+CO.kind('mw',{from:'any',pass:1,clean:d=>int(d,0,200,-1)>=0?int(d,0,200):null,do:d=>{if(COMZ.on&&!MZRD.on){crack(d);CR.add(d);}}});
+{const f0=X.noise;X.noise=(p,r)=>{if(COMZ.g)CO.send('mnz',[...p.toArray().map(v=>rnd(v*100)),rnd(r*10)]);else f0(p,r);};CO.kind('mnz',{from:'guest',clean:d=>vec(d,4)?d:null,do:d=>{if(host())f0(new V3(d[0],d[1],d[2]).multiplyScalar(.01),num(d[3],0,400)/10);}});}
+/* ================= every frame ================= */
+let was=null,rt=0,said='';COMZ.fresh=()=>{said='';};
+{const f0=mazeTick;mazeTick=function(dt){f0(dt);const s=COMZ.on?(COMZ.g?'g':'h'):null;if(s!==was){const w=was;was=s;SR=new Map();first=true;said='';if(w==='h'&&!s)/* the host goes on alone with what he has before him */for(const B of BS.values())B.coT='h';BS.clear();MM.clear();CR.clear();if(state&&state.mzRm)state.mzRm.forEach((r,i)=>{if(r.x.o&&X.K[r.t]&&X.K[r.t].crack)CR.add(i);});/* the rooms begin anew */if(MZ.on&&!MZRD.on&&w!=='h')X.off();}
+  if(!s||!MZ.on)return;for(const[k,B]of BS)if(B.off)BS.delete(k);safely(mimics,dt);if(MZRD.on)return;safely(cracks,dt);/* all of them fell and woke up far away: it ends all the same */if(s==='h')for(const Q of X.on)if((Q.st===1||Q.st===2)&&Q.D.lair&&Q.near>=60&&COMZ.min(Q.d)>=60)safely(lairHost,Q,dt,Q.r.t);
+  if(s==='h'&&(rt-=dt)<0){rt=.12;for(const[i]of SR)if(!X.on.some(Q=>idx(Q)===i)){const x=state.mzRm[i].x;SR.set(i,x.t?3:0);}const L=[...SR].filter(q=>q[1]).sort((a,b)=>a[0]-b[0]),k=JSON.stringify(L)+[...COT.L.keys()].join();if(k!==said){said=k;for(const q of FR())CO.send('mr',L,{to:q.id});if(FR().length<COT.L.size)said='';}}};}
+}
+/* ---------- playing with friends: the Depths together (13zy-co-9out-6deep) ---------- after 9out-4maze (the monsters) and 5rooms (mini boss 'd', mimics); alone it is 13h4 to 13h9
+   All are in the same layer: above ground, or on the same floor of the same run. M = that, as the host says it ('md'): {n the run's number, k 1 below / 0 above, w brought home, d depth, seed, ord, tw, pk relics to start, t0}. Every game does what M says as soon as it can (follow), so who comes late or was away gets there too.
+   Each has his OWN run (MZRD.run: bag, relics, offers, what it pays), only seed, places and twist are the same; r.cn = M.n; r.co = it isn't the run of his own save, which stays untouched.
+   Going on: whoever uses the Hatch says where he'd like to go ('mv'); from then on 30 s, at once when all have said it (or stand at the hatch above). Most votes count, then the host's.
+   A floor is built from the seed in every game (riddles, mimics, places the same). Shared, 'mf' {o doors open, k the key is found, h the hall}: whoever opens, finds or breaks says it ('me'). Chests, urns, riddles, shrines, people: each has his own. Traps run by the host's clock.
+   Down: he lies 8 s, gets up at the start of the floor (in the hall while they fight there); his bag stays where he fell, his relics don't. All down at the same time: the run is over, as alone.
+   Monsters: the 'x' of put (what a job adds: shield, lantern, a guardian's health and what he does). What flies or spreads (goo, spots, rings) is told ('mx') and tested in every game against its own player. +35 % health a further player, guardians and the mini boss +60 %. Test: tools/friends/out.py mzdeep, mzhall */
+Object.assign(COMZ,{deepM:[],ign:false,xput:()=>0,xclean:()=>0,xset(){},xstep(){},lay:()=>0});
+{
+const V3=THREE.Vector3,C=CO.C,{num,int,obj}=C,rnd=Math.round,LATE=170,_a=new V3(),_b=new V3(),fin=x=>typeof x==='number'&&isFinite(x),vec=(a,n=3)=>Array.isArray(a)&&a.length===n&&a.every(fin);
+const safely=(f,...a)=>{try{return f(...a);}catch(e){console.error('friends deep',e);}},host=()=>COMZ.on&&!COMZ.g,mine=()=>COMZ.g?CO.id:'h',FR=()=>COMZ.fr(),name=id=>id==='h'?CO.host&&CO.host.n||'Your friend':CO.P.get(id)?.n||'Your friend';
+const lucky=(s,f)=>{const m=Math.random,r=mzRand(s>>>0);r();r();Math.random=r;try{return f();}finally{Math.random=m;}};
+let M=null,num0=0,own=0/* 1: the old code's own way, for me */,V=null/* the vote */,FS=null,later=[];
+const lay=COMZ.lay=()=>MZRD.on&&MZRD.F&&MZRD.run&&MZRD.run.cn?MZRD.run.cn*100+MZRD.F.d:0,co=()=>COMZ.on&&MZRD.on&&!!MZRD.run&&!!MZRD.run.cn,pay=b=>{b={...b};for(const k in b)if(!(b[k]>0))delete b[k];if(Object.keys(b).length)lootGive(b);};
+const alone=f=>{own=1;try{return f();}finally{own=0;}};
+/* ================= where we all are ================= */
+const say=()=>CO.send('md',M,{all:1}),PK=d=>Math.floor((d-1)*.7);let told='';
+const cleanM=d=>{d=obj(d);if(!d)return null;const ord=Array.isArray(d.ord)&&d.ord.length===5&&d.ord.every(i=>Number.isInteger(i)&&i>=0&&i<5)?d.ord.slice():null;return{n:int(d.n,1,1e6),k:d.k?1:0,w:d.w?1:0,d:int(d.d,1,60),seed:int(d.seed,0,4294967295),ord,tw:typeof d.tw==='string'&&Object.hasOwn(MZRN.TW,d.tw)?d.tw:null,pk:int(d.pk,0,45),d0:int(d.d0,1,60),t0:num(d.t0,0,1e14)};};
+CO.kind('md',{from:'host',clean:cleanM,do:d=>{M=d;V=null;}});
+CO.kind('ma',{from:'guest',clean:d=>int(d,0,1e9),do:(d,by)=>{const q=COF.PL.get(by);if(q)q.lay=d;if(host()){/* there he is: how it stands on this floor */if(M)CO.send('md',M,{to:by});if(FS&&d===lay()&&d)CO.send('mf',pack(),{to:by});}}});
+/* my game does what M says */let wait=0,mylay=-1;
+const follow=dt=>{const r=MZRD.run;if(host()){/* he was below already, by himself, when the first friend came */if(MZRD.on&&r&&!r.cn){M={n:++num0,k:1,w:0,d:r.d,d0:r.n0||r.d,seed:r.seed,ord:r.ord||null,tw:r.tw||null,pk:0,t0:rnd(CO.now()-MZRD.t*1000)};r.cn=M.n;floorNew();MZRD.F.doors.forEach(D=>{if(D.open&&D.k!=='move'&&D.k!=='grate')FS.o.add(D.i);});const H=MZRN.hall();if(H){FS.h=H.st;if(H.B&&!H.B.coK)COMZ.tie(H.B,'d');}say();}
+   const k=JSON.stringify(M)+[...COT.L.keys()].join();if(M&&k!==told){told=k;say();}}
+ else{const l=lay();if(l!==mylay||(wait-=dt)<0){mylay=l;wait=4;CO.send('ma',l);}}
+ if(!M||MZRD.tr||flight||LND.on||!fp||fp.inRocket)return;
+ if(!M.k){if(MZRD.on&&r&&r.cn){if(VIT.down&&!M.w)return;/* he gets up above, see hpWake */MZRN.shut();alone(()=>M.w?MZRN.home():MZRN.quit());}return;}
+ if(!r||r.cn!==M.n||!MZRD.on){if(VIT.down)return;MZRN.shut();const s=MZRN.S(),nx=s.nx,ls=s.ls,pk=/* who comes later has a relic for every floor he wasn't there */M.pk+Math.max(0,M.d-M.d0);alone(()=>MZRN.start({d:M.d,x:{co:1,cn:M.n,seed:M.seed,ord:M.ord,tw:M.tw,pick:pk}}));if(!host()){s.nx=nx;s.ls=ls;}return;}
+ if(r.d<M.d){MZRN.shut();/* who wasn't at the hatch gets what the floor gives all the same */if(!r.offer||r.offer.d!==r.d){r.offer={d:r.d,L:MZRN.draw(3),got:null,re:0};if(MZRN.onHatch)MZRN.onHatch(r);}if(!r.offer.got&&r.offer.L[0]){r.offer.got=r.offer.L[0];MZRN.addRel(r.offer.L[0]);}r.d=M.d-1;if(VIT.down){VIT.down=null;const e=$('iris');if(e)e.hidden=true;NEED.trip=null;profile.hp=Math.max(profile.hp||0,rnd(hpMax()*.5));}alone(()=>MZRN.next(M.tw));}};
+/* ================= the vote ================= */
+const cleanV=d=>Array.isArray(d)&&['down','deep','home'].includes(d[0])?[d[0],int(d[1],1,60),typeof d[2]==='string'&&Object.hasOwn(MZRN.TW,d[2])?d[2]:null]:null;
+const vote=(id,v)=>{if(!host())return;if(MZRD.on!==(v[0]!=='down'))return;if(!V){V={t:CO.now()+30000,m:new Map()};}V.m.set(id,v);V.s='';};
+const choose=v=>{if(COMZ.g)CO.send('mv',v);else vote('h',v);cue('open');};
+CO.kind('mv',{from:'guest',clean:cleanV,do:(d,by)=>vote(by,d)});
+/* what everybody sees of it: [seconds, [[who, what, depth, twist]..]] */let see=null;
+CO.kind('mw2',{from:'host',clean:d=>d===0?0:Array.isArray(d)&&fin(d[0])&&Array.isArray(d[1])&&d[1].length<9?[num(d[0],0,1e14),d[1].filter(q=>Array.isArray(q)&&/^[h1-7]$/.test(q[0])).map(q=>[q[0],q[1]?cleanV(q[1]):null])]:0,do:d=>{see=d||null;}});
+const best=()=>{const N=new Map();for(const[id,v]of V.m){const k=v[0]+(v[0]==='down'?v[1]:v[2]||''),o=N.get(k)||{n:0,v};o.n+=1+(id==='h'?.5:0);N.set(k,o);}return[...N.values()].sort((a,b)=>b.n-a.n)[0].v;};
+const goOn=v=>{V=null;see=null;CO.send('mw2',0,{all:1});const r=MZRD.run;
+ if(v[0]==='down'){const s=MZRN.S(),seed=MZRN.nx(),ord=MZRN.ord(seed);s.nx=null;s.ls=ord?ord[0]:0;M={n:++num0,k:1,w:0,d:v[1],d0:v[1],seed,ord,tw:null,pk:PK(v[1]),t0:CO.now()};}
+ else if(v[0]==='home')M={...M,k:0,w:1};else M={...M,d:M.d+1,tw:v[2]};};
+const voting=()=>{if(!V)return;const L=[];if(!!MZRD.on===[...V.m.values()].some(v=>v[0]==='down')||MZRD.tr){V=null;see=null;CO.send('mw2',0,{all:1});return;}
+ const at=MZRD.on?null:MZRN.hatchAt(),th=p=>at&&p&&_a.copy(p).normalize().multiplyScalar(R).distanceTo(at)<8;let all=true;const m=(id,p,dn)=>{const v=V.m.get(id);L.push([id,v||null]);if(!v&&!th(p)&&!dn)all=false;};m('h',fp&&fp.p,!!VIT.down);for(const id of COT.L.keys()){const q=COF.PL.get(id);m(id,q&&q.p,q&&q.dn);}
+ const s=JSON.stringify(L);if(s!==V.s){V.s=s;see=[V.t,L];CO.send('mw2',see,{all:1});}
+ /* a breath, so that everybody sees who said what */if(all){V.a=V.a||CO.now()+1200;}else V.a=0;if(CO.now()>=V.t||V.a&&CO.now()>=V.a)goOn(best());};
+let el=null,sig='';const WH={home:()=>'Home',down:v=>`Depth ${v[1]}`,deep:v=>v[2]?MZRN.TW[v[2]].n:'Deeper'};
+const strip=()=>{const on=see&&COMZ.on&&!MZRD.tr;if(!on){if(el&&!el.hidden)el.hidden=true;sig='';return;}const s=Math.max(0,Math.ceil((see[0]-CO.now())/1000)),k=s+JSON.stringify(see[1]);if(k===sig)return;sig=k;const cut=t=>t.length>14?t.slice(0,13)+'…':t,E=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;};
+ if(!el){el=E('div');el.id='coDeep';el.setAttribute('role','status');document.body.appendChild(el);}const f=see[1].map(q=>q[1]).find(Boolean),d=E('div'),p=E('p');d.append(E('h4','',f&&f[0]==='down'?`Down to depth ${f[1]}`:'On from here'),p);for(const[id,v]of see[1])p.append(E('span',v?'ok':'',(id===mine()?'You':cut(name(id)))+(v?' · '+WH[v[0]](v):'')));el.replaceChildren(E('b','',s),d);el.hidden=false;};
+{const s0=MZRN.start;MZRN.start=function(o={}){if(own||!COMZ.on)return s0.apply(this,arguments);choose(['down',int(o.d,1,60),null]);};
+ const n0=MZRN.next;MZRN.next=function(tw){if(own||!co())return n0.apply(this,arguments);choose(['deep',MZRD.run.d+1,tw||null]);};
+ const h0=MZRN.home;MZRN.home=function(){if(own||!co())return h0.apply(this,arguments);choose(['home',MZRD.run.d,null]);};
+ /* his own run of before waits till he's alone again: the others begin a new one */const g0=MZRN.gate;MZRN.gate=function(){if(!COMZ.on)return g0.apply(this,arguments);const s=MZRN.S(),r=s.run;s.run=null;try{return g0.apply(this,arguments);}finally{s.run=r;}};}
+/* ================= down, up again, out ================= */
+{const w0=hpWake;hpWake=function(){const r=MZRD.run;if(!co()||M&&(!M.k||M.n!==r.cn))return w0.apply(this,arguments);MZRD.run=null;try{w0.apply(this,arguments);}finally{MZRD.run=r;}const lost=Object.values(r.bag).some(n=>n>0);r.bag={};profile.hp=rnd(hpMax()*.6);inside();MZRN.hud(1);r.dn=lost?1:2;};
+ const t0=hpDownTick;hpDownTick=function(dt){const D=VIT.down,c=D&&co()&&M&&M.k;if(c&&!D.moved&&D.t+dt>.95&&(D.co=(D.co||0)+dt)<8)dt=Math.max(0,.95-D.t);const tt=toast;if(co())toast=t=>{const r=MZRD.run;tt(r&&r.dn===1?'Up again · your bag stayed where you fell':'Up again');};try{t0(dt);}finally{toast=tt;}};}
+/* at the start of the floor; with the others while they fight in the hall */
+const inside=()=>{const F=MZRD.F,H=MZRN.hall();if(!F)return;if(H&&H.st===1){const a=Math.random()*6.3,m=(F.hall.w>3?3.4:2);MZRN.stand(MZRN.at(H.W,Math.cos(a)*m,Math.sin(a)*m),H.W.o);return;}const c=F.st.cells,p=mzCellDir(c[0],new V3()).add(mzCellDir(c[3]??c[1],new V3())).normalize();MZRN.stand(p.multiplyScalar(R),MZRN.at(F.st.doors[0].c));};
+/* he leaves in the middle of it, the line is gone, the host has closed: what's in the bag is his */
+const leave=()=>{const r=MZRD.run;if(!MZRD.on||!r||!r.co)return;const b=r.bag;MZRD.tr=null;const f=$('mzrFade');if(f)f.className='';MZRN.shut();r.bag={...b};MZRN.finish(r,true);pay(b);M=null;};
+{const f0=startFlight;startFlight=function(){if(state&&state.maze)safely(leave);return f0.apply(this,arguments);};const g0=goMainMenu;goMainMenu=function(){safely(leave);return g0.apply(this,arguments);};const l0=COT.leave;COT.leave=function(){if(COT.in()&&!COT.host()&&!VIT.down)safely(leave);return l0.apply(this,arguments);};}
+/* ================= one floor, for all ================= */
+const floorNew=()=>{FS={l:lay(),o:new Set(),k:0,u:0,h:0,s:''};},pack=()=>({l:FS.l,o:[...FS.o],k:FS.k,h:FS.h}),told2=()=>{if(!host()||!FS)return;const s=JSON.stringify(pack());if(s!==FS.s){FS.s=s;CO.send('mf',pack(),{all:1});}};
+let REMO=0;const remote=f=>{REMO++;try{return f();}finally{REMO--;}},tell=(...a)=>{if(REMO||!co())return;CO.send('me',[lay(),...a]);};
+{const r0=MZRN.rooms;MZRN.rooms=F=>{COMZ.deepM=[];const r=MZRD.run;if(!COMZ.on||!r||!r.cn)return r0(F);floorNew();F.used0=new Set(F.used);lucky(F.seed^0x2f6e2b1,()=>r0(F));later=[];
+  F.put.forEach((P,i)=>{if(P.go){const g=P.go;P.go=()=>{if(!REMO)tell('r',i);g();};}});const H=MZRN.hall();if(!H)return;if(H.B)COMZ.tie(H.B,'d');
+  /* the way in while the gates are down */for(const D of F.hall.doors){if(D.k!=='grate')continue;const o=mzCellDir(D.n,new V3()),p=D.W.o.clone().lerp(o,.45).normalize().multiplyScalar(R);MZRN.add({p,r:2.4,t:()=>COMZ.on&&H.st===1&&fp&&!F.hall.cells.includes(mzCellOf(fp.p))?'Go in':null,use(){if(H.st===1)MZRN.stand(D.W.o.clone().lerp(mzCellDir(D.c,new V3()),.5).normalize().multiplyScalar(R),H.W.o);}});}};
+ /* who has been led out, which picture was found: that's in each one's own save, so these have luck of their own and shift nobody else's */
+ const own1=(k,seed)=>{const f=MZRN[k];MZRN[k]=(...a)=>{const F=a[a.length-1];return COMZ.on?lucky(F.seed^seed^(typeof a[0]==='number'?a[0]*7919:a[0].c?a[0].c*7919:0),()=>f(...a)):f(...a);};};own1('explorer',0x51);own1('mural',0x52);own1('merchant',0x53);own1('mimic',0x54);
+ const t0=MZRN.merchant;MZRN.merchant=F=>{const u=F.used;if(COMZ.on&&F.used0)F.used=F.used0;try{return t0(F);}finally{F.used=u;}};
+ const m0=MZRN.mimic;MZRN.mimic=(c,F)=>{const m=m0(c,F);if(COMZ.on&&m)COMZ.deepM.push(m);return m;};
+ const o0=MZRN.monsters;MZRN.monsters=F=>{if(!COMZ.g)return o0(F);mzMonClear();MZXM.L=MZ.mons;MZRN.goo.length=0;};
+ const d0=MZRN.door;MZRN.door=(i,open,quiet)=>{const D=MZRD.F&&MZRD.F.doors[i],was=D&&D.open;d0(i,open,quiet);if(!co()||!D||!open||was||D.k==='move'||D.k==='grate')return;if(D.k==='key')used();FS.o.add(i);tell('d',i);};
+ const c0=MZRN.crack;MZRN.crack=i=>{const D=MZRD.F&&MZRD.F.doors[i],was=D&&D.open;c0(i);if(co()&&D&&!was){FS.o.add(i);tell('d',i);}};
+ const k0=MZRN.gotKey;MZRN.gotKey=p=>{if(!co())return k0(p);if(FS.k)return;FS.k=1;k0(p);tell('k');};
+ const w0=MZRN.wave;MZRN.wave=(W,n,hall)=>{if(!COMZ.g)return w0(W,n,hall);if(!hall)tell('w',rnd(W.o.x*1e5),rnd(W.o.y*1e5),rnd(W.o.z*1e5),n);};
+ let nt=0;const n0=MZRN.noise;MZRN.noise=(p,r)=>{if(!COMZ.g||!MZRD.on)return n0(p,r);const t=performance.now();if(t-nt<220&&r<8)return;nt=t;tell('n',...p.toArray().map(v=>rnd(v*100)),rnd(r*10));};
+ const y0=MZRN.by;MZRN.by=E=>{if(!COMZ.on||COMZ.who()===null)y0(E);};const s0=MZRN.shove;MZRN.shove=(...a)=>{if(COMZ.on&&COMZ.who()!==null)return;return s0(...a);};}
+/* the one key is used up for all */const used=()=>{if(REMO&&FS.k&&!FS.u&&MZRD.run.key>0){MZRD.run.key--;MZRN.hud(1);}FS.u=1;};
+const openD=i=>{const F=MZRD.F,D=F&&F.doors[i];if(!D||D.open||D.k==='move'||D.k==='grate')return;remote(()=>{if(D.k==='crack')MZRN.crack(i);else MZRN.door(i,true);if(D.k==='lever')for(const P of F.put)if(P.door===i&&P.pull)P.pull();});FS.o.add(i);};
+const keyF=()=>{if(FS.k)return;const P=MZRD.F.put.find(p=>p.k==='key'),p=P&&P.take?P.take().clone().setLength(R+1.4):_a.copy(fp.p).multiplyScalar(R+2).clone();remote(()=>MZRN.gotKey(p));};
+CO.kind('me',{from:'any',pass:1,clean:d=>Array.isArray(d)&&d.length<8&&fin(d[0])&&['d','k','r','w','n'].includes(d[1])&&d.slice(2).every(fin)?d:null,do:(d,by)=>{if(!co()||!FS||d[0]!==lay())return;const x=d[1];
+ if(x==='d')openD(int(d[2],0,99));else if(x==='k')keyF();else if(x==='r'){const P=MZRD.F.put[int(d[2],0,199)];if(P&&P.k==='roller'&&P.go)remote(P.go);}
+ else if(host()&&x==='w'&&vec(d.slice(2,6),4)){const o=new V3(d[2],d[3],d[4]);if(o.lengthSq()<1e9)return;const q=MZRD.F.room.get(mzCellOf(o.normalize()));if(q&&q.t==='riddle'&&!q.coW){q.coW=1;MZRN.wave(MZRN.mid(q),int(d[5],1,4));}}
+ else if(host()&&x==='n'&&vec(d.slice(2,6),4))MZRN.noise(new V3(d[2],d[3],d[4]).multiplyScalar(.01),num(d[5],0,150)/10);}});
+let FN=null;CO.kind('mf',{from:'host',clean:d=>{d=obj(d);return d&&Array.isArray(d.o)&&d.o.length<80?{l:int(d.l,0,1e9),o:d.o.map(i=>int(i,0,99)),k:d.k?1:0,h:int(d.h,0,2)}:null;},do:d=>{FN=d;}});
+const floorIn=()=>{if(!COMZ.g||!FN||!FS||FN.l!==lay())return;for(const i of FN.o)if(!FS.o.has(i))openD(i);if(FN.k&&!FS.k)keyF();FS.h=FN.h;};
+/* ================= the hall that locks ================= */
+const inHall=(p,F)=>p&&F.hall.cells.includes(mzCellOf(p));
+COMZ.hall=(dt,H,F,grate,won)=>{if(!FS)return;const clear=p=>{for(const D of F.hall.doors)if(_a.copy(p).normalize().multiplyScalar(R).distanceTo(_b.copy(D.W.o).multiplyScalar(R))<2.4)return false;return true;};
+ const begin=()=>{H.st=1;H.t=0;H.w=0;grate(false);if(H.B)MZRN.pop(H.W.o.clone().multiplyScalar(R+5),H.B.name,'#ff9a8a');else{if(MZRN.onAmbush)MZRN.onAmbush();if(!F.guard)toast('The gates shut');}};
+ if(COMZ.g){if(FS.h>=1&&H.st===0)begin();if(FS.h===2&&H.st===1&&(!H.B||H.B.dead||(H.x=(H.x||0)+dt)>4.5)){remote(won);if(F.guard)MZRN.bar(null);}return;}
+ const L=[];if(fp&&!VIT.down)L.push(fp.p);for(const q of FR())if(!q.dn&&!q.ig)L.push(q.p);const n=L.filter(p=>inHall(p,F)).length;
+ if(H.st===0){if(!L.some(p=>inHall(p,F)&&clear(p)))return;begin();FS.h=1;if(H.B)H.B.start();else if(F.guard){H.E=MZRN.guardian(H.W,F);const k=1+.6*FR().length;H.E.hp*=k;H.E.hp0*=k;MZRN.bar(H.E);}return;}
+ if(H.st===1){H.t+=dt;if(H.B){COMZ.grow(H.B,Math.max(1,n));if(!H.B.dead)return;}else if(F.guard){if(H.E&&!H.E.dead&&MZ.mons.includes(H.E)||H.t<1.5)return;}else{if(MZ.mons.some(E=>E.hall&&!E.dead))return;const W=F.d<4?2:3;if(H.w<W){if((H.p=(H.p||.9)-dt)>0)return;H.p=1.2;H.w++;MZRN.wave(H.W,Math.min(6,2+Math.floor(F.d/4)+(H.w>1?1:0)),true);return;}}
+  won();FS.h=2;}};
+/* ================= the monsters with a job ================= */
+const RO=['runt','prowl','shield','spit','lamp','thief','boss','mimic'],BT=['in','rest','slam','charge','fan','sting','steam','rocks','line','cross','call'];
+{const s0=MZRN.spawn;MZRN.spawn=(c,role,o)=>{const E=s0(c,role,o);if(host()&&role!=='boss'){const k=1+.35*FR().length;E.k*=k;for(let i=0;i<E.part.length;i++)E.part[i]*=k;if(E.sh)E.sh*=k,E.sh0*=k;}return E;};}
+const deep=E=>MZRD.on&&RO.includes(E.role);
+{const i0=COMZ.info;COMZ.info=E=>deep(E)?[...i0(E),RO.indexOf(E.role),rnd((E.dmg||0)*100),E.xp||0,rnd((E.pay||0)*10),E.gd??-1,(E.poor?1:0)|(E.hall?2:0)|(E.minion?4:0),E.L||E.role!=='lamp'?1:0]:i0(E);
+ const m0=COMZ.make;COMZ.make=(a,E)=>{m0(a,E);if(!MZRD.on||!vec(a,10))return;E.sc=int(a[0],40,400)/100;E.spd=num(a[2],10,400)/100;E.role=E.coR=RO[int(a[3],0,RO.length-1)];E.dmg=num(a[4],0,1000)/100;E.xp=int(a[5],0,2000);E.pay=num(a[6],0,9000)/10;const f=int(a[8],0,7);if(f&1)E.poor=1;if(f&2)E.hall=1;if(f&4)E.minion=1;E.ph=0;E.side=1;E.hp=E.hp0=E.sh=E.sh0=1;
+  if(E.role==='boss'){E.gd=int(a[7],0,4);E.bt='rest';E.bT=0;MZRN.bossDress(E);MZRN.bar(E);if(MZRN.hall()&&MZRN.hall().st<2){toast(MZRN.GD[E.gd].n,true,2600);purpleVoice('roar',E,{size:2.2,far:60,force:1});}}else MZRN.dress(E);};}
+COMZ.xput=E=>{if(!deep(E))return 0;const r=RO.indexOf(E.role);if(E.role==='boss')return[r,BT.indexOf(E.bt),rnd(E.hp*10),rnd(E.hp0*10),E.stun>0?1:0,E.bite>0?1:0,E.bi||0];if(E.role==='shield')return[r,rnd(Math.max(0,E.sh)*10),rnd(E.sh0*10)];if(E.role==='lamp')return[r,E.ring>0?1:0];if(E.role==='spit')return[r,E.puff>0?1:0];if(E.role==='thief')return[r,E.ran?1:0];return[r];};
+COMZ.xclean=x=>Array.isArray(x)&&x.length&&x.length<8&&x.every(fin)&&RO[x[0]]?x:null;
+COMZ.xset=(E,x,t,first)=>{if(!x){E.role=E.coR;return;}const r=RO[x[0]];
+ if(r!==E.coR){if(E.L)remote(()=>MZRN.lampOut(E));if(E.plate&&E.coR==='shield')noPlate(E);}/* a shield that broke at my place first stays broken */E.role=E.coR=E.coR==='prowl'&&r==='shield'?'prowl':r;
+ if(r==='boss'){const b=BT[int(x[1],0,BT.length-1)],hp=num(x[2],0,1e8)/10,new0=x[6]!==E.bi||b!==E.bt;E.hp0=num(x[3],1,1e8)/10;E.hp=E.coBt&&CO.now()-E.coBt<500?Math.min(E.hp,Math.max(.5,hp)):Math.max(.5,hp);MZRN.bar(E);E.coSt=x[4]?1:0;E.bi=x[6];if(x[5]&&!E.bite){E.bite=Math.max(.001,t);E.bB=0;mzPlay(E,'Bite',{once:true,fade:.1,ts:.8});purpleVoice('snarl',E,{force:1});}else if(!x[5])E.bite=0;if(new0){E.bt=b;E.bT=t;E.cB=0;if(!first)omen(E);}}
+ else if(r==='shield'){E.sh0=num(x[2],1,1e6)/10;if(E.role==='shield')E.sh=Math.max(.1,num(x[1],0,1e6)/10);}
+ else if(r==='lamp'){if(x[1]&&!E.ring)E.ring=.001;else if(!x[1])E.ring=0;}
+ else if(r==='spit'){if(x[1]&&!E.puff){E.puff=.001;purpleVoice('hiss',E,{force:1,r:.8});MZRN.at_('transform-stretch',mzWorld(E),{g:.3,rate:.8,far:30});}else if(!x[1]){E.puff=0;if(E.ball)E.ball.visible=false;}}
+ else if(r==='thief'&&x[1]&&!E.ran){E.ran=1;if(!first){MZRN.at_('bol-laugh2',mzWorld(E),{g:.5,rate:1.7,far:30});toast('It has your gold · 30 s');}}};
+const noPlate=E=>{MZRN.unwear(E,E.plate);E.plate=null;const p=mzWorld(E).setLength(R+1);MZRN.at_('impact-deep-hard',p,{g:.8,rate:1.3});for(let k=0;k<9;k++)MZRN.bit('rock',p,.16,E.p,3);};
+/* the sign before a guardian's blow, for the ears */
+const cry=(E,n,o)=>MZRN.at_(n,mzWorld(E),{g:.6,far:30,...o}),omen=E=>{const b=E.bt;if(b==='slam')purpleVoice('growl',E,{force:1,g:1.3});else if(b==='charge'){purpleVoice('screech',E,{force:1});purpleVoice('scrape',E,{at:.25,force:1});}else if(b==='fan')cry(E,'transform-stretch',{g:.9,rate:.6});else if(b==='steam')cry(E,'lum-gurgle');else if(b==='line')cry(E,'kn-impact-glass-heavy-001',{g:.5,rate:.75});else if(b==='cross')cry(E,'mechanical-ratchet-heavy',{g:.9});else if(b==='call')purpleVoice('roar',E,{force:1});};
+/* every frame, at a guest's: what the job looks like */
+COMZ.xstep=(E,dt,near)=>{if(E.mdl&&!E.scd){E.mdl.root.scale.setScalar(E.sc);E.scd=1;}if(E.mdl)E.mdl.root.visible=!(E.mode==='fall'&&E.hop>7.2);
+ if(E.L){if(E.mdl)E.L.w.setFromMatrixPosition(E.lan.matrixWorld);const on=near&&!!E.mdl;if(on!==!!E.lampOn){E.lampOn=on;const i=ENEMIES.indexOf(E.lampEn);if(on&&i<0)ENEMIES.push(E.lampEn);else if(!on&&i>=0)ENEMIES.splice(i,1);}if(E.ring>0){const r=E.ring;E.ring+=dt;E.b.y+=.05*Math.sin(E.ring*30);for(const q of[.05,.45,.85])if(r<q&&E.ring>=q)cry(E,'kn-impact-tin-medium-000',{g:.8,rate:.9,far:50});E.L.L[1]=5+6*Math.abs(Math.sin(E.ring*8));}}
+ if(E.role==='spit'&&E.mdl){if(!E.ball){E.ball=MZRN.gooBall();scene.remove(E.ball);MZRN.wear(E,E.ball2=new THREE.Group(),'tripoSpine_4',[-.04,1.0,1.22]);E.ball2.add(E.ball);}if(E.puff>0){E.puff+=dt;const k=Math.min(1,E.puff/.85);E.ball.visible=true;E.ball.scale.setScalar(.05+.2*k);E.b.pt=-.25*k;}}
+ if(E.role==='thief'&&E.ran&&near&&Math.random()<dt*5)MZRN.bit('gold',mzWorld(E).setLength(R+.9),.07,null,1);
+ if(E.role==='boss'){E.bT+=dt;if(E.bite>0)E.bite+=dt;const q=E.hp<E.hp0*.5?.75:1;if(E.stars){E.stars.visible=!!E.coSt;E.stars.rotation.y+=dt*4;}if(E.key)E.key.children.forEach(m=>m.rotation.y+=dt*(E.bt==='charge'?9:1.4));if(E.coSt)E.b.rl=.12*Math.sin(E.bT*7);else if(E.bt==='slam'&&E.bT<.85*q)E.b.y=-.25*Math.min(1,E.bT*3);else if(E.bt==='charge'&&E.bT<q){E.b.pt=.22;if(Math.random()<dt*20)MZRN.bit('rock',mzWorld(E),.1,null,2);}else if(E.bt==='fan'&&E.bT<.85*q)E.b.pt=-.2;}};
+/* a guardian's bite and his run, tested here against me (at the host only when he's after somebody else: for himself the old code does it) */
+COMZ.boss=E=>{const d=E.p.angleTo(fp.p)*R,me=fp.p,y=fp.y||0;if(playerIgnored()||MZRN.shown())return;
+ if(E.bt==='rest'){if(!(E.bite>0))E.bB=0;else if(E.bite>.55&&!E.bB){E.bB=1;if(E.bite<.9&&d<3.4)mzBonk(E,'Leap');}E.cB=0;}
+ else if(E.bt==='charge'&&E.bT>=(E.hp<E.hp0*.5?.75:1)&&!E.cB&&d<2.5&&y<1.6&&mzSees(E)){E.cB=1;MZRN.by(E);hurt(mzBig(16*E.dmg/1.3),{big:1});MZRN.shove(E.h.clone(),3,5);}};
+/* blows on a shield, on a guardian, a thief's gold */
+{const f0=MZRN.onHit;MZRN.onHit=(E,i,o)=>{if(!COMZ.on||!E.coId)return f0(E,i,o);if(COMZ.rem()){if(E.role==='thief'){E.ran=E.ran||1;return;}return f0(E,i,o);}if(!COMZ.g)return f0(E,i,o);
+  const b=E.role==='boss',sh=E.role==='shield'&&E.sh>0;if(!b&&!sh)return f0(E,i,o);if(sh){const r=f0(E,i,o);if(r===false){COMZ.blow(E,i,o.dmg,o.dir);if(E.role!=='shield'){E.plate=null;E.coR='prowl';}}return r;}
+  const h=E.hp;E.hp=h+1e6;const r=f0(E,i,o),d=h+1e6-E.hp;E.hp=Math.max(.5,h-d);if(d>0){E.coBt=CO.now();COMZ.blow(E,i,o.dmg,o.dir);MZRN.bar(E);}return r;};
+ const k0=MZRN.onKill;MZRN.onKill=(E,p)=>{if(COMZ.g&&E.role==='boss')MZRN.bar(null);return k0(E,p);};}
+/* ---- what flies, what spreads ---- */
+const v2=v=>v.toArray().map(x=>rnd(x*100)),ZK=['rock','steam','xtal','spark'];
+COMZ.ev=(k,...a)=>{if(REMO||!co())return;if(COMZ.g){if(k==='l'&&a[0].coId)CO.send('ml2',a[0].coId);return;}if(k==='l')return;const T=rnd(CO.now());let m;if(k==='g'){const[E,to,sp,dmg]=a;m=['g',E.coId||0,...v2(to),rnd(sp*10),rnd(dmg*10)];}else if(k==='w')m=['w',a[0].coId||0,...v2(a[1])];else{const[p,r,D,dmg,o]=a;m=['z',Math.max(0,ZK.indexOf(o.k)),...v2(p),rnd(r*100),rnd(D*100),rnd(dmg*10),rnd((o.up||0)*10),rnd((o.h||0)*10)];}for(const q of FR())CO.send('mx',[T,lay(),...m],{to:q.id});};
+CO.kind('ml2',{from:'guest',clean:d=>int(d,1,1e9),do:(d,by)=>{const E=host()&&COMZ.byId(d);if(E&&E.L){E.coH=by;E.coHT=performance.now()/1000;MZRN.lampOut(E);}}});
+CO.kind('mx',{from:'host',clean:d=>Array.isArray(d)&&d.length>6&&d.length<14&&['g','w','z'].includes(d[2])&&d.every((x,i)=>i===2||fin(x))?d:null,do:d=>{if(COMZ.g&&d[1]===lay()&&later.length<60)later.push(d);}});
+const evs=()=>{const t=CO.now()-LATE;while(later.length&&(later[0][0]<=t||later[0][0]>t+3000)){const d=later.shift(),k=d[2],p=new V3(d[4],d[5],d[6]).multiplyScalar(.01),E=k!=='z'&&COMZ.byId(d[3]);if(p.length()<R*.8||p.length()>R*1.3)continue;remote(()=>{if(k==='g'){if(E&&d.length===9)MZRN.spit(E,p,num(d[7],20,300)/10,num(d[8],0,400)/10);}else if(k==='w'){if(E)MZRN.ring(p,E);}else if(d.length===12){const K=ZK[int(d[3],0,3)],r=num(d[7],20,500)/100,o={k:K};if(d[10])o.up=num(d[10],0,150)/10;if(d[11])o.h=num(d[11],0,60)/10;const z=MZRN.zone(p,r,num(d[8],10,400)/100,num(d[9],0,600)/10,o);if(z&&K==='rock'&&r<2)MZRN.stoneFor(z);}});}};
+/* ================= every frame ================= */
+const over=()=>{/* all of them lie there */if(!co()||!M||!M.k||!VIT.down)return;for(const id of COT.L.keys()){const q=COF.PL.get(id);if(!q||!q.dn||(q.lay||0)!==lay())return;}M={...M,k:0,w:0};};
+{const t0=MZRN.tick;MZRN.tick=dt=>{t0(dt);if(co()&&M){const t=(CO.now()-M.t0)/1000;if(t>=0)MZRD.t=t;}};
+ let was='';const m0=mazeTick;mazeTick=function(dt){if(COMZ.on&&MZ.on)safely(evs);m0(dt);const on=COMZ.on,s=on?COMZ.g?'g':'h':'';if(s!==was){const w=was;was=s;V=see=null;told='';mylay=-1;if(on)M=null;else{later=[];const r=MZRD.run;/* the host goes on alone: his own run now, if he has no other */if(MZRD.on&&r&&r.co&&w==='h'&&!MZRN.S().run){r.co=0;MZRN.S().run=r;}if(r)r.cn=0;M=null;}}
+  if(!on||!MZ.on){strip();return;}safely(follow,dt);if(host()){safely(over);safely(voting);}if(co()&&FS){if(FS.l!==lay())FS.l=lay();if(host())safely(told2);else safely(floorIn);}safely(strip);};}
+COMZ.deep=()=>JSON.stringify({M:M&&[M.n,M.k,M.d,M.tw],lay:lay(),V:V&&[...V.m],see:!!see,o:FS&&[...FS.o],k:FS&&FS.k,h:FS&&FS.h,H:MZRN.hall()&&MZRN.hall().st,r:MZRD.run&&[MZRD.run.d,MZRD.run.cn,MZRD.run.key||0]});
+}
+/* ---------- playing with friends: the Red Monster for several (13zy-co-9out-7red) ---------- the design: tools/friends/PLAN.md, "Step 3", "The Red Monster"
+   The host's game alone decides; every game draws him with the old code (13i to 13i9c) and hits only its own player. His hands hang in the same places by themselves (the same seed), so only what's drawn by lot goes over the line:
+   - THE SONG: BEAT.t (13l2) is the host's in every game (COMR.beat: his clock, CO.now), so slap i is at the same moment for all and nothing about it needs to be sent but which hand it is. The guest's own song is held to it (servo: at most .6 % faster or slower).
+   - THE HANDS: whatever the host's bhStart gives a hand to do goes out as a job ('xj') some two seconds before it hits, so there is no delay in it. Each of us in the hall has his own row of blows, as many as alone (COMR.round, a.co = whom it's after);
+     a hand that anybody stands on or could go to is never taken away (bhGuard).
+   - EYES: a guest's blow goes to the host ('xh'), who counts it (COMR.need(): 60 % more blows for each further one of us, as many as were ever in there in this fight) and tells all: hit ('xk') or shut ('xe', with who did it and the plan of the grab).
+   - THE GRAB: the one who shut it is taken, in his own game by the old film; the others see the same film (FILMS), worked out from the same plan, with a hand of its own. They go on shooting.
+   - DOWN: he lies there for DOWN seconds and gets up inside with the others; if nobody is left on his feet, the fight is lost: half of the shut eyes open again and all come to outside the door, as alone. Who's outside while the gates are shut: "Go in".
+   - Waves out of the walls: the host's, as all monsters of the maze (9out-4maze). Dizzy ('xd'): whoever parries or is just missed, he's dizzy for all.
+   Messages: xs how it stands (twice a second, and when something changes) · xj jobs · xe an eye shuts · xk an eye is hit · xh a guest's blow · xd dizzy · xr he roars · xl lost. Tests: tools/friends/out.py red... */
+var COMR={on:false,g:false,ap:0,co:null};
+{
+const V3=THREE.Vector3,{num,int,obj}=CO.C,B=BOSS,rnd=Math.round,DOWN=8,_a=new V3(),_b=new V3(),_c=new V3(),fin=x=>typeof x==='number'&&isFinite(x),safely=(f,...a)=>{try{return f(...a);}catch(e){if(!(safely.n>20)){safely.n=(safely.n||0)+1;console.error('friends red',e);}}};
+const nums=(d,a,b)=>Array.isArray(d)&&d.length>=a&&d.length<=b&&d.every(fin),me=()=>COMZ.g?CO.id:'h',code=id=>id==='h'?0:+id,name=n=>n===0?'h':String(n),ME=()=>!!fp&&!fp.inRocket&&bossInRoom();
+const inHall=p=>!!MZ.boss&&MZ.boss.has(mzCellOf(p)),PL=()=>{const L=[];for(const q of COF.PL.values())if(q.fp.p&&(q.lay||0)===0)L.push(q);return L;};
+const tell=(k,d)=>{if(!COMZ.on||COMZ.g)return;for(const id of COT.L.keys())CO.send(k,d,{to:id});};
+COMR.id=me;COMR.in=inHall;
+/* ================= who is in there ================= */
+let UP=[],DN=0,N=0,NEED=1,part=-1,ST=null,stT=0,said='';const SL=new Map();/* one's own row of blows: {atkT, vel, clapT, on, stood, stoodT} */
+const slot=id=>{let s=SL.get(id);if(!s)SL.set(id,s={atkT:2.5,vel:{x:0,z:0,px:0,pz:0,n:1},clapT:0,on:null,stood:null,stoodT:9});return s;};
+/* the hand he stands on */const under=q=>{if(!(q.y>.25)||!B.hands)return null;const W=bossToLocal(_a.copy(q.p).multiplyScalar(R+q.y),new V3());let b=null,bd=.6;for(const h of B.hands){if(h.held||Math.abs(h.P.x-W.x)>7||Math.abs(h.P.z-W.z)>7)continue;const d=Math.abs(bhTopAt(h,W,q.y)-q.y);if(d<bd){bd=d;b=h;}}return b;};
+let ON=new Set();COMR.stands=h=>ON.has(h);
+const count=dt=>{UP=[];DN=0;ON=new Set();if(ME()){if(VIT.down)DN++;else UP.push(me());}for(const q of PL()){const i=inHall(q.p);if(!i){q.rin=0;continue;}q.rin=1;if(q.dn)DN++;else UP.push(q.id);const h=FILMS.has(q.id)?null:under(q);if(h)ON.add(h);if(!COMZ.g){const s=slot(q.id);s.on=h;if(h){s.stood=h;s.stoodT=0;}else s.stoodT+=dt;}}};
+/* where somebody stands (his floor), which way he looks */
+COMR.me=co=>{if(co===me())return bhMe();const q=COF.PL.get(co);return q&&q.fp.p?{x:q.p.dot(B.X)*R,z:q.p.dot(B.F)*R,y:q.y}:null;};
+COMR.view=co=>{if(co===me())return fp?bhView():0;const q=COF.PL.get(co);return q&&q.fp.p?Math.atan2(q.fp.f.dot(B.X),q.fp.f.dot(B.F)):0;};
+/* whom each eye looks at: the nearest of us */
+COMR.eye=(e,own)=>{let b=null,bd=1e9;const c=e.grp?e.grp.getWorldPosition(_b):null;if(!c)return own;if(own&&ME()){b=own;bd=own.distanceTo(c);}for(const q of PL()){if(!q.rin)continue;const w=(q.ew||(q.ew=new V3())).copy(q.p).multiplyScalar(R+q.y+1.45),d=w.distanceTo(c);if(d<bd){bd=d;b=w;}}return b||own;};
+COMR.fight=()=>B.mode==='fight'&&!B.dead;COMR.quiet=()=>!ME();COMR.busy=()=>!!B.dead||!COMZ.g&&(B.mode==='fight'||UP.length>0);COMR.part=()=>part===N;COMR.need=()=>NEED;COMR.held=()=>!!B.held||FILMS.size>0;
+/* the gates shut once all of us are clear of them */
+COMR.shut=()=>COMZ.g?!!(ST&&ST.w):MZX.doors.every(D=>UP.every(id=>{const p=id==='h'?fp.p:COF.PL.get(id).p;return p.angleTo(D.F.up)*R>HALL_IN;}));
+COMR.gaps=H=>{const m=ST&&COMR.fight()?ST.gp:0;H.gaps.forEach((g,i)=>{const on=!!(m>>i&1);if(on&&!g.on){g.on=1;g.t=0;}else if(!on)g.on=0;});};
+/* ================= the host: the fight ================= */
+COMR.mode=()=>{if(COMZ.g||B.dead)return;const n=UP.length;
+  if(B.mode==='sleep'&&n){B.mode='fight';N++;NEED=0;for(const s of SL.values())s.atkT=2.5;B.roarT=6;woke();}
+  else if(B.mode==='fight'&&!n){B.mode='sleep';if(DN){const k=bossRest();tell('xl',k);lost(k);}state0();}
+  if(B.mode==='fight')NEED=Math.max(NEED,Math.ceil(mzHp(1)*(1+.6*(n-1))-1e-6));};
+const woke=()=>{B.roar={t:0,d:2.4,k:1};if(ME()){bossSnd('roar',1);B.shake=.8;toast(B.met?'The Red Monster again! Shut his eyes: hit them up close':'The Red Monster wakes! Climb his hands and hit his eyes up close',true);B.met=1;}};
+const lost=n=>{if(!VIT.down||!VIT.down.red)return;toast('All of you are down'+(n?` · ${n===1?'one of his eyes opens':n+' of his eyes open'} again`:''),false);};
+CO.kind('xl',{from:'host',clean:d=>int(d,0,8),do:d=>{if(COMR.on)lost(d);}});
+/* f with somebody's own row of blows in the place of the host's */
+const row=(id,f)=>{const S=BHST,s=slot(id),k=[S.vel,S.clapT,B.standOn,S.stood,S.stoodT];if(id!=='h'){S.vel=s.vel;S.clapT=s.clapT;B.standOn=s.on;S.stood=s.stood;S.stoodT=s.stoodT;}COMR.co=id;try{return id==='h'?f():COMZ.as(id,f);}finally{if(id!=='h'){s.clapT=S.clapT;[S.vel,S.clapT,B.standOn,S.stood,S.stoodT]=k;}COMR.co=null;}};
+let slam=0;
+COMR.round=dt=>{if(COMZ.g||B.mode!=='fight'||B.dead)return;const ready=(B.shut||0)>=1;slam=ready?slam+dt:0;
+  for(const id of UP){const s=slot(id),q=id==='h'?null:COF.PL.get(id),m=COMR.me(id);if(!m)continue;const v=s.vel;if(id!=='h'&&dt>0){if(v.n){v.n=0;v.px=m.x;v.pz=m.z;}const k=Math.min(1,dt*6);let x=(m.x-v.px)/dt,z=(m.z-v.pz)/dt;const l=Math.hypot(x,z);if(l>8){x*=8/l;z*=8/l;}v.x+=(x-v.x)*k;v.z+=(z-v.z)*k;v.px=m.x;v.pz=m.z;}
+    s.atkT-=dt;/* not before the gates are shut and everybody has had his look at him; not while he's in the air in a fist */if(slam<HALL_LOOK)s.atkT=Math.max(s.atkT,1.6);if(B.dizzy>0)s.atkT=Math.max(s.atkT,B.dizzy+.25);if(id==='h'?B.held:FILMS.has(id))s.atkT=Math.max(s.atkT,1.5);
+    if(s.atkT>0||!BEAT.on||(q?q.ig:playerIgnored()))continue;s.atkT=row(id,()=>{const m=bhMe();return m&&bhRound(m)?bhPause(m):.25;});}
+  B.roarT-=dt;if(B.roarT<=0&&!B.roar){roars(2,.85);B.roarT=9+Math.random()*7;}};
+const roars=(d,g)=>{B.roar={t:0,d,k:1};if(ME())bossSnd('roar',g);tell('xr',[rnd(d*100),rnd(g*100)]);};
+CO.kind('xr',{from:'host',clean:d=>nums(d,2,2)?d:null,do:d=>{if(!COMR.on||B.dead)return;const t=num(d[0],50,400)/100,g=num(d[1],10,100)/100;B.roar={t:0,d:t,k:1};if(ME())bossSnd('roar',g);}});
+/* nothing anybody stands on, or could go to, is taken away */
+{const g0=bhGuard;bhGuard=function(m){if(!COMR.on||COMZ.g)return g0.apply(this,arguments);const S=BHST,k=[B.standOn,S.stood,S.stoodT];let G=null;for(const id of UP){const p=COMR.me(id);if(!p)continue;const s=slot(id),own=id==='h'&&COMR.co===null;if(id!=='h'){B.standOn=s.on;S.stood=s.stood;S.stoodT=s.stoodT;}else if(!own){B.standOn=HOME.on;S.stood=HOME.st;S.stoodT=HOME.t;}const g=g0(p);if(G)for(let i=0;i<g.length;i++)G[i]|=g[i];else G=g;[B.standOn,S.stood,S.stoodT]=k;}return S.guard=G||g0(null);};}
+let HOME={on:null,st:null,t:9};
+/* ================= jobs ================= */
+let JOBS=[],later=[];const c3=v=>rnd(v*1000);
+{const s0=bhStart;bhStart=function(h,a){if(!COMR.on||COMR.ap)return s0(h,a);if(COMZ.g)return;const beat=a.k==='beat';if(!beat)a.co=COMR.co||'h';s0(h,a);if(JOBS.length<60)JOBS.push(beat?[h.i,9,a.i,c3(a.yaw),a.s]:a.k==='clap'?[h.i,8,code(a.co),c3(a.Tb),c3(a.lead),c3(a.pr.x),c3(a.pr.z),c3(a.pr.ty),c3(a.yaw),a.up,c3(a.dr),c3(a.hold),a.sd]:[h.i,a.k,code(a.co),c3(a.Tb),c3(a.lead),c3(a.x),c3(a.z),c3(a.vw),c3(a.vo),c3(a.back),c3(a.ty),a.up,c3(a.dr),c3(a.H),c3(a.yaw),c3(a.hold)]);};}
+{const p0=bhPlan;bhPlan=function(){if(COMR.g)return;return p0.apply(this,arguments);};const c0=bhClap;bhClap=function(){if(COMR.g)return false;return c0.apply(this,arguments);};}
+CO.kind('xj',{from:'host',clean:d=>Array.isArray(d)&&d.length<=62&&fin(d[0])&&fin(d[1])&&d.slice(2).every(j=>nums(j,5,16))?d:null,do:d=>{if(COMR.g&&later.length<20)later.push(d);}});
+let pr=null;const K_=(v,a,b)=>num(v,a*1000,b*1000)/1000;
+const job=j=>{const h=B.hands[int(j[0],0,B.hands.length-1,-1)];if(!h||h.wl||h.held)return;const t=BEAT.t;let a;
+  if(j[1]===9&&j.length===5){const i=int(j[2],0,1e6),Tb=beatT(i);if(!(Tb<t+4)||Tb<t-.05)return;for(const o of B.hands)if(o!==h&&o.a&&o.a.k==='beat'&&o.a.i===i&&!o.a.done){if(o.a.set)bhHome(o);else o.a=null;}a=bhBeatJob(h,i,Tb,int(j[4],1,3));a.yaw=K_(j[3],-9,9);}
+  else{const Tb=j[3]/1000,ld=K_(j[4],.05,4),n=int(j[2],0,7,-1);if(!(Tb<t+4)||Tb<t-.05||n<0)return;const co=name(n);
+    if(j[1]===8&&j.length===13){const x=K_(j[5],-45,45),z=K_(j[6],-45,45),yaw=K_(j[8],-20,20),up=j[9]?1:0,ty=K_(j[7],0,40);if(!pr||pr.Tb!==Tb||pr.co!==co)pr={x,z,ty,yaw,done:0,up,Tb,co};a={k:'clap',Tb,lead:ld,x,z,ty,dr:K_(j[10],.02,1),H:0,yaw,sd:j[12]<0?-1:1,pr,hold:K_(j[11],.05,3),n:1,rad:bhHalf(h.z)*.75,len:0,up};}
+    else if(j[1]>=0&&j[1]<=5&&j.length===16){const k=int(j[1],0,5),up=j[11]?1:0;a={k,Tb,lead:ld,x:K_(j[5],-45,45),z:K_(j[6],-45,45),vw:K_(j[7],-20,20),vo:K_(j[8],-2,2),back:K_(j[9],0,15),ty:K_(j[10],0,40),up,dr:K_(j[12],.02,1),H:K_(j[13],0,15),yaw:K_(j[14],-20,20),hold:K_(j[15],.03,3),n:k===0&&!up?2:1,rad:bhRad(k,up),len:bhLen(k)};}else return;a.co=co;}
+  h.ret=null;COMR.ap=1;try{bhStart(h,a);}finally{COMR.ap=0;}};
+/* the songs' numbers start anew with every fight, and with the last chord */
+const jobs=()=>{if(!later.length)return;if(!BEAT.on||!ST||ST.n!==N||!B.hands.length){if(later.length>10)later.shift();return;}const L=later;later=[];for(const d of L){if(d[0]!==N)continue;if(d[1]!==(BEAT.end?1:0)){if(d[1]&&B.dead<2)later.push(d);continue;}for(const j of d.slice(2))safely(job,j);}};
+/* ================= the song ================= */
+COMR.beat=()=>ST&&ST.b!==null&&COMR.on?(ST.e?1:0)===(BEAT.end||B.dead?1:0)?(CO.now()-ST.b)/1000:null:null;
+let err=0,far=0,rate=1,aT=0;const servo=dt=>{const A=actx,s=BMUS.src;if(!A||!s||BEAT.src!==1||A.state!=='running'||BEAT.test!=null){rate=1;err=0;aT=0;return;}const c=A.currentTime;if(aT)BMUS.t0-=(rate-1)*(c-aT);aT=c;const e=c-beatLat(A)-BMUS.t0-BEAT.t;/* the sound's clock goes in steps: the mean */err+=(e-err)*Math.min(1,dt*3);COMR.err=err;
+  if(Math.abs(err)>.25){if((far+=dt)>.6){far=0;err=0;rate=1;aT=0;bmusStop(.08);BEAT.src=0;}return;}far=0;const r=Math.abs(err)<.004?1:1-Math.max(-.006,Math.min(.006,err*.4));if(Math.abs(r-rate)>.0004){rate=r;s.playbackRate.value=r;}};
+/* ================= his eyes ================= */
+const eyeW=e=>e.grp.getWorldPosition(new V3());let lastE=null;
+/* true: that was all for now (a guest's own blow: the host counts it) */
+COMR.hit=(e,w)=>{if(!COMZ.g||COMR.ap)return false;if(e.shut)return true;bossPow(w);bossSnd('eye');e.blink=.12;B.shake=Math.max(B.shake,.4);CO.send('xh',e.i);return true;};
+CO.kind('xh',{from:'guest',clean:d=>int(d,0,7),do:(i,by)=>{const q=COF.PL.get(by),e=B.eyes&&B.eyes[i],t=performance.now();if(!COMR.on||COMZ.g||!COMR.fight()||!e||e.shut||!q||!q.rin||q.dn||FILMS.has(by)||t-(q.eT||0)<220)return;const w=eyeW(e);if(w.distanceTo(_a.copy(q.p).multiplyScalar(R+q.y+1.15))>BOSS_REACH+e.r*B.hm.scale.x+7)return;q.eT=t;COMR.ap=1;COMR.by=by;try{bossHitEye(e,w);}finally{COMR.ap=0;COMR.by=null;}}});
+/* it takes more */COMR.told=(e,more)=>{if(!COMZ.g)tell('xk',[e.i,e.took,more,code(COMR.by||'h')]);};
+CO.kind('xk',{from:'host',clean:d=>nums(d,4,4)?d:null,do:d=>{const e=COMR.on&&B.eyes[int(d[0],0,7)];if(!e||e.shut)return;e.took=int(d[1],0,999);if(name(d[3])===me()){toast(`Eye hit · ${int(d[2],1,999)} more`,true);return;}const w=eyeW(e);bossPow(w);if(ME())bossSnd('eye');e.blink=.12;if(e.V){e.V.fear=1.3;e.bT=.5;}}});
+/* it shuts: told to all, with the plan of the grab. The last one: no grab */
+const shut=(e,P)=>{tell('xe',[e.i,code(COMR.by||'h'),...(P?[P.h.i,c3(P.to.x),c3(P.to.z),P.side]:[])]);state0();};
+COMR.last=e=>{if(!COMZ.g)shut(e,null);};
+CO.kind('xe',{from:'host',clean:d=>nums(d,2,6)?d:null,do:d=>{const e=COMR.on&&B.live&&B.eyes[int(d[0],0,7)];if(!e||e.shut||B.dead)return;COMR.ap=1;COMR.by=name(int(d[1],0,7));PLAN=d.length===6?d:null;try{e.took=1e6;bossHitEye(e,eyeW(e));e.took=0;}finally{COMR.ap=0;COMR.by=null;PLAN=null;}}});
+/* ================= the grab ================= */
+let PLAN=null;const FILMS=new Map(),POOL=[];COMR.films=FILMS;
+{const g0=bossGrab;bossGrab=function(e){if(!COMR.on)return g0.apply(this,arguments);if(lastE&&lastE.e===e&&performance.now()-lastE.t<200)return lastE.r;const by=COMR.by||me(),own=by===me();let P=null,r=true;
+  if(COMZ.g){if(PLAN){const h=B.hands[int(PLAN[2],0,B.hands.length-1)],x=K_(PLAN[3],-40,40),z=K_(PLAN[4],-40,40);if(h&&!h.wl&&!h.held)P={h,to:{x,z,y:0,P:bhP(x,0,z)},side:PLAN[5]<0?-1:1,H0:new V3(0,16,8.6)};}}
+  else{const m=COMR.me(by);if(m)P=row(by,()=>grPlan(m,bhP(m.x,m.y,m.z)));if(P&&P.h.held)P=null;shut(e,P);}
+  if(own)r=P?g0(e,P):false;else if(P)film(by,P);lastE={e,t:performance.now(),r:own?r:true};return lastE.r;};}
+/* somebody else in his fist */
+const film=(id,P)=>{const q=COF.PL.get(id),m=COMR.me(id);if(!q||!m||FILMS.has(id))return;for(const c of B.hands)if(c.a&&c.a.k!=='beat'&&c.a.co===id)bhHome(c);let M=POOL.find(o=>!o.busy);if(!M||M.for!==B.g){POOL.length=Math.min(POOL.length,7);const i=POOL.indexOf(M);if(i>=0)POOL.splice(i,1);POOL.push(M=grNew());}M.busy=1;
+  const from=grTake(P.h),p0=bhP(m.x,m.y,m.z),u0=grUp(p0),f0=new V3(q.fp.f.dot(B.X),q.fp.f.dot(B.C),q.fp.f.dot(B.F));f0.addScaledVector(u0,-f0.dot(u0));if(f0.lengthSq()<1e-6)f0.set(0,0,1);f0.normalize();
+  FILMS.set(id,{o:1,M,t:0,h:P.h,from,p0,u0,q0:grQ(u0,f0),H0:P.H0,to:P.to,side:P.side,snd:{},p:p0.clone(),q:new THREE.Quaternion(),sy:1,mir:P.h.mir?1:0,r:Math.random()});};
+const filmOff=(id,G)=>{FILMS.delete(id);if(G.M.for===B.g&&B.hands.includes(G.h))grGive(G);G.M.g.visible=false;G.M.busy=0;};
+const films=dt=>{for(const[id,G]of FILMS){const n=B.eyes.filter(e=>e.shut).length,k=n>5?2.1:n>2?1.55:1,q=G.t<GR.wind||G.t>GR.pop?k:G.t<GR.let?1:Math.min(k,1.25),t=G.t+=dt*q,F=COF.PL.get(id);if(G.M.for!==B.g||B.dead||!F||F.dn||t>GR.end){filmOff(id,G);continue;}
+  const near=ME();grOnce(G,'come',()=>near&&sample('whoosh-medium-hard',{g:.5,rate:.75}));if(t>GR.up+.06)grOnce(G,'roar',()=>{B.roar={t:0,d:GR.roar-GR.up+.12,k:1.15};if(near)bossSnd('roar',.8);});if(t>GR.wind+.02)grOnce(G,'throw',()=>near&&sample('whoosh-medium-hard',{g:.7,rate:.95}));
+  if(t>=GR.hit)grOnce(G,'hit',()=>{if(near){B.shake=Math.max(B.shake,.45);sample('impact-heavy-soft',{g:.8});sample('pop-large-in',{g:.4,rate:.6,at:.05});}bhCrack(G.to.x,G.to.z,3.4,G.r*6);bhWave(G.to.x,G.to.z,.8,7.5,.5,0,0);bhDust(G.to.x,G.to.z,1.7,12,.95,0);bhHop(G.to.x,G.to.z,9,1.2);});
+  if(t>GR.pop)grOnce(G,'pop',()=>near&&sample('move-spring',{g:.6,rate:1.15}));
+  grBody(G,Math.min(t,GR.end));const g=grShow(G,G.M,t,dt*q);if(t>=GR.let+.62)grGive(G);if(G.h.held)G.h.P.copy(g.position);}};
+{const d0=bossHandsDraw;bossHandsDraw=function(){if(COMR.on)for(const h of B.hands)if(h.held){h.k=.004;h.Sc=1e-4;}return d0.apply(this,arguments);};}
+/* he sits in the fist, not a tenth of a second behind it */
+{const q=new THREE.Quaternion(),a0=avatarUpdate;avatarUpdate=function(dt){a0(dt);if(!FILMS.size||!COMR.on)return;q.setFromRotationMatrix(B.g.matrixWorld);for(const[id,G]of FILMS){const X=COP.P.get(id);if(!X||!X.g||G.t>GR.end-.1)continue;X.g.position.copy(grW(G.p));X.g.quaternion.copy(G.q).premultiply(q);}};}
+/* ================= dizzy ================= */
+{const d0=bhDizzy;bhDizzy=function(secs,h){if(!COMR.on||COMR.ap)return d0(secs,h);d0(secs,h);const m=h&&h.a&&h.a.stk?1:2,d=[m,h?h.i:-1,rnd(secs*100)];if(COMZ.g)CO.send('xd',d);else tell('xd',d);};}
+const dizzy=(m,i,s)=>{const h=B.hands[i]||null,a=h&&h.a;COMR.ap=1;try{if(a&&a.k!=='beat'&&a.k!=='grab'){const L=a.pr?B.hands.filter(o=>o.a&&o.a.pr===a.pr):[h];if(m===1)for(const o of L){o.a.stk=1;o.a.hold=BOPN.MISS;}else for(const o of L)bhHome(o,.7);}bhDizzy(s,h);if(B.grab)B.dizzy=Math.max(B.dizzy||0,s);}finally{COMR.ap=0;}if(m===1){BOPN.next=B.t+BOPN.WAIT;if(a&&ME())WPN.word(bossLocalToWorld(bhP(a.x,2.6,a.z,_c)),'STUCK!','crit');}else BOPN.pT=Math.max(B.t+BOPN.WAIT,BOPN.pT-B.t<30?BOPN.pT:0);};
+CO.kind('xd',{from:'any',clean:d=>nums(d,3,3)?d:null,do:(d,by)=>{if(!COMR.on||!COMR.fight())return;const m=d[0]===1?1:2,i=int(d[1],-1,B.hands.length-1);if(COMZ.g){dizzy(m,i,num(d[2],50,300)/100);return;}
+  const q=COF.PL.get(by);if(!q||!q.rin||q.dn)return;const t=B.t,n=B.eyes.reduce((n,e)=>n+(e.shut?1:0),0);if(m===1&&(t<BOPN.next&&BOPN.next-t<30||n<BOPN.FROM))return;if(m===2){if(t-(q.pzT??-9)<.4)return;q.pzT=t;}const s=m===1?BOPN.MISS:t<BOPN.pT&&BOPN.pT-t<30?1:BOPN.PARRY;dizzy(m,i,s);for(const id of COT.L.keys())if(id!==by)CO.send('xd',[m,i,rnd(s*100)],{to:id});}});
+{const s0=bossSquash;bossSquash=function(){if(COMZ.g)return;return s0.apply(this,arguments);};}
+/* those out of his walls: their size, and that they bite as such */
+{const i0=COMZ.info;COMZ.info=E=>E.hall&&!MZRD.on?[...i0(E),'r',rnd((E.dmg||1)*100)]:i0(E);const m0=COMZ.make;COMZ.make=(a,E)=>{m0(a,E);if(MZRD.on||a[3]!=='r')return;E.hall=1;E.sc=int(a[0],40,400)/100;E.dmg=num(a[4],10,400)/100;};}
+/* ================= how it stands ================= */
+const state0=()=>{stT=0;};
+const put=()=>({n:N,m:B.mode==='fight'?1:0,b:BEAT.on&&(BEAT.id==='maze')?rnd(CO.now()-BEAT.t*1000):null,e:BEAT.end?1:0,T:rnd(CO.now()),t:rnd(B.t*1000),y:B.eyes.reduce((s,e)=>s|(e.shut?1<<e.i:0),0),k:B.eyes.map(e=>e.took||0),w:HALL.want?1:0,gp:HALL.gaps.reduce((s,g,i)=>s|(g.on&&(HALL.q.some(q=>q.g===g)||g.t<3.2)?1<<i:0),0),d:rnd((B.dead||0)*100),h:NEED,c:(BHST.wear||[0,0]).map(v=>rnd(v*10)),z:rnd((B.dizzy||0)*100)});
+const send=dt=>{if(JOBS.length){tell('xj',[N,BEAT.end?1:0,...JOBS]);JOBS=[];}stT-=dt;const s=put(),j=[s.n,s.m,s.b===null?0:1,s.e,s.y,s.w,s.gp,s.h,s.d?1:0].join();/* his song jumped (the sound was held up) */const jump=s.b!==null&&Math.abs(s.b-(send.b??0))>12;if(stT>0&&j===said&&!jump)return;stT=B.mode==='fight'||B.dead?.5:2;said=j;send.b=s.b;tell('xs',s);};
+CO.kind('xs',{from:'host',clean:d=>{d=obj(d);if(!d||!Array.isArray(d.k)||d.k.length>8||!Array.isArray(d.c))return null;return{n:int(d.n,0,1e9),m:d.m?1:0,b:fin(d.b)?d.b:null,e:d.e?1:0,T:num(d.T,0,1e15),t:num(d.t,0,1e10),y:int(d.y,0,255),k:d.k.map(v=>int(v,0,999)),w:d.w?1:0,gp:int(d.gp,0,63),d:num(d.d,0,2000)/100,h:int(d.h,0,999),c:[num(d.c[0],0,1e5)/10,num(d.c[1],0,1e5)/10],z:num(d.z,0,300)/100};},do:d=>{if(d.b!==null&&Math.abs(CO.now()-d.b)>2e7)d.b=null;ST=d;fresh=1;}});
+let fresh=0;
+const take=()=>{fresh=0;const s=ST;NEED=s.h;if(B.dead)return;if(s.n!==N){N=s.n;later=later.filter(d=>d[0]>=N);}
+  for(const e of B.eyes){const on=!!(s.y>>e.i&1);e.took=s.k[e.i]||0;if(on===!!e.shut)continue;e.shut=on;e.lids[0].material=e.lids[1].material=on?B.lidShut:B.lid||e.lids[0].material;}
+  if(BHST.wear)for(const i of[0,1])if(Math.abs(BHST.wear[i]-s.c[i])>1.5)BHST.wear[i]=s.c[i];
+  if(s.d>0){/* I came when he was already beaten */bossDie();B.dead=Math.max(.001,s.d);return;}
+  const m=s.m?'fight':'sleep';if(m!==B.mode){B.mode=m;if(s.m){B.shake=.8;woke();}else for(const h of B.hands)if(h.a&&h.a.k!=='grab')bhHome(h);}
+  if(!s.z)B.dizzy=Math.min(B.dizzy||0,.4);};
+/* ================= down, and up again ================= */
+COMR.ko=()=>{hpDown();if(!VIT.down)return true;VIT.down.red=1;VIT.down.until=performance.now()/1000+DOWN;B.fling=null;toast(`Knocked out · up again in ${DOWN} s`,false);return true;};
+{const t0=hpDownTick;hpDownTick=function(dt){const D=VIT.down;if(!D||!D.red)return t0.apply(this,arguments);if(!D.moved&&D.t+dt>.95&&performance.now()/1000<D.until&&COMR.on&&COMR.fight()&&(COF.PL.size&&PL().some(q=>q.rin)))D.t=.95-dt;const tt=toast;toast=()=>{};try{return t0.apply(this,arguments);}finally{toast=tt;}};
+ const w0=hpWake;hpWake=function(){const D=VIT.down;if(!D||!D.red||!state||!state.maze||!B.live)return w0.apply(this,arguments);const L=COMR.on&&(COMR.fight()||B.dead)?PL().filter(q=>q.rin):[];if(!L.length&&!B.dead)bossKOMove();else inside(L[0]&&L[0].p);profile.hp=rnd(hpMax()*.75);VIT.inv=2.5;fp.lp=null;fp.kick=null;fp.up=fp.p.clone();saveProfile();};}
+/* on the floor of his hall, beside a friend, clear of the clouds, the walls and the two places of the beat */
+const inside=p=>{let b=null,bd=-1e9;const m=p?{x:p.dot(B.X)*R,z:p.dot(B.F)*R}:{x:0,z:24};for(let i=0;i<24;i++){const a=Math.random()*6.283,d=2+Math.random()*7;let x=m.x+Math.sin(a)*d,z=m.z+Math.cos(a)*d;const l=Math.hypot(x,z)||1,k=l<BOSS_CLOUD_R+5?(BOSS_CLOUD_R+5)/l:l>BOSS_ROOM-7?(BOSS_ROOM-7)/l:1;x*=k;z*=k;let v=-Math.hypot(x-m.x,z-m.z)*.3+Math.min(6,Math.hypot(Math.abs(x)-BH_SPOT.x,z-BH_SPOT.z))*2;for(const h of B.hands)if(h.L.y<4)v-=Math.max(0,bhHalf(h.z)+1-Math.hypot(h.L.x-x,h.L.z-z))*2;if(v>bd){bd=v;b=[x,z];}}
+  const w=bossWorld(b[0],0,b[1],new V3());MZRN.stand(w,_c.copy(B.C).multiplyScalar(R));fp.y=groundH(fp.p);};
+/* the way in while the gates are shut */
+let TH=null;const gates=()=>{if(!COMR.on){if(TH){for(const h of TH.L)h.off();TH=null;}return;}if(TH&&TH.d===MZ.doors)return;if(TH)for(const h of TH.L)h.off();TH={d:MZ.doors,L:(MZ.doors||[]).map(D=>MZRN.add({p:mzCellDir(D.n,new V3()).clone().lerp(mzCellDir(D.c,new V3()),.25).normalize().multiplyScalar(R),r:3,t:()=>COMR.on&&COMR.fight()&&(B.shut||0)>.5&&fp&&!bossInRoom()&&!VIT.down?'Go in':null,use(){const p=mzCellDir(D.c,new V3()).clone();MZRN.stand(p.multiplyScalar(R),_c.copy(B.C).multiplyScalar(R));VIT.inv=Math.max(VIT.inv||0,1.5);}}))};};
+/* ================= every frame ================= */
+const off=()=>{for(const[id,G]of FILMS)filmOff(id,G);SL.clear();JOBS=[];later=[];ST=null;said='';ON=new Set();if(COMR.was==='g'&&BEAT.on&&!BEAT.src)BEAT.p0=performance.now()/1000-BEAT.t;if(BMUS.src&&rate!==1){BMUS.src.playbackRate.value=1;rate=1;}for(const h of B.hands||[])if(h.a)h.a.co=undefined;};
+{const t0=bossTick;bossTick=function(dt){const on=COMZ.on&&!MZRD.on&&!!B.live&&!!B.g&&!B.gone;if(on!==COMR.on||COMR.g!==(on&&COMZ.g)){safely(off);COMR.on=on;COMR.g=on&&COMZ.g;COMR.was=COMR.g?'g':'h';if(on)part=-1;if(on&&!COMZ.g)N=Math.max(N,1);safely(gates);}
+  if(!on)return t0(dt);COMR.co=null;safely(count,dt);const T=B.t;if(COMZ.g){if(fresh)safely(take);if(B.mode==='fight'||B.dead)safely(jobs);}else HOME={on:B.standOn,st:BHST.stood,t:BHST.stoodT};
+  t0(dt);if(B.gone)return;if(B.t===T)B.t+=dt;if(COMZ.g&&ST){const d=ST.t/1000+(CO.now()-ST.T)/1000-B.t;if(Math.abs(d)>2)B.t+=d;else B.t+=Math.max(-dt*.5,Math.min(dt*.5,d));}
+  if(COMR.fight()&&ME()&&!VIT.down)part=N;safely(films,dt);if(COMZ.g){safely(servo,dt);for(const E of MZ.mons)if(E.hall&&E.mdl&&!E.scd){E.mdl.root.scale.setScalar(E.sc||1);E.scd=1;}}else safely(send,dt);safely(gates);};}
+COMR.stat=()=>({on:COMR.on,g:COMR.g,n:N,m:B.mode,up:UP,dn:DN,need:NEED,eyes:B.eyes&&B.eyes.map(e=>e.shut?1:0).join(''),took:B.eyes&&B.eyes.map(e=>e.took||0),t:BEAT.on?+BEAT.t.toFixed(3):null,end:BEAT.end,bt:+(B.t||0).toFixed(2),shut:+(B.shut||0).toFixed(2),film:[...FILMS.keys()],grab:!!B.grab,dead:+(B.dead||0).toFixed(1),paid:B.paid?1:0,part:part===N,err:COMR.err==null?null:+COMR.err.toFixed(4),dizzy:+(B.dizzy||0).toFixed(1),hall:MZ.mons.filter(E=>E.hall&&!E.dead).length,down:!!VIT.down});
 }
 /* ---------- your companion sits down with you (12q5b: the marmot or the alien) ----------
    You sit down on a chair, sofa or bench: he runs up, hops onto a free seat near yours (your own table first, facing you if he can) and sits; you get up: he hops down again. While you eat he watches your fork, mouth open.

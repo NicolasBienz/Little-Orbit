@@ -39,14 +39,14 @@ function beatEnd(){if(BMUS.src&&!BEAT.end)bmusStop(1.8);BEAT.on=0;BEAT.id=null;B
 function beatBegin(id){if(BMUS.src)bmusStop(.12);if(BMUS.end){try{BMUS.end.stop();}catch(e){}}   /* every fight has its own song, from the first slap */
   Object.assign(BEAT,{on:1,id,end:0,src:0,t:-BEAT_LEAD[id],off:99,i:0,j:0,lastA:-9,kA:0,p0:performance.now()/1000+BEAT_LEAD[id]});const D=DRUMMERS[id];if(D&&D.begin)D.begin();try{bmusTick();}catch(e){}}
 /* he's beaten: the last chord's own slaps; it starts a moment later, so his hands can come down on it */
-function beatWon(){Object.assign(BEAT,{end:1,src:0,t:-.17,off:99,i:0,j:0,p0:performance.now()/1000+.17});if(BMUS.src)bmusStop(.07);const A=actx,f=A&&A.state==='running'?SMP.buf['music-boss-end']:null;
-  if(f){const s=A.createBufferSource(),g=A.createGain();s.buffer=f;g.gain.value=BMUS_VOL*1.05;s.connect(g).connect(musGain);BMUS.t0=A.currentTime+.17;s.start(BMUS.t0);BMUS.end=s;s.onended=()=>{BMUS.end=null;};BEAT.src=2;}}
-function beatNow(){const A=actx;if(BEAT.test!=null)return BEAT.test;if((BMUS.src&&BEAT.src===1||BEAT.src===2)&&A&&A.state==='running')return A.currentTime-beatLat(A)-BMUS.t0;return performance.now()/1000-BEAT.p0;}
+function beatWon(){const T=COMR.g?COMR.beat()??-.17:-.17,at=Math.max(0,-T);Object.assign(BEAT,{end:1,src:0,t:T,off:99,i:0,j:0,p0:performance.now()/1000-T});if(BMUS.src)bmusStop(.07);const A=actx,f=A&&A.state==='running'&&!(COMR.on&&COMR.quiet())?SMP.buf['music-boss-end']:null;
+  if(f){const s=A.createBufferSource(),g=A.createGain();s.buffer=f;g.gain.value=BMUS_VOL*1.05;s.connect(g).connect(musGain);BMUS.t0=A.currentTime-T;s.start(A.currentTime+at,Math.max(0,T));BMUS.end=s;s.onended=()=>{BMUS.end=null;};BEAT.src=2;}}
+function beatNow(){const A=actx;if(BEAT.test!=null)return BEAT.test;if(COMR.g){const t=COMR.beat();/* the host's song: 9out-7red */if(t!=null)return t;}if((BMUS.src&&BEAT.src===1||BEAT.src===2)&&A&&A.state==='running')return A.currentTime-beatLat(A)-BMUS.t0;return performance.now()/1000-BEAT.p0;}
 function beatTick(dt){const B=BEAT,F=bossFight();if(!F){if(B.on)beatEnd();return;}
   if(F.won){if(B.on&&!B.end&&B.id===F.id)beatWon();if(!B.on)return;}else if(!B.on||B.id!==F.id||B.end)beatBegin(F.id);
   /* the audio clock moves in steps (up to some 25 ms), so what it says is always a little old: the computer's clock carries it, set by the freshest
      reading seen (off = the largest difference, let down very slowly). A real jump (the sound held up, a hidden tab) is taken at once */
-  const now=performance.now()/1000,r=beatNow(),was=B.t,o=r-now;if(!(o<=B.off&&o>B.off-.06))B.off=o;else B.off-=dt*.002;const t=B.test!=null?r:now+B.off;B.t=t;if(B.src)B.p0=now-t;   /* if the sound stops, the other clock goes on from here */
+  const now=performance.now()/1000,r=beatNow(),was=B.t,o=r-now;if(!(o<=B.off&&o>B.off-.06))B.off=o;else B.off-=dt*(COMR.g?Math.min(.05,B.off-o):.002);const t=B.test!=null?r:now+B.off;B.t=t;if(B.src)B.p0=now-t;   /* if the sound stops, the other clock goes on from here */
   if(t<was-.2||t>was+1.5){if(B.lastA>t)B.lastA=-9;B.i=beatSeek(t);B.j=Math.max(B.i,0);}
   const D=DRUMMERS[B.id];
   while(beatT(B.i)<=t){const i=B.i++,late=t-beatT(i);if(beatK(i)===3){B.lastA=beatT(i);B.kA=1;}if(late<.25){if(D)D.hit(i,late);}}

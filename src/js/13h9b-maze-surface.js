@@ -91,14 +91,14 @@ X.give=(o,p,name='Chest')=>{const u=p.clone().normalize();for(let i=0;i<14;i++)M
 /* ================= every frame ================= */
 const drop=Q=>{if(X.dropped)X.dropped(Q);try{Q.D.off&&Q.D.off(Q);}catch(e){console.error(e);}for(const t of Q.th)t.off();for(const s of Q.sol.slice())Q.unso(s);for(const e of Q.en.slice())Q.unhit(e);for(const p of Q.pl){const i=X.plats.indexOf(p);if(i>=0)X.plats.splice(i,1);}for(const l of Q.lamps){const i=MZX.lamps.indexOf(l);if(i>=0)MZX.lamps.splice(i,1);}for(const g of Q.gates){if(!g.open&&MZ.open&&Q.ws===state&&!MZRD.on)MZ.open.add(g.e);if(g.box.parent)g.box.parent.remove(g.box);}scene.remove(Q.g);Q.g.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.userData.own&&o.geometry)o.geometry.dispose();});};
 X.off=()=>{for(const Q of X.on)drop(Q);X.on=[];};
-const _l={};let wait=0;
+const _l={};let wait=0;/* with friends the host's rooms are there for every one of them (COMZ, 13zy-co-9out-4maze) */const nd=v=>{const d=v.angleTo(fp.p)*R0;return COMZ.on&&!COMZ.g?Math.min(d,COMZ.min(v)):d;};
 X.tick=dt=>{if(X.sv>0&&(X.sv-=dt)<=0)try{save();}catch(e){}if(!MZ.on||!state.maze||MZRD.on||!fp){if(X.on.length)X.off();if(!MZ.on)X.st=null;return;}
  if(X.st!==state){X.off();X.st=state;X.cen=(state.mzRm||[]).map(r=>frame(r).W.o);MZ.noGo=nogo(state);wait=.5;}
- if((wait-=dt)<0){wait=.35;for(let i=X.on.length-1;i>=0;i--)if(X.on[i].d.angleTo(fp.p)*R0>84){drop(X.on[i]);X.on.splice(i,1);}
-  if(!X.on.some(Q=>Q.q.length)){let b=-1,bd=66;const L=state.mzRm||[];for(let i=0;i<L.length;i++){const d=X.cen[i].angleTo(fp.p)*R0;if(d<bd&&!X.on.some(Q=>Q.r===L[i])){bd=d;b=i;}}if(b>=0){const Q=make(L[b]);if(Q)X.on.push(Q);}}}
+ if((wait-=dt)<0){wait=.35;for(let i=X.on.length-1;i>=0;i--)if(nd(X.on[i].d)>84){drop(X.on[i]);X.on.splice(i,1);}
+  if(!X.on.some(Q=>Q.q.length)){let b=-1,bd=66;const L=state.mzRm||[];for(let i=0;i<L.length;i++){const d=nd(X.cen[i]);if(d<bd&&!X.on.some(Q=>Q.r===L[i])){bd=d;b=i;}}if(b>=0){const Q=make(L[b]);if(Q)X.on.push(Q);}}}
  for(const Q of X.on){if(Q.q.length){try{Q.q.shift()(Q);}catch(e){console.error('room '+Q.r.t,e);}if(!Q.q.length&&MZX.lamps)for(const l of Q.lamps)MZX.lamps.push(l);continue;}
   Q.t+=dt;Q.near=Q.d.angleTo(fp.p)*R0;if(Q.lamps.length&&!MZX.lamps.includes(Q.lamps[0]))for(const l of Q.lamps)MZX.lamps.push(l);loc(Q,fp.p,_l);Q.px=_l.x;Q.pz=_l.z;const was=Q.in;Q.in=!fp.inRocket&&fp.p.dot(Q.d)>0&&Q.r.c.includes(mzCellOf(fp.p));if(Q.in&&!Q.r.x.f){Q.r.x.f=1;if(Q.D.name)PW.count('maze','rooms');}
-  if(Q.gates.length)gatesTick(Q,dt);if(Q.tk)for(const t of Q.tk)t.tick(dt);if(Q.D.tick&&Q.near<60)try{Q.D.tick(Q,dt,was);}catch(e){if(!Q.err){Q.err=1;console.error('room '+Q.r.t,e);}}}};
+  if(Q.gates.length)gatesTick(Q,dt);if(Q.tk)for(const t of Q.tk)t.tick(dt);if(Q.D.tick&&(Q.near<60||Q.D.lair&&nd(Q.d)<60))try{Q.D.tick(Q,dt,was);}catch(e){if(!Q.err){Q.err=1;console.error('room '+Q.r.t,e);}}}};
 {const t0=mazeTick;mazeTick=function(dt){t0(dt);X.tick(dt);};
  const b0=mzBuild;mzBuild=function(st){X.off();X.st=null;b0(st);MZ.noGo=nogo(st);};}
 /* things to stand on: flat tops you land on, whose sides stop you */

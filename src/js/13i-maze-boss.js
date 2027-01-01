@@ -178,7 +178,7 @@ function bossFling(dirL,v,vy){const B=BOSS,W=_bA.copy(B.X).multiplyScalar(dirL.x
   B.fling={dir:W.normalize().clone(),v,t:0};fp.vy=Math.max(fp.vy||0,vy);fp.dj=1;fp.wr=null;}
 /* he gets his breath back too: half of his shut eyes open again (the later ones first), so he can't be worn down one eye a try */
 function bossRest(){const S=BOSS.eyes.filter(e=>e.shut),n=Math.ceil(S.length/2);for(const e of BOSS.eyes)e.took=0;for(const e of S.slice(-n)){e.shut=false;e.lids[0].material=e.lids[1].material=BOSS.lid||e.lids[0].material;}return n;}
-function bossKO(){const B=BOSS;B.koT=1.5;const n=bossRest();const why=B.t-(B.whyT??-9)<.3?({beat:'by the hand that beats the time',clap:'between two hands'}[B.why]||['by a poke','by a chop','by a slap','by a falling fist','by a grab from above','by the big slam'][B.why]||(B.why==null?'by the wave of the big slam':'')):'by his monsters';toast(`😵 Knocked out${why?' '+why:''}! You come to outside his hall`+(n?` · ${n===1?'one of his eyes opens':n+' of his eyes open'} again`:''),false);$('fade').style.opacity=1;B.fling=null;B.mode='sleep';
+function bossKO(){const B=BOSS;if(COMR.on&&COMR.ko())return;/* friends in there: 9out-7red */B.koT=1.5;const n=bossRest();const why=B.t-(B.whyT??-9)<.3?({beat:'by the hand that beats the time',clap:'between two hands'}[B.why]||['by a poke','by a chop','by a slap','by a falling fist','by a grab from above','by the big slam'][B.why]||(B.why==null?'by the wave of the big slam':'')):'by his monsters';toast(`😵 Knocked out${why?' '+why:''}! You come to outside his hall`+(n?` · ${n===1?'one of his eyes opens':n+' of his eyes open'} again`:''),false);$('fade').style.opacity=1;B.fling=null;B.mode='sleep';
   B.koMove=1;}
 /* a moment after a knock-out (game time, so it keeps step with the frames): you wake outside his front door, most of your health back */
 function bossKOMove(){const B=BOSS;B.koMove=0;const D=(MZ.doors||[])[0];if(fp&&D){fp.p.copy(mzCellDir(D.n));const t=mzCellDir(D.c).sub(fp.p);t.addScaledVector(fp.p,-t.dot(fp.p));if(t.lengthSq()>1e-10)fp.f.copy(t.normalize());fp.y=groundH(fp.p);fp.vy=0;}
@@ -189,14 +189,14 @@ function bossMelee(swung){const B=BOSS;if(!B.live||!B.g||B.dead||!fp||fp.inRocke
   for(const e of B.eyes){if(e.shut)continue;const w=e.grp.getWorldPosition(new THREE.Vector3()),r=e.r*B.hm.scale.x,d=w.distanceTo(chest)-r;if(d>BOSS_REACH)continue;
     const a=look.angleTo(w.clone().sub(camera.position)),sc=a<.9?a:1+d;if(sc<bs){bs=sc;best={e,w};}}
   if(!best)return false;if(!swung&&swtMelee())return true;/* hammer, hoe, spear: at the blow (13zx-toolswing) */if(!swung&&!needSwing())return true;if(!swung)try{toolAirSwing();}catch(e){}bossHitEye(best.e,best.w);return true;}
-function bossHitEye(e,w){const B=BOSS;/* Normal and Hard: more than one blow an eye (13h0) */const more=mzHp(1)-(e.took=(e.took||0)+1);if(more>0){bossPow(w);bossSnd('eye');e.blink=.12;B.shake=Math.max(B.shake,.4);toast(`Eye hit · ${more} more`,true);return;}e.took=0;e.shut=true;e.lids[0].material=e.lids[1].material=B.lidShut;bossPow(w);bossSnd('eye');B.shake=Math.max(B.shake,.7);
+function bossHitEye(e,w){const B=BOSS;/* Normal and Hard: more than one blow an eye (13h0) */if(COMR.on&&COMR.hit(e,w))return;const more=(COMR.on?COMR.need():mzHp(1))-(e.took=(e.took||0)+1);if(more>0){bossPow(w);bossSnd('eye');e.blink=.12;B.shake=Math.max(B.shake,.4);if(COMR.on)COMR.told(e,more);if(!COMR.ap)toast(`Eye hit · ${more} more`,true);return;}e.took=0;e.shut=true;e.lids[0].material=e.lids[1].material=B.lidShut;bossPow(w);bossSnd('eye');B.shake=Math.max(B.shake,.7);
   const left=B.eyes.filter(x=>!x.shut).length;
-  if(!left){bossDie();return;}
+  if(!left){if(COMR.on)COMR.last(e);bossDie();return;}
   /* one of his hands grabs you and throws you down (13i5); without it his head butts you away, across the hall */
   if(typeof bossGrab==='function'&&fp&&bossGrab(e)){toast(`👁️ Got one! ${left} eye${left===1?'':'s'} to go`,true);return;}
   B.lunge=1;B.roar={t:0,d:1.1,k:.8};const me=bossMe();if(me){const away=new THREE.Vector3(me.x,0,me.z);if(away.lengthSq()<1e-4)away.set(0,0,1);away.normalize();bossFling(away,14,7.5);}
   toast(`👁️ Got one! ${left} eye${left===1?'':'s'} to go · he throws you off`,true);}
-function bossDie(){const B=BOSS;needKill(true);B.dead=.001;B.roar={t:0,d:3,k:1};bossSnd('die');B.shake=1.2;
+function bossDie(){const B=BOSS;if(!COMR.on||COMR.part())needKill(true);B.dead=.001;B.roar={t:0,d:3,k:1};bossSnd('die');B.shake=1.2;
   for(const h of B.hands){h.a=h.ret=null;h.drop={wait:.9+Math.random()*1.1,vy:Math.random()*2,fl:(h.top-h.L.y)*1.6,r:0,spin:(Math.random()-.5)*3};}
   for(const f of B.fx)f.life=Math.min(f.life,.2);
   toast('👁️ The last eye shuts! The Red Monster is beaten',true);
@@ -234,15 +234,15 @@ function bossSnd(k,g=1){try{const A=audio();if(!A||!SET.vol)return;
 function bossTick(dt){const B=BOSS;bossFeel(dt);if(!B.live){/* not in a frame that makes one of the purple ones */const m=MZ.made;MZ.made=0;if(m&&(B.pendM=(B.pendM||0)+1)%40)return;if(B.pend&&B.tpl&&(B.pendN=(B.pendN||0)+1)>1){const st=B.pend;B.pend=null;bossSetup(st);}return;}if(!B.g||B.gone)return;
   const cd=camera.position.distanceTo(_bA.copy(B.C).multiplyScalar(R+10)),vis=cd<100;   /* he's hidden by his walls and the planet's curve from further off */
   if(!B.compiled&&B.t0==null)B.t0=performance.now();if(!B.compiled&&performance.now()-B.t0>4000){B.compiled=1;gpuAsk([B.g,new THREE.Sprite(bossPowMat())]);}   /* his shaders, a few seconds after you land (not all at once with the maze's) */if(vis!==(B.g.parent===scene)){if(vis)scene.add(B.g);else scene.remove(B.g);}
-  const me=bossMe(),inRoom=bossInRoom();if(!vis&&!inRoom&&!B.fling)return;
+  const me=bossMe(),inRoom=bossInRoom();if(!vis&&!inRoom&&!B.fling&&!(COMR.on&&COMR.busy()))return;
   B.t+=dt;B.inv=Math.max(0,B.inv-dt);B.shake=Math.max(0,B.shake-dt*1.8);B.koT=Math.max(0,(B.koT||0)-dt);if(B.koMove&&B.koT<=1.05)bossKOMove();B.standOn=me?bossHandUnder():null;
   /* waking up, the fight, losing track of you */
-  if(!B.dead&&!B.koT){if(B.mode==='sleep'&&inRoom){B.mode='fight';B.atkT=2.5;B.roar={t:0,d:2.4,k:1};bossSnd('roar',1);B.shake=.8;toast(B.met?'👹 The Red Monster again! Shut his eyes: hit them up close':'👹 The Red Monster wakes! Climb his hands and hit his eyes up close',true);B.met=1;}
+  if(COMR.on)COMR.mode();else if(!B.dead&&!B.koT){if(B.mode==='sleep'&&inRoom){B.mode='fight';B.atkT=2.5;B.roar={t:0,d:2.4,k:1};bossSnd('roar',1);B.shake=.8;toast(B.met?'👹 The Red Monster again! Shut his eyes: hit them up close':'👹 The Red Monster wakes! Climb his hands and hit his eyes up close',true);B.met=1;}
     else if(B.mode==='fight'&&!inRoom)B.mode='sleep';}
   if(B.roar){B.roar.t+=dt;if(B.roar.t>=B.roar.d)B.roar=null;}
-  if(B.mode==='fight'&&!B.dead&&me&&!B.koT){const ign=typeof playerIgnored==='function'&&playerIgnored();B.atkT-=dt;if(B.atkT<=0&&!ign&&BEAT.on){const m=bhMe();B.atkT=m&&bhRound(m)?bhPause(m):.25;}
+  if(COMR.on)COMR.round(dt);else if(B.mode==='fight'&&!B.dead&&me&&!B.koT){const ign=typeof playerIgnored==='function'&&playerIgnored();B.atkT-=dt;if(B.atkT<=0&&!ign&&BEAT.on){const m=bhMe();B.atkT=m&&bhRound(m)?bhPause(m):.25;}
     B.roarT-=dt;if(B.roarT<=0&&!B.roar){B.roar={t:0,d:2,k:1};bossSnd('roar',.85);B.roarT=9+Math.random()*7;}}
-  if(B.dead){B.dead+=dt;if(B.dead>6.5&&!B.paid)bossPay();if(B.dead>7.6){B.gone=true;scene.remove(B.g);return;}}
+  if(B.dead){B.dead+=dt;if(B.dead>6.5&&!B.paid){if(!COMR.on||COMR.part())bossPay();else{B.paid=1;if(B.st)B.st.bossWon=1;}}if(B.dead>7.6){B.gone=true;scene.remove(B.g);return;}}
   bossPose(dt);bossEyes(dt);bossHands(dt);bossHandsDraw();bossClouds(dt);bossFx(dt);
   /* the hands are solid, and the one you stand on carries you (13i3) */
   if(me)bhCatch(dt);B.standOn=me?bossHandUnder():null;

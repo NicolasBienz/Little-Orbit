@@ -131,8 +131,24 @@ Events: n sound, w word, s shot (seen only; whether it hits is decided at the ho
 ### Hooks in other files (each does nothing alone)
 4people `there`, kind 'p' (same place) · 3visit `COV.own`, `back`, startFlight (doesn't hang up when COT is on) · 1core `CO.see` (st 'out'), `CO.may` · 13f `spartaNew`, `spSpawn`, `spartaTick` (as) · 13f2 `wzArmyTick` (as), `wzStrikeMe`, `wzHit` · 13f3 `wzSlam` · 13f4 `F`, begin/win/stop. Where a wrapper in 9out can do it, the file itself isn't touched.
 
-### For the Maze helper
-A world needs: `COT.W.maze = {clean, make, begin, end}`, a `COF.KIND` per sort of enemy, `COF.as(aim, …)` round each tick, `COF.ev` for doors, waves and throws. Cards, flights, landing, home, blows, pay and broken lines come from COT and COF.
+### The Maze (4maze.. files)
+- **Everybody is in the same layer as the host**: all above ground, or all in the same run of the Depths. Whoever stands at a hatch first starts a countdown (30 s, at once when all are there), then all go. Who arrives late or falls is put at the start of the floor; the run ends when all lie down.
+- **The host decides, each one is hit on his own screen.** The host's game moves every monster and mini boss, with `fp` = the friend it is after (COF.as). What a blow does is tested by each game against its own player only (at the host too), so a dodge counts as you see it, and no "you are hit" is sent.
+- Guests hold puppets in MZ.mons: place, wall, mode, phase and parts come from the host; the old code draws them (mzPose), and their voices follow the mode. No monster is made at a guest (mzSpawnOne, sleepers, patrols, waves are the host's).
+- A guest's blow works at once at his own screen, then the host does the same (part, damage, melee). XP: who hit it, or stands within 60 m.
+- mzLevel() is the host's for all out there.
+- Rooms stand in each game by themselves (built from the seed). Shared: the lairs (mini boss, gates), broken walls, sleepers. Chests are each player's own, so everybody gets his find once.
+- Things thrown, rings and stones: the event is sent, each game flies it and tests its own player.
+- Built: 4maze (the world, monsters, blows), 5rooms (lairs, mini bosses, mimics, cracked walls), 6deep (the Depths). Each file's header says how and lists its messages. Hook object in the old files: `COMZ`.
+
+### The Red Monster (7red)
+- **The song is the clock.** BEAT.t at a guest = the host's clock minus the start of his song, so slap i is at the same moment in every game and nothing of it is sent but which hand it is, ~2 s before. The guest's recording is held to that clock by its speed (at most .6 %); more than .25 s off: it starts again at the right place. Measured: pictures 0 to 2 ms apart, sound and picture at the guest within 5 ms (two to four pages on one computer; over the net the error of `CO.now()` comes on top).
+- **The same hands** hang there from the same seed; only what the host's game gives them to do goes out (`xj`), early enough that there is no delay to hide.
+- **Each of us has his own row of blows**, as many as alone (`COMR.round`), and +60 % blows per eye for each further one in there. So it's as hard for each as alone, and the hall is fuller.
+- **Blows are tested in each game against its own player.** Eyes are counted by the host.
+- **The grab**: the host works out the plan, the one who shut the eye lives it in his own game, the others see the same film. They go on shooting, and he goes on hitting at them.
+- **Down**: 8 s, then up inside beside the others. All down at once: lost as alone. Gates shut and you're outside: "Go in".
+- He falls once; whoever was in there in this fight is paid by his own game.
 
 ## Steps
 1. Friends on your planet (now). 2. Building together. 3. Out together (War Zone, Maze, Red Monster: monsters live on the host's computer).
