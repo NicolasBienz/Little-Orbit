@@ -327,7 +327,7 @@ def mzhall(L=os.environ.get('D','3,4,6,9,12,15')):
         while time.time()-t0<40 and'0'in(a('HL.length'),b('HL.length')):
             for f in(a,b):f('profile.hp=hpMax();MZRD.run.rel.ghost=0;if(!HL.length&&performance.now()-(window.HT||0)>5000){HT=performance.now();const E=M9.role("boss");E?M9.to(E,2.2):M9.hall(1);}1')
             time.sleep(.25)
-        say('      hit me: host',a('HL.join()'),'· guest',b('HL.join()'),round(time.time()-t0),'s',b('JSON.stringify([MZRN.shown(),VIT.inv,playerIgnored(),HID.on,+(fp.y||0).toFixed(2),M9.role("boss")?+(M9.role("boss").p.angleTo(fp.p)*R).toFixed(1):0,mousePanel(),profile.hp,hpMax()])'))
+        say('      hit me: host',a('HL.join()'),'· guest',b('HL.join()'),round(time.time()-t0),'s',a('JSON.stringify([VIT.inv,playerIgnored(),HID.on,+(fp.y||0).toFixed(2),M9.role("boss")?+(M9.role("boss").p.angleTo(fp.p)*R).toFixed(1):0,profile.hp])'),b('JSON.stringify([MZRN.shown(),VIT.inv,playerIgnored(),HID.on,+(fp.y||0).toFixed(2),M9.role("boss")?+(M9.role("boss").p.angleTo(fp.p)*R).toFixed(1):0,mousePanel(),profile.hp,hpMax()])'))
         if g:o.append('0'not in(a('HL.length'),b('HL.length')))
         for f in(a,b):f('M9.safe=1;1')
         h=a("(()=>{const E=M9.role('boss');return E?E.hp:0})()");X=a('M9.xp()'),b('M9.xp()')
@@ -405,6 +405,8 @@ def rready(x=(-3,3),z=26):
     mready();J=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'out3.js')).read()
     for f in(a,b):f(J);f('M9.log();M9.safe=1;RM3.rec();SET.motion=1;profile.hp=hpMax();1')
     a('FRDlive(2);1');b('FRDlive(2);1')
+    for f in(a,b):f('M9.out&&0;if(bossInRoom())RM3.out();1')
+    until(a,'BOSS.mode','sleep',10);a('for(const e of BOSS.eyes){if(e.shut){e.shut=false;e.lids[0].material=e.lids[1].material=BOSS.lid;}e.took=0;}HALL.wave=0;for(const E of MZ.mons)if(E.hall)E.dead=true;1');time.sleep(2.5)
     a(f'RM3.in({x[0]},{z});1');b(f'RM3.in({x[1]},{z});1');r=until(a,"COMR.stat().m",'fight',15)and until(b,"COMR.stat().m",'fight',15);return r and until(a,"BOSS.shut>.95",'true',15)and until(b,"BOSS.shut>.95",'true',15)
 @case
 def red():
@@ -430,7 +432,7 @@ def rwatch(q,t,f='RM3.pack()'):
 @case
 def redeyes():
     """blows of both count for the same eye; the one who shuts it is thrown, the other sees it; dizzy, a wave out of the walls, the same monsters"""
-    ok=[rready()];p0=js(a('RM3.pack()'));say('   blows for an eye',p0['need'])
+    ok=[rready()];time.sleep(1);p0=js(a('RM3.pack()'));say('   blows for an eye',p0['need'])
     both('RM3.to(0)');time.sleep(.6);a('RM3.to(0);RM3.hit(0);1');time.sleep(.5);b('RM3.to(0);RM3.hit(0);1');time.sleep(.6);x,y=[js(q)for q in both('RM3.pack()')];say('   took',x['took'],y['took'],b("$('toast').innerText"));ok+=[x['took'][0]==2,y['took'][0]==2]
     for i in range(p0['need']-2):b('RM3.to(0);RM3.hit(0);1');time.sleep(.5)
     L=[];e=time.time()+7
@@ -455,6 +457,7 @@ def reddown():
     L=[];e=time.time()+13
     while time.time()<e:L.append((js(b('RM3.pack()'))['down'],b('bossInRoom()'),a('BOSS.mode'),js(a('RM3.pack()'))['dn'],b('Math.round(profile.hp)')));time.sleep(.6)
     say('   guest',L);ok+=[L[0][0],not L[-1][0],L[-1][1]=='true',all(q[2]=='fight'for q in L),any(q[3]==1 for q in L)]
+    b('M9.safe=1;1');until(b,'!VIT.down','true',16);time.sleep(.5)# a real blow may have got him again
     a('M9.safe=0;profile.hp=0;bossKO();1');b('profile.hp=0;bossKO();1');time.sleep(8);x,y=[js(q)for q in both('RM3.pack()')];say('   both down',x['m'],y['m'],x['down'],y['down'],a('bossInRoom()'),b('bossInRoom()'),x['eyes'],y['eyes']);ok+=[x['m']=='sleep'==y['m'],not x['down'],not y['down'],a('bossInRoom()')=='false'==b('bossInRoom()')]
     n=x['n'];a('RM3.in(0,26);1');ok.append(until(a,'BOSS.shut>.95','true',15));time.sleep(1);b('RM3.out();1');time.sleep(1);z=b("(()=>{const h=MZRN.things.filter(o=>typeof o.t==='function'&&o.t()==='Go in');if(!h.length)return 0;h[0].use();return h.length+' '+bossInRoom()})()");time.sleep(3);x,y=[js(q)for q in both('RM3.pack()')];say('   go in',z,b('bossInRoom()'),x['up'],y['n'],n,b('RM3.near()'));ok+=['true'in z,b('bossInRoom()')=='true',len(x['up'])==2,x['n']==n+1==y['n']]
     for f in(a,b):f('M9.safe=1;1')
@@ -489,7 +492,24 @@ def redhit():
         b('if(!BOSS.grab&&!BOSS.eyes[0].shut){RM3.to(0);RM3.hit(0);}1');time.sleep(.35)
         if b('!!BOSS.grab')=='true':break
     a('RM3.in(8,30);1');until(b,'BOSS.grab&&BOSS.grab.t>GR.up-.2','true',5);a("FRDlive(0);document.body.classList.add('picN');document.head.insertAdjacentHTML('beforeend','<style>body.picN>*:not(canvas){visibility:hidden}</style>');window.C0=updateCamera;updateCamera=function(dt){C0(dt);const F=[...COMR.films.values()][0];if(!F)return;const w=grW(F.p),e=grW(F.p.clone().add(new THREE.Vector3(1.5,1,4.6)));camera.up.copy(w).normalize();camera.position.copy(e);camera.lookAt(w);camera.updateMatrixWorld();};STEP(2,.02);1")
-    import urllib.request as u;open(os.environ.get('PICS','/tmp/pics')+'/red-grip.jpg','wb').write(u.urlopen(u.Request(f'http://localhost:{P}/shot',data=b''),timeout=90).read());say(a('JSON.stringify([...COMR.films].map(([i,F])=>[i,F.t,F.p.toArray()]))'),a('RM3.near()'));a("updateCamera=C0;document.body.classList.remove('picN');1");live();say('  ',ok,both('window.PE||0'));return all(ok)
+    import urllib.request as u;open(os.environ.get('PICS','/tmp/pics')+'/red-grip.jpg','wb').write(u.urlopen(u.Request(f'http://localhost:{P}/shot',data=b''),timeout=90).read());say(a('(()=>{const[id,F]=[...COMR.films][0]||[];if(!F)return 0;const X=COP.P.get(id),H=F.M.H[F.mir],q=new THREE.Vector3(),f=new THREE.Vector3();H.getWorldPosition(q);X.g.getWorldPosition(f);return JSON.stringify({t:F.t,mir:F.mir,same:F.M.g.parent===BOSS.g,vis:[F.M.g.visible,H.visible,H.children[0].visible],grip:F.M.U.uG.value,scale:H.scale.x,hand:bossToLocal(q,new THREE.Vector3()).toArray(),H:H.position.toArray(),fig:bossToLocal(f,new THREE.Vector3()).toArray(),G:F.p.toArray(),n:F.n&&F.n.p.toArray(),l:X.l,LS:LITTLE.S,z:X.z,sy:F.sy})})()'));say(a('JSON.stringify([...COMR.films].map(([i,F])=>[i,F.t,F.p.toArray()]))'),a('RM3.near()'));a("updateCamera=C0;document.body.classList.remove('picN');1");live();say('  ',ok,both('window.PE||0'));return all(ok)
+@case
+def redalone():
+    """only the guest is in there, the host far away in the maze: his fight runs just the same, the host hears no song of it; then the host comes in by the gate"""
+    rready();a('const c=M9.lane(80,2)[0];M9.at(c);1');b('RM3.in(0,24);HL.length=0;1');ok=[a('bossInRoom()')=='false'];time.sleep(4)
+    for f in(a,b):f('RM3.got();1')
+    b("M9.safe=0;window.HPI=setInterval(()=>{profile.hp=hpMax();if(!VIT.down&&!BOSS.grab&&Math.hypot(bhMe()?.x||0,bhMe()?.z||0)>36)RM3.in(Math.random()*12-6,24);},400);1");time.sleep(20);b('clearInterval(HPI);M9.safe=1;1')
+    x,y=[js(q)for q in both('RM3.got()')];p,q=[js(q)for q in both('RM3.pack()')];say('   slaps at his',len(y['S']),'others',len(y['J']),'hit him',b('HL.join()'),'· host',p['m'],p['up'],'song at the host',a('!!BMUS.src'),'guest',b('!!BMUS.src'),'err',q['err']);ok+=[len(y['S'])>40,len(y['J'])>=5,bool(b('HL.join()').strip('"')),p['m']=='fight',p['up']==['1'],a('!!BMUS.src')=='false']
+    for e in(0,1):
+        b(f'RM3.to({e});1');time.sleep(.7)
+        for i in range(12):
+            if b(f'!!BOSS.eyes[{e}].shut')=='true':break
+            b(f'if(!BOSS.grab){{RM3.to({e});RM3.hit({e});}}1');time.sleep(.4)
+        time.sleep(4)
+    w=0
+    for i in range(12):w=max(w,js(b('RM3.pack()'))['hall']);time.sleep(.5)
+    say('   eyes',js(a('RM3.pack()'))['eyes'],js(b('RM3.pack()'))['eyes'],'out of the walls',w);ok+=[js(a('RM3.pack()'))['eyes']=='11000000',w>=2]
+    a('RM3.out();1');time.sleep(1);z=a("(()=>{const h=MZRN.things.filter(o=>typeof o.t==='function'&&o.t()==='Go in');if(!h.length)return 0;h[0].use();return bossInRoom()})()");time.sleep(4);p=js(a('RM3.pack()'));say('   the host comes in',z,p['up'],'song',a('!!BMUS.src'),both('window.PE||0'));ok+=[z=='true',len(p['up'])==2,p['n']==js(b('RM3.pack()'))['n']];say('  ',ok);return all(ok)
 @case
 def redfour():
     """four: two come later through the shut gates; the same slaps for all; each has his own blows; one's line breaks and comes back into the running fight; one flies home; he falls, all are paid"""
