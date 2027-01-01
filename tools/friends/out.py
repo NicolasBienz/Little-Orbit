@@ -168,7 +168,7 @@ def mzsee():
     """what he sees stands where it stands at the host's"""
     mready();c=js(a('JSON.stringify(M9.lane(60,4))'));a(f'profile.hp=hpMax();VIT.inv=99;M9.at({c[0]});1');b(f'profile.hp=hpMax();VIT.inv=99;M9.at({c[1]});1');time.sleep(3);ok=[]
     for i in range(4):w=mzworlds();say('   seen, middle, farthest m, other mode, only his:',w);ok+=[w[0]>4,w[1]<.6,w[4]<2];time.sleep(1)
-    for f in(a,b):f('VIT.inv=0;1')# shielded, nobody wakes a mini boss (playerIgnored)
+    for f in(a,b):f('M9.safe=1;VIT.inv=0;1')# the shield off: with it nobody wakes a mini boss (playerIgnored)
     return all(ok)
 HP="M9.by(%s)?M9.by(%s).part.map(x=>+x.toFixed(2)).join(' '):'gone'"
 @case
@@ -203,7 +203,7 @@ def both(e):
 @case
 def mzlair(kind=os.environ.get('K','')):
     """a mini boss (mzlair:nest): the guest walks in, the gate falls for both, the host far away; the host goes in through the gate; it does the same thing at the same place in both; its health is one; it hurts whom it reaches; beaten: a chest for each"""
-    mready();ok=[];K=kind or js(a("JSON.stringify(state.mzRm.filter(r=>MZRM.K[r.t].lair).map(r=>r.t))"))[0];a("M9.at(new V3(...state.landing));1");b(f"MZRM.go('{K}')");for_=until(b,f"!!M9.Q('{K}')&&!M9.Q('{K}').q.length&&!!(M9.Q('{K}').B||{{}}).B",'true',40);ok.append(for_);ok.append(until(a,f"!!M9.Q('{K}')",'true',20));time.sleep(1);say('  ',K,a(f"M9.boss('{K}')"),b(f"M9.boss('{K}')"))
+    mready();a('M9.safe=1;1');b('M9.safe=1;1');ok=[];K=kind or js(a("JSON.stringify(state.mzRm.filter(r=>MZRM.K[r.t].lair).map(r=>r.t))"))[0];a("M9.at(new V3(...state.landing));1");b(f"MZRM.go('{K}')");for_=until(b,f"!!M9.Q('{K}')&&!M9.Q('{K}').q.length&&!!(M9.Q('{K}').B||{{}}).B",'true',40);ok.append(for_);ok.append(until(a,f"!!M9.Q('{K}')",'true',20));time.sleep(1);say('  ',K,a(f"M9.boss('{K}')"),b(f"M9.boss('{K}')"))
     b(f"M9.log();M9.gone();profile.hp=hpMax();M9.safe=1;M9.in('{K}',0,3);1");ok.append(until(b,f"M9.Q('{K}').st",'2',12));ok.append(until(a,f"M9.Q('{K}').st",'2',6));say('   the gate:',a(f"M9.boss('{K}')"),b(f"M9.boss('{K}')"))
     a(f"MZRM.go('{K}');1");time.sleep(1);u=a("MZRN.things.some(h=>typeof h.t==='function'&&h.t()==='Go in')");a(f"M9.log();M9.safe=1;M9.in('{K}',2,4);1");time.sleep(2);say('   both in:',u,a(f"M9.boss('{K}')"),b(f"M9.boss('{K}')"))
     D=[];S=0;N=0
