@@ -28,27 +28,27 @@ const hallNear=F=>fp?fp.p.angleTo(F.up)*R:99;
 /* every frame of the maze (from bossTick, before the hands) */
 function bossHallTick(dt){const B=BOSS,H=HALL;if(!state||!state.maze||typeof MZRD==='object'&&MZRD.on)return;if(!B.live||!B.g||!MZX.doors.length){if(H.st&&!MZX.doors.length)bossHallOff();return;}
   if(H.st!==state||!H.leaves.length||H.d!==MZX.doors){bossHallMake();H.d=MZX.doors;}
-  const cd=camera.position,on=bossOn()&&!B.koMove;
+  const cd=camera.position,inn=bossOn()&&!B.koMove,on=COMR.on?COMR.fight():inn;
   /* the doors */
-  if(!on)H.want=0;else if(!H.want&&MZX.doors.every(D=>hallNear(D.F)>HALL_IN))H.want=1;
+  if(!on)H.want=0;else if(COMR.on){if(COMR.shut())H.want=1;}else if(!H.want&&MZX.doors.every(D=>hallNear(D.F)>HALL_IN))H.want=1;
   if(B.dead&&B.dead<3)H.want=1;const was=B.shut||0;
   if(H.want){if(was<1){if(!was)try{busIn('foe',()=>{sample('whoosh-medium-hard',{g:.7,rate:.6});});}catch(e){}H.v=(H.v||.4)+dt*9;B.shut=Math.min(1,was+H.v*dt);if(B.shut>=1){H.v=0;H.jolt=.5;B.shake=Math.max(B.shake,.75);
         for(const D of MZX.doors){const p=bossToLocal(_hlB.copy(D.F.up).multiplyScalar(R)),f=bhF(p);bhDust(f.x,f.z,1.6,9,1.1,0);bhDust(f.x*.97,f.z*.97,.8,5,.8,0,3);}
-        try{busIn('foe',()=>{sample('cinematic-slam-massive',{g:.75,rate:1.15});sample('impact-deep-hard',{g:1,rate:.7});noise(.5,240,.7,.3,'lowpass');});}catch(e){}if(!H.said){H.said=1;toast('The doors slam shut!',false);}if(on&&H.look0!==state){H.look0=state;H.look=HALL_LOOK;B.roar={t:-.45,d:2.2,k:1};H.lr=0;}}}}
+        try{busIn('foe',()=>{sample('cinematic-slam-massive',{g:.75,rate:1.15});sample('impact-deep-hard',{g:1,rate:.7});noise(.5,240,.7,.3,'lowpass');});}catch(e){}if(!H.said){H.said=1;toast('The doors slam shut!',false);}if(inn&&H.look0!==state){H.look0=state;H.look=HALL_LOOK;B.roar={t:-.45,d:2.2,k:1};H.lr=0;}}}}
   else if(was>0){if(was===1)try{busIn('foe',()=>{sample('bass-rumble-short',{g:.6});noise(1.6,320,3,.08,'bandpass');});}catch(e){}H.v=0;B.shut=Math.max(0,was-dt/1.8);}
   H.jolt=Math.max(0,(H.jolt||0)-dt);{const k=B.shut||0,e=H.want?k:k*k*(3-2*k);hallLeaves(e-.035*Math.sin(H.jolt*38)*H.jolt*2);const v=H.leaves.length&&camera.position.distanceTo(_hlA.copy(B.C).multiplyScalar(R))<110;for(const l of H.leaves)l.m.visible=v;for(const g of H.gaps)g.g.visible=v&&cd.dot(B.C)>0;}
   /* nothing strikes before the doors are shut and you have had your look: a blow in the doorway threw you out again and he went back to sleep */
-  if(on&&!B.dead&&((B.shut||0)<1||H.look>0))B.atkT=Math.max(B.atkT||0,1.6);
-  if(H.look>0){H.look-=dt;if(!on||B.dead||B.grab||!fp||fp.jy&&fp.y>3)H.look=0;else{if(!H.lr&&H.look<HALL_LOOK-.45){H.lr=1;bossSnd('roar',1);B.shake=Math.max(B.shake,.9);}
+  if(inn&&!B.dead&&((B.shut||0)<1||H.look>0))B.atkT=Math.max(B.atkT||0,1.6);
+  if(H.look>0){H.look-=dt;if(!inn||B.dead||B.grab||!fp||fp.jy&&fp.y>3)H.look=0;else{if(!H.lr&&H.look<HALL_LOOK-.45){H.lr=1;bossSnd('roar',1);B.shake=Math.max(B.shake,.9);}
       hallGaze(BOSS_HC,1-Math.exp(-dt*7*Math.min(1,H.look/.5)*Math.min(1,(HALL_LOOK-H.look)/.35+.1)));}}
   /* his end: his last breath blows you clear of his clouds (you fell through them and saw black when they burst), and your eyes stay on him while he goes */
   if(B.dead&&fp&&!fp.inRocket&&bossInRoom()){const p=bossToLocal(_hlB.copy(fp.p).multiplyScalar(R+fp.y)),r=Math.hypot(p.x,p.z);if(!H.bye&&B.dead>.75){H.bye=1;if(r<17){for(const h of B.hands)if(h===B.standOn&&h.drop)h.drop.wait=0;B.shake=1;bossFling(_hlC.set(p.x/(r||1),0,r?p.z/r:1),17,8.5);try{busIn('foe',()=>sample('whoosh-medium-hard',{g:.9,rate:.5}));}catch(e){}}}
     if(H.bye&&B.dead<5.4)hallGaze(BOSS_HC*(1-.9*bossSm(2.5,6,B.dead)),1-Math.exp(-dt*6*Math.min(1,(B.dead-.75)/.4)*Math.min(1,(5.4-B.dead)/.8)));}else if(!B.dead)H.bye=0;
   /* the gaps: a wave a few seconds after the 2nd, 4th and 6th eye */
   const shut=B.eyes.filter(e=>e.shut).length,due=Math.min(3,Math.floor(shut/2));
-  if(!on||B.dead){if(H.q.length||H.wave<due||MZ.mons.some(E=>E.hall))bossHallClear();H.wave=due;H.q=[];}
-  else if(H.wave<due&&!B.held){if(H.t<=0)H.t=.9;else if((H.t-=dt)<=0){H.t=0;H.wave++;const n=mzMany(HALL_WAVE[H.wave-1]);const O=H.gaps.slice().sort((a,b)=>Math.abs(hallNear(a.F)-22)-Math.abs(hallNear(b.F)-22)).slice(0,3+(H.wave>2?1:0));for(const g of O){g.on=1;g.t=0;}for(let i=0;i<n;i++)H.q.push({g:O[i%O.length],t:1.7+.7*Math.floor(i/O.length)+.2*(i%O.length),small:i%2});bossSnd('roar',.5);toast('Something is coming out of the walls!',false);}}
-  for(const g of H.gaps){const go=g.on&&(H.q.some(q=>q.g===g)||g.t<3.2);if(g.on){g.t+=dt;if(!go)g.on=0;}const k0=g.k;g.k=Math.max(0,Math.min(1,g.k+(go?dt/1.2:-dt/1.5)));if(g.k!==k0){const e=g.k*g.k*(3-2*g.k);g.sl.position.set(3.35*e+.02*Math.sin(H.st?g.k*160:0),.015*Math.sin(g.k*120),.80);if((g.snd-=dt)<=0){g.snd=.16;const n=Math.max(0,1-hallNear(g.F)/60);try{busIn('foe',()=>{noise(.22,170+60*Math.random(),1.2,.30*n,'bandpass');noise(.12,900,.8,.05*n,'bandpass');});}catch(e){}const f=bhF(bossToLocal(_hlB.copy(g.F.up).multiplyScalar(R)));if(Math.random()<.5)bhDust(f.x*.96,f.z*.96,.9,3,.5,0);}}
+  if(COMR.g)COMR.gaps(H);else if(!on||B.dead){if(H.q.length||H.wave<due||MZ.mons.some(E=>E.hall))bossHallClear();H.wave=due;H.q=[];}
+  else if(H.wave<due&&!(COMR.on?COMR.held():B.held)){if(H.t<=0)H.t=.9;else if((H.t-=dt)<=0){H.t=0;H.wave++;const n=mzMany(HALL_WAVE[H.wave-1]);const O=H.gaps.slice().sort((a,b)=>Math.abs(hallNear(a.F)-22)-Math.abs(hallNear(b.F)-22)).slice(0,3+(H.wave>2?1:0));for(const g of O){g.on=1;g.t=0;}for(let i=0;i<n;i++)H.q.push({g:O[i%O.length],t:1.7+.7*Math.floor(i/O.length)+.2*(i%O.length),small:i%2});bossSnd('roar',.5);toast('Something is coming out of the walls!',false);}}
+  for(const g of H.gaps){const go=g.on&&(COMR.g||H.q.some(q=>q.g===g)||g.t<3.2);if(g.on){g.t+=dt;if(!go)g.on=0;}const k0=g.k;g.k=Math.max(0,Math.min(1,g.k+(go?dt/1.2:-dt/1.5)));if(g.k!==k0){const e=g.k*g.k*(3-2*g.k);g.sl.position.set(3.35*e+.02*Math.sin(H.st?g.k*160:0),.015*Math.sin(g.k*120),.80);if((g.snd-=dt)<=0){g.snd=.16;const n=Math.max(0,1-hallNear(g.F)/60);try{busIn('foe',()=>{noise(.22,170+60*Math.random(),1.2,.30*n,'bandpass');noise(.12,900,.8,.05*n,'bandpass');});}catch(e){}const f=bhF(bossToLocal(_hlB.copy(g.F.up).multiplyScalar(R)));if(Math.random()<.5)bhDust(f.x*.96,f.z*.96,.9,3,.5,0);}}
     const bl=(B.t*1.3+g.c)%3.1;g.ey.visible=g.k>.25&&bl>.14;g.ey.position.x=.10*Math.sin(B.t*1.7+g.c);}
   for(let i=H.q.length-1;i>=0;i--){const q=H.q[i];q.t-=dt;if(q.t<=0&&q.g.k>.9){const L=mzLevel().en,ok=MZ.mons.reduce((n,E)=>n+(E.hall&&!E.dead?1:0),0)<HALL_MAX*Math.min(2,L);/* on Normal and Hard those that find it full wait their turn */if(!ok&&L>1){q.t=.4;continue;}if(ok&&MZ_TPL)hallMon(q.g,q.small);H.q.splice(i,1);}}}
 /* one comes in: a small quick one or a grown one */

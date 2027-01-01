@@ -31353,7 +31353,7 @@ function mazeTick(dt){const on=!!(state&&state.maze);
   const now=performance.now()/1000,cam=camera.position;let me=fp&&!fp.inRocket?fp.p.clone().normalize():null,meCell=me?mzCellOf(me):-1,meSafe=me?MZ.safe.has(meCell):true;if(me&&!MZRD.on&&MZ.inSafe!==null&&meSafe!==MZ.inSafe)toast(meSafe?'🛡️ The clearing · nothing follows you in here':'🌀 Into the maze · stay out of reach of the purple things');if(me)MZ.inSafe=meSafe;
   while(MZ.respawn.length&&MZ.respawn[0]<now&&MZ_TPL){MZ.respawn.shift();mzSpawnOne(Math.random()<.25);}
   mzTrack(dt);mzBits(dt);let ign=typeof playerIgnored==='function'&&playerIgnored();
-  const crowd=mzLevel().en;let mk=1;/* bodies made in one frame */for(let i=MZ.mons.length-1;i>=0;i--){const E=MZ.mons[i];/* friends out there: whom it is after stands in your place for its turn */if(COMZ.on&&!COMZ.g){const q=COMZ.turn(E);me=q.me;meCell=q.c;meSafe=q.safe;ign=q.ign;}const w=mzWorld(E),dc=w.distanceTo(cam),near=E.hall||MZRD.on&&COMZ.on&&!COMZ.g&&COMZ.near(E)||dc<(MZRD.on?38:MZ_VIEW)&&(dc<32||crowd<=1||mzShown(E,cam));MZ.hallE=E.hall?1:0;E.near=fp?w.distanceTo(fp.p.clone().multiplyScalar(R)):99;
+  const crowd=mzLevel().en;let mk=1;/* bodies made in one frame */for(let i=MZ.mons.length-1;i>=0;i--){const E=MZ.mons[i];/* friends out there: whom it is after stands in your place for its turn */if(COMZ.on&&!COMZ.g){const q=COMZ.turn(E);me=q.me;meCell=q.c;meSafe=q.safe;ign=q.ign;}const w=mzWorld(E),dc=w.distanceTo(cam),near=E.hall&&!(COMR.on&&dc>75)||MZRD.on&&COMZ.on&&!COMZ.g&&COMZ.near(E)||dc<(MZRD.on?38:MZ_VIEW)&&(dc<32||crowd<=1||mzShown(E,cam));MZ.hallE=E.hall?1:0;E.near=fp?w.distanceTo(fp.p.clone().multiplyScalar(R)):99;
     if(near&&!E.mdl&&MZ_TPL&&mk-->0){MZ.made=1;E.mdl=mzModel();mzPlay(E,'Idle');/* half of them are on a wall when you come */if(!E.wl&&!E.coW&&E.near>14&&Math.random()<(E.lurk?1:.4))mzWallPut(E);}mzAim(E,near&&!!E.mdl&&!E.dead);
     if(E.mdl&&near!==(E.mdl.root.parent===MZ.g)){if(near)MZ.g.add(E.mdl.root);else MZ.g.remove(E.mdl.root);}
     if(E.dead){E.fall+=dt;if(E.mdl)mzPose(E,dt);if(E.fall>2.1){mzMdlOff(E);MZ.mons.splice(i,1);}continue;}if(COMZ.g){COMZ.step(E,dt,near);continue;}if(E.role&&MZRN.role(E,dt,near))continue;/* the Depths' own (13h7) */if(E.hall&&bossHallMon(E,dt))continue;
@@ -34166,7 +34166,7 @@ function bossFling(dirL,v,vy){const B=BOSS,W=_bA.copy(B.X).multiplyScalar(dirL.x
   B.fling={dir:W.normalize().clone(),v,t:0};fp.vy=Math.max(fp.vy||0,vy);fp.dj=1;fp.wr=null;}
 /* he gets his breath back too: half of his shut eyes open again (the later ones first), so he can't be worn down one eye a try */
 function bossRest(){const S=BOSS.eyes.filter(e=>e.shut),n=Math.ceil(S.length/2);for(const e of BOSS.eyes)e.took=0;for(const e of S.slice(-n)){e.shut=false;e.lids[0].material=e.lids[1].material=BOSS.lid||e.lids[0].material;}return n;}
-function bossKO(){const B=BOSS;B.koT=1.5;const n=bossRest();const why=B.t-(B.whyT??-9)<.3?({beat:'by the hand that beats the time',clap:'between two hands'}[B.why]||['by a poke','by a chop','by a slap','by a falling fist','by a grab from above','by the big slam'][B.why]||(B.why==null?'by the wave of the big slam':'')):'by his monsters';toast(`😵 Knocked out${why?' '+why:''}! You come to outside his hall`+(n?` · ${n===1?'one of his eyes opens':n+' of his eyes open'} again`:''),false);$('fade').style.opacity=1;B.fling=null;B.mode='sleep';
+function bossKO(){const B=BOSS;if(COMR.on&&COMR.ko())return;/* friends in there: 9out-7red */B.koT=1.5;const n=bossRest();const why=B.t-(B.whyT??-9)<.3?({beat:'by the hand that beats the time',clap:'between two hands'}[B.why]||['by a poke','by a chop','by a slap','by a falling fist','by a grab from above','by the big slam'][B.why]||(B.why==null?'by the wave of the big slam':'')):'by his monsters';toast(`😵 Knocked out${why?' '+why:''}! You come to outside his hall`+(n?` · ${n===1?'one of his eyes opens':n+' of his eyes open'} again`:''),false);$('fade').style.opacity=1;B.fling=null;B.mode='sleep';
   B.koMove=1;}
 /* a moment after a knock-out (game time, so it keeps step with the frames): you wake outside his front door, most of your health back */
 function bossKOMove(){const B=BOSS;B.koMove=0;const D=(MZ.doors||[])[0];if(fp&&D){fp.p.copy(mzCellDir(D.n));const t=mzCellDir(D.c).sub(fp.p);t.addScaledVector(fp.p,-t.dot(fp.p));if(t.lengthSq()>1e-10)fp.f.copy(t.normalize());fp.y=groundH(fp.p);fp.vy=0;}
@@ -34177,14 +34177,14 @@ function bossMelee(swung){const B=BOSS;if(!B.live||!B.g||B.dead||!fp||fp.inRocke
   for(const e of B.eyes){if(e.shut)continue;const w=e.grp.getWorldPosition(new THREE.Vector3()),r=e.r*B.hm.scale.x,d=w.distanceTo(chest)-r;if(d>BOSS_REACH)continue;
     const a=look.angleTo(w.clone().sub(camera.position)),sc=a<.9?a:1+d;if(sc<bs){bs=sc;best={e,w};}}
   if(!best)return false;if(!swung&&swtMelee())return true;/* hammer, hoe, spear: at the blow (13zx-toolswing) */if(!swung&&!needSwing())return true;if(!swung)try{toolAirSwing();}catch(e){}bossHitEye(best.e,best.w);return true;}
-function bossHitEye(e,w){const B=BOSS;/* Normal and Hard: more than one blow an eye (13h0) */const more=mzHp(1)-(e.took=(e.took||0)+1);if(more>0){bossPow(w);bossSnd('eye');e.blink=.12;B.shake=Math.max(B.shake,.4);toast(`Eye hit · ${more} more`,true);return;}e.took=0;e.shut=true;e.lids[0].material=e.lids[1].material=B.lidShut;bossPow(w);bossSnd('eye');B.shake=Math.max(B.shake,.7);
+function bossHitEye(e,w){const B=BOSS;/* Normal and Hard: more than one blow an eye (13h0) */if(COMR.on&&COMR.hit(e,w))return;const more=(COMR.on?COMR.need():mzHp(1))-(e.took=(e.took||0)+1);if(more>0){bossPow(w);bossSnd('eye');e.blink=.12;B.shake=Math.max(B.shake,.4);if(COMR.on)COMR.told(e,more);if(!COMR.ap)toast(`Eye hit · ${more} more`,true);return;}e.took=0;e.shut=true;e.lids[0].material=e.lids[1].material=B.lidShut;bossPow(w);bossSnd('eye');B.shake=Math.max(B.shake,.7);
   const left=B.eyes.filter(x=>!x.shut).length;
-  if(!left){bossDie();return;}
+  if(!left){if(COMR.on)COMR.last(e);bossDie();return;}
   /* one of his hands grabs you and throws you down (13i5); without it his head butts you away, across the hall */
   if(typeof bossGrab==='function'&&fp&&bossGrab(e)){toast(`👁️ Got one! ${left} eye${left===1?'':'s'} to go`,true);return;}
   B.lunge=1;B.roar={t:0,d:1.1,k:.8};const me=bossMe();if(me){const away=new THREE.Vector3(me.x,0,me.z);if(away.lengthSq()<1e-4)away.set(0,0,1);away.normalize();bossFling(away,14,7.5);}
   toast(`👁️ Got one! ${left} eye${left===1?'':'s'} to go · he throws you off`,true);}
-function bossDie(){const B=BOSS;needKill(true);B.dead=.001;B.roar={t:0,d:3,k:1};bossSnd('die');B.shake=1.2;
+function bossDie(){const B=BOSS;if(!COMR.on||COMR.part())needKill(true);B.dead=.001;B.roar={t:0,d:3,k:1};bossSnd('die');B.shake=1.2;
   for(const h of B.hands){h.a=h.ret=null;h.drop={wait:.9+Math.random()*1.1,vy:Math.random()*2,fl:(h.top-h.L.y)*1.6,r:0,spin:(Math.random()-.5)*3};}
   for(const f of B.fx)f.life=Math.min(f.life,.2);
   toast('👁️ The last eye shuts! The Red Monster is beaten',true);
@@ -34222,15 +34222,15 @@ function bossSnd(k,g=1){try{const A=audio();if(!A||!SET.vol)return;
 function bossTick(dt){const B=BOSS;bossFeel(dt);if(!B.live){/* not in a frame that makes one of the purple ones */const m=MZ.made;MZ.made=0;if(m&&(B.pendM=(B.pendM||0)+1)%40)return;if(B.pend&&B.tpl&&(B.pendN=(B.pendN||0)+1)>1){const st=B.pend;B.pend=null;bossSetup(st);}return;}if(!B.g||B.gone)return;
   const cd=camera.position.distanceTo(_bA.copy(B.C).multiplyScalar(R+10)),vis=cd<100;   /* he's hidden by his walls and the planet's curve from further off */
   if(!B.compiled&&B.t0==null)B.t0=performance.now();if(!B.compiled&&performance.now()-B.t0>4000){B.compiled=1;gpuAsk([B.g,new THREE.Sprite(bossPowMat())]);}   /* his shaders, a few seconds after you land (not all at once with the maze's) */if(vis!==(B.g.parent===scene)){if(vis)scene.add(B.g);else scene.remove(B.g);}
-  const me=bossMe(),inRoom=bossInRoom();if(!vis&&!inRoom&&!B.fling)return;
+  const me=bossMe(),inRoom=bossInRoom();if(!vis&&!inRoom&&!B.fling&&!(COMR.on&&COMR.busy()))return;
   B.t+=dt;B.inv=Math.max(0,B.inv-dt);B.shake=Math.max(0,B.shake-dt*1.8);B.koT=Math.max(0,(B.koT||0)-dt);if(B.koMove&&B.koT<=1.05)bossKOMove();B.standOn=me?bossHandUnder():null;
   /* waking up, the fight, losing track of you */
-  if(!B.dead&&!B.koT){if(B.mode==='sleep'&&inRoom){B.mode='fight';B.atkT=2.5;B.roar={t:0,d:2.4,k:1};bossSnd('roar',1);B.shake=.8;toast(B.met?'👹 The Red Monster again! Shut his eyes: hit them up close':'👹 The Red Monster wakes! Climb his hands and hit his eyes up close',true);B.met=1;}
+  if(COMR.on)COMR.mode();else if(!B.dead&&!B.koT){if(B.mode==='sleep'&&inRoom){B.mode='fight';B.atkT=2.5;B.roar={t:0,d:2.4,k:1};bossSnd('roar',1);B.shake=.8;toast(B.met?'👹 The Red Monster again! Shut his eyes: hit them up close':'👹 The Red Monster wakes! Climb his hands and hit his eyes up close',true);B.met=1;}
     else if(B.mode==='fight'&&!inRoom)B.mode='sleep';}
   if(B.roar){B.roar.t+=dt;if(B.roar.t>=B.roar.d)B.roar=null;}
-  if(B.mode==='fight'&&!B.dead&&me&&!B.koT){const ign=typeof playerIgnored==='function'&&playerIgnored();B.atkT-=dt;if(B.atkT<=0&&!ign&&BEAT.on){const m=bhMe();B.atkT=m&&bhRound(m)?bhPause(m):.25;}
+  if(COMR.on)COMR.round(dt);else if(B.mode==='fight'&&!B.dead&&me&&!B.koT){const ign=typeof playerIgnored==='function'&&playerIgnored();B.atkT-=dt;if(B.atkT<=0&&!ign&&BEAT.on){const m=bhMe();B.atkT=m&&bhRound(m)?bhPause(m):.25;}
     B.roarT-=dt;if(B.roarT<=0&&!B.roar){B.roar={t:0,d:2,k:1};bossSnd('roar',.85);B.roarT=9+Math.random()*7;}}
-  if(B.dead){B.dead+=dt;if(B.dead>6.5&&!B.paid)bossPay();if(B.dead>7.6){B.gone=true;scene.remove(B.g);return;}}
+  if(B.dead){B.dead+=dt;if(B.dead>6.5&&!B.paid){if(!COMR.on||COMR.part())bossPay();else{B.paid=1;if(B.st)B.st.bossWon=1;}}if(B.dead>7.6){B.gone=true;scene.remove(B.g);return;}}
   bossPose(dt);bossEyes(dt);bossHands(dt);bossHandsDraw();bossClouds(dt);bossFx(dt);
   /* the hands are solid, and the one you stand on carries you (13i3) */
   if(me)bhCatch(dt);B.standOn=me?bossHandUnder():null;
@@ -34378,7 +34378,9 @@ function bhAhead(x,z,D,hf,g){for(const o of[0,.35,-.35,.7,-.7,1.1,-1.1,1.6,-1.6]
 /* the two places where the beats are slapped (BH_SPOT) belong to those hands alone: an attack that would land there lands beside it, and nobody flies through low down. k 0..1 how much */
 function bhOffSpot(p,hf,k=1){const s=p.x<0?-1:1,dx=p.x-s*BH_SPOT.x,dz=p.z-BH_SPOT.z,d=Math.hypot(dx,dz),r=(hf+2.4)*.62+.25;if(d<r&&k>0){const c=Math.atan2(p.x,p.z),q=(r-d)*k,l=d>.05;p.x+=(l?dx/d:s*Math.cos(c))*q;p.z+=(l?dz/d:-s*Math.sin(c))*q;}return p;}
 const BH_BACK=[0,6,7,8.5,8.5,11.5];
-function bhRound(me){const B=BOSS,S=BHST,A=B.anger||0,up=me.y>1.5,out=B.hands.reduce((n,h)=>n+(h.a&&h.a.k!=='beat'&&h.a.k!=='grab'?1:0),0),cap=up?(A>.5?2:1):2+Math.round(A*2.6);if(out>=cap||B.hands.some(h=>h.a&&h.a.k==='clap'&&!h.a.done))return false;/* nothing else lands while two hands close on you */bhGuard(me);if(bhClap(me,A))return true;const gone=bhGone();
+/* with friends each of us has his own row of blows (9out-7red): a.co = whom it is after. bhHis: is it one of his; bhTo, bhToV: where he stands and looks */
+const bhHis=a=>!COMR.on||a.co===COMR.co,bhTo=(a,me)=>COMR.on?COMR.me(a.co):me,bhToV=a=>COMR.on?COMR.view(a.co):bhView(),bhRad=(z,up)=>up?1.05:[.75,.95,bhHalf(2)*1.05+.3,bhHalf(3)*.95+.3,bhHalf(4)*.8+.2,bhHalf(5)*.95][z],bhLen=z=>z===0?3.0:z===1?4.6:0;
+function bhRound(me){const B=BOSS,S=BHST,A=B.anger||0,up=me.y>1.5,out=B.hands.reduce((n,h)=>n+(h.a&&h.a.k!=='beat'&&h.a.k!=='grab'&&bhHis(h.a)?1:0),0),cap=up?(A>.5?2:1):2+Math.round(A*2.6);if(out>=cap||B.hands.some(h=>h.a&&h.a.k==='clap'&&!h.a.done&&bhHis(h.a)))return false;/* nothing else lands while two hands close on you */bhGuard(me);if(bhClap(me,A))return true;const gone=bhGone();
   const n=Math.min(cap-out,up?(Math.random()<A?2:1):2+(Math.random()<.15+A?1:0)+(Math.random()<A-.45?1:0)),L=[];
   const fresh=()=>{S.pack=B.hands.map(h=>h.i);for(let i=S.pack.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[S.pack[i],S.pack[j]]=[S.pack[j],S.pack[i]];}};if(!S.pack.length)fresh();
   const big=()=>L.reduce((a,h)=>a+(h.z>3?1:0),0);
@@ -34393,7 +34395,7 @@ function bhRound(me){const B=BOSS,S=BHST,A=B.anger||0,up=me.y>1.5,out=B.hands.re
     let x=me.x,z=me.z;if(!up){if(j===0){x+=dx*sp*.55;z+=dz*sp*.55;}else{const q=j%2?1:-1,o=(1.2+Math.random()*1.8+(h.z>3?1.2:0))*(j>2?1.6:1);x+=sx*o*q+dx*sp*.9;z+=sz*o*q+dz*sp*.9;}
       const hf=bhHalf(h.z),r=Math.hypot(x,z)||1,r0=BOSS_CLOUD_R+1+hf*.8,r1=h.z<2?Math.max(BOSS_ROOM-3.4-hf,rm):BOSS_ROOM-3.4-hf;const f=r<r0?r0/r:r>r1?r1/r:1;x*=f;z*=f;const o=bhOffSpot({x,z},hf);x=o.x;z=o.z;}
     /* which way it comes: for the line of the poke and the chop */const from=Math.atan2(me.x-h.L.x,me.z-h.L.z),vo=j?(j%2?.42:-.42)*(sx*Math.cos(bhView())-sz*Math.sin(bhView())<0?-1:1):0,D=up||h.z===0?3.2:BH_BACK[h.z],vw=bhAhead(x,z,D,bhHalf(h.z),bhView()+vo),yaw=up||h.z===0?vw+Math.PI/2:h.z===1?vw+Math.PI/2+(Math.random()-.5)*.9:vw+Math.PI/2;
-    bhStart(h,{k:h.z,Tb,lead,x,z,vw,vo,back:D,ty:up?me.y:0,up:up?1:0,dr:K.dr*(1-.35*A),H:up?0:K.H*.45,yaw,hold:[.16,.34,.3,.4,.6,.7][h.z]*(1-.4*A),n:h.z===0&&!up?2:1,rad:up?1.05:[.75,.95,bhHalf(2)*1.05+.3,bhHalf(3)*.95+.3,bhHalf(4)*.8+.2,bhHalf(5)*.95][h.z],len:h.z===0?3.0:h.z===1?4.6:0});});
+    bhStart(h,{k:h.z,Tb,lead,x,z,vw,vo,back:D,ty:up?me.y:0,up:up?1:0,dr:K.dr*(1-.35*A),H:up?0:K.H*.45,yaw,hold:[.16,.34,.3,.4,.6,.7][h.z]*(1-.4*A),n:h.z===0&&!up?2:1,rad:bhRad(h.z,up),len:bhLen(h.z)});});
   bossSnd('wind');return true;}
 /* inside a line: s along it from its middle, half length len, half width w */
 const bhLine=(a,p)=>{const dx=p.x-a.x,dz=p.z-a.z,c=Math.cos(a.yaw),s=-Math.sin(a.yaw);return[dx*c+dz*s,-dx*s+dz*c];};
@@ -34430,8 +34432,8 @@ function bossHands(dt){const B=BOSS,S=BHST,t=B.t,K=bhShapes(),sm=bossSm,bt=BEAT.
     if(!B.dead&&!h.a&&!h.ret){if(h.act){const c=h.act;c.t+=dt;const e=sm(0,.4,c.t)*(1-sm(c.d-.4,c.d,c.t));if(near&&c.t<c.d-.4)c.t=c.d-.4;if(c.k==='drum'){drm=1.5*e;dph=c.t*9;b+=.15*e;}else if(c.k==='stretch'){b-=.8*e*Math.sin(Math.min(1,c.t/c.d)*Math.PI);w+=.35*e;}else if(c.k==='wave'){ro+=.5*Math.sin(c.t*7)*e;ti+=.55*e;}
           else if(c.k==='point'&&me){pose=c.t>.2&&c.t<c.d-.2?'point':h.own;yaw=bhLerpA(yaw,Math.atan2(me.x-x,me.z-z)-Math.PI/2,e);ti-=.2*e;b+=.12*Math.sin(c.t*11)*e;}if(c.t>=c.d)h.act=null;}
       else if((h.actT-=dt)<=0&&!near){h.actT=5+Math.random()*13;const q=['drum','drum','stretch','wave',h.z<3?'point':'stretch'];h.act={k:q[Math.floor(Math.random()*5)],t:0,d:2+Math.random()*1.6};}}
-    /* your weight */{const st=B.standOn===h?1:0,f=[.5,.34,.24,.16,.10,.06][h.z]*st;h.dv+=((f-h.dip)*46-h.dv*7.5)*Math.min(dt,.04);h.dip+=h.dv*Math.min(dt,.04);top-=h.dip;}
-    let a=h.a,Pk=null;if(a){const N=a.Tb-bt;if(!a.set&&N>a.lead){a=null;/* not yet */if(near){/* you've come close: another one goes */const o=h.a;if(o.k==='beat'){h.a=null;const g=bhGone(),q=bhPick(o.s,g);if(q)bhStart(q,bhBeatJob(q,o.i,o.Tb,o.s));else h.a=o;}}}
+    /* your weight */{const st=B.standOn===h||COMR.on&&COMR.stands(h)?1:0,f=[.5,.34,.24,.16,.10,.06][h.z]*st;h.dv+=((f-h.dip)*46-h.dv*7.5)*Math.min(dt,.04);h.dip+=h.dv*Math.min(dt,.04);top-=h.dip;}
+    let a=h.a,Pk=null;if(a){const N=a.Tb-bt;if(!a.set&&N>a.lead){a=null;/* not yet */if(near&&!COMR.g){/* you've come close: another one goes */const o=h.a;if(o.k==='beat'){h.a=null;const g=bhGone(),q=bhPick(o.s,g);if(q)bhStart(q,bhBeatJob(q,o.i,o.Tb,o.s));else h.a=o;}}}
       else if(!a.set){a.set=1;a.s0=h.L.top==null?{x,z,top,yaw,ti,ro,b,w}:{x:h.L.x,z:h.L.z,top:h.L.top,yaw:h.yaw,ti:h.ti,ro:h.ro,b:h.aH[0],w:h.aH[3]};a.L=Math.max(.05,Math.min(a.lead,N));}}
     if(B.dead&&h.drop){const D=h.drop;if((D.wait-=dt)>0){if(!a){x=h.L.x;z=h.L.z;top=h.L.top+0;x+=.05*Math.sin(t*50+h.ph);ti=h.ti;ro=h.ro;yaw=h.yaw;}}else if(!a){if(!D.go){D.go=1;D.x=h.L.x;D.z=h.L.z;D.top=h.L.top;D.yaw=h.yaw;}D.vy-=12*dt;D.top=Math.max(D.fl,D.top+D.vy*dt);if(D.top===D.fl&&D.vy<0){if(D.vy<-3)bhDust(D.x,D.z,bhHalf(h.z)*.7,2+h.z,.3+.2*h.z,0);D.vy*=-.25;}D.r+=dt*D.spin*(D.top>D.fl+.05?1:.1);x=D.x;z=D.z;top=D.top;yaw=D.yaw+D.r;ti=D.r*.3;ro=D.r*.2;b=.5;k=Math.max(.001,(1-sm(4,6.4,B.dead))*(D.nr=Math.max(0,Math.min(D.nr??1,(D.nr??1)-(HALL.bye&&me&&Math.hypot(x-me.x,z-me.z)<7+bhHalf(h.z)?dt*4:0)))));/* none lies in the way of your last look at him (13i6) */}}
     if(a&&(a.k==='beat'||a.k==='clap')){(a.k==='clap'?bhClapPose:bhBeatPose)(h,a,K,_bho);({x,z,mid,yaw,ti,ro,b,w,sq,pose}=_bho);}
@@ -34439,7 +34441,7 @@ function bossHands(dt){const B=BOSS,S=BHST,t=B.t,K=bhShapes(),sm=bossSm,bt=BEAT.
       const s0=a.s0,L=a.L,u=Math.max(0,Math.min(1,1-(N-a.dr)/Math.max(.01,L-a.dr))),far=Math.hypot(a.x-s0.x,a.z-s0.z);if(u>.12||N<0)pose=Pk;Kp=K[pose];const Sc=h.S*K[h.own].half/Kp.half,flick=c===0||a.up,chop=c===1&&!a.up;
       /* how far its middle is over what it hits: flat, or on its edge */const under=chop?Kp.ez*Sc*.92:Kp.bot*Sc;
       const e=sm(.06,.74,u),tr=sm(.50,.80,u)*(N>a.dr?1:0);bhVia(s0.x,s0.z,a.x,a.z,e,_bho);x=_bho.x;z=_bho.z;yaw=bhLerpA(s0.yaw,a.yaw,sm(0,.6,u));hot=beat?0:sm(.10,.45,u)*(.72+.28*Math.sin(bt*26))*(1-sm(.12,.4,-N));const S0=s0.top-K[h.own].top*h.S;
-      /* round with your view */if(a.vw!=null&&N>a.dr+.16&&me&&a.vt!==bt){const d=Math.min(.1,Math.max(0,bt-(a.vt??bt)));a.vt=bt;const g=bhAhead(a.x,a.z,a.back,bhHalf(h.z),bhView()+a.vo),q=bhLerpA(a.vw,g,1-Math.exp(-d*5));if(!chop)a.yaw+=q-a.vw;a.vw=q;}
+      /* round with your view */if(a.vw!=null&&N>a.dr+.16&&bhTo(a,me)&&a.vt!==bt){const d=Math.min(.1,Math.max(0,bt-(a.vt??bt)));a.vt=bt;const g=bhAhead(a.x,a.z,a.back,bhHalf(h.z),bhToV(a)+a.vo),q=bhLerpA(a.vw,g,1-Math.exp(-d*5));if(!chop)a.yaw+=q-a.vw;a.vw=q;}
       if(flick){/* a poke: aims, draws back, and out it shoots; twice */const tm=N<-.17&&a.n>1?N+BSCORE.beat:N,dx=Math.cos(a.yaw),dz=-Math.sin(a.yaw),bk=a.up?2.4:3.2,len=a.up?.9:1.9;let q;if(tm>a.dr)q=-bk*(.55+.45*sm(.55,1,u));else if(tm>0)q=-bk+(bk+len*.25)*Math.pow(1-tm/a.dr,2);else q=len*.25*(1-sm(0,.16,-tm))-bk*.5*sm(.05,.2,-tm);
         if(N>a.dr){x+=dx*q*e;z+=dz*q*e;}else{x=a.x+dx*q;z=a.z+dz*q;}a.fx=a.x-dx;a.fz=a.z-dz;const hy=a.ty+(a.up?1.0:.95);mid=S0+(hy-S0)*e+Math.sin(Math.PI*e)*(far*.05+1);ti=0;ro=0;b=.04*Math.sin(bt*40)*tr;sq=1;k=1+.15*e;if(tm<a.dr&&tm>-.08)k*=1.12;}
       else{const H=a.H;/* lift, stiffen, over the place, down */let y;if(N>a.dr){y=S0+(a.ty+under+H*(.8+.2*tr)-S0)*e+Math.sin(Math.PI*Math.min(1,u*1.25))*(1+far*.10);ti=pM2(s0.ti,chop?0:.38+.20*tr,sm(.35,.95,u))-.22*Math.sin(Math.min(1,u*3)*Math.PI);b=-.75*Math.sin(Math.min(1,u*2.2)*Math.PI)+.35*sm(.5,1,u);x+=(.05+.05*h.z)*Math.sin(bt*47+h.i)*tr;z+=(.03+.03*h.z)*Math.sin(bt*39+h.i*2)*tr;sq=1-.10*Math.sin(Math.min(1,u*5)*Math.PI);if(chop)ro=pM2(s0.ro,Math.PI/2*(h.mir?1:-1),sm(.1,.6,u));else ro=s0.ro*(1-u);if(c===4)w=.5*sm(.3,.9,u);if(a.vw!=null){x+=Math.sin(a.vw)*a.back*e;z+=Math.cos(a.vw)*a.back*e;}}
@@ -34447,7 +34449,7 @@ function bossHands(dt){const B=BOSS,S=BHST,t=B.t,K=bhShapes(),sm=bossSm,bt=BEAT.
         else{const q=-N;sq=chop?1:1-.34*Math.exp(-q*13)*Math.cos(q*24);y=a.ty+under*sq;ti=0;ro=chop?Math.PI/2*(h.mir?1:-1):0;b=.16*Math.sin(Math.min(1,q/.09)*Math.PI);if(c===4){pose=q>.04?'grab':'spread';Kp=K[pose];if(q>.3)y+=(q-.3)*3;}}
         /* fingers never go into the floor */const dn=(1.65*Math.max(0,-b))*Sc*Kp.half*Kp.half*4,cl=Math.max(0,y-a.ty-under);if(b<0&&dn>cl)b*=cl/dn;const td=Math.max(0,ti)*Kp.half*Sc;if(td>cl)ti*=cl/td;mid=y;/* stuck in the floor: it tugs (13i9c) */if(a.stk&&N<-.4&&-N<a.hold-.15){const g=Math.max(0,Math.sin(-N*8.5));x+=.09*Math.sin(bt*52)*g;z+=.07*Math.sin(bt*43)*g;ti+=.10*g;b+=.30*g;w+=.2*g;}}
       if(!beat&&!a.rush&&N<a.dr+.02){a.rush=1;bossSnd('rush');}
-      if(N<=0&&!a.done&&a.k!=='beat'){a.done=1;a.now=1;bhImpact(h,a,-N);}if(a.n>1&&!a.d2&&N<-.17){a.x+=me?Math.max(-1.6,Math.min(1.6,me.x-a.x))*.6*1:0;a.z+=me?Math.max(-1.6,Math.min(1.6,me.z-a.z))*.6:0;if(!a.up)bhOffSpot(a,bhHalf(h.z));a.d2=1;}
+      if(N<=0&&!a.done&&a.k!=='beat'){a.done=1;a.now=1;bhImpact(h,a,-N);}if(a.n>1&&!a.d2&&N<-.17){const m=bhTo(a,me);a.x+=m?Math.max(-1.6,Math.min(1.6,m.x-a.x))*.6*1:0;a.z+=m?Math.max(-1.6,Math.min(1.6,m.z-a.z))*.6:0;if(!a.up)bhOffSpot(a,bhHalf(h.z));a.d2=1;}
       if(a.n>1&&!a.d3&&N<=-BSCORE.beat){a.d3=1;bhImpact(h,a,-N-BSCORE.beat);}
       if(-N>a.hold+(a.n>1?BSCORE.beat:0)&&!a.now)h.end=1;a.now=0;}
    
@@ -34764,7 +34766,7 @@ bossEyes=function(dt){const B=BOSS;if(!B.eyes.length||!B.eyes[0].F)return;if(B.m
   if(!isFinite(B.piv.position.y+(me?me.x:0)))return;
   for(const e of B.eyes){const V=e.V,U=e.U;e.F.updateWorldMatrix(true,false);_beM.copy(e.F.matrixWorld).invert();let near=99;
     /* where he looks, in the eye's own frame: at you, within 52°, with small jumps */
-    const L=_beW;if(me&&!B.dead){L.copy(me).applyMatrix4(_beM);near=L.length()*e.r*B.hm.scale.x;L.normalize();}else L.set(.35*Math.sin(t*.5+e.i),.25*Math.sin(t*.37+e.i*2),1).normalize();/* dizzy: they roll, each its own way round (13i9c) */if(B.dizzy>0&&!e.shut){const q=Math.min(1,B.dizzy*2.5),w=t*(e.i%2?7:-7)+e.i;L.set(L.x*(1-q)+.62*Math.cos(w)*q,L.y*(1-q)+.62*Math.sin(w)*q,L.z).normalize();e.cl=Math.max(e.cl,.22*q);}
+    const L=_beW,you=COMR.on?COMR.eye(e,me):me;/* with friends each eye has one of you */if(you&&!B.dead){L.copy(you).applyMatrix4(_beM);near=L.length()*e.r*B.hm.scale.x;L.normalize();}else L.set(.35*Math.sin(t*.5+e.i),.25*Math.sin(t*.37+e.i*2),1).normalize();/* dizzy: they roll, each its own way round (13i9c) */if(B.dizzy>0&&!e.shut){const q=Math.min(1,B.dizzy*2.5),w=t*(e.i%2?7:-7)+e.i;L.set(L.x*(1-q)+.62*Math.cos(w)*q,L.y*(1-q)+.62*Math.sin(w)*q,L.z).normalize();e.cl=Math.max(e.cl,.22*q);}
     if((V.sT-=dt)<0){const big=Math.random()<.14;V.sT=big?.25+Math.random()*.3:.25+Math.random()*1.1;V.sac.set(Math.random()-.5,Math.random()-.5).multiplyScalar(big?.55:.085*(1+an));}
     const j=V.fear>.2?.05*Math.sin(t*61+e.i):0;L.x+=V.sac.x+j;L.y+=V.sac.y;L.normalize();const a=Math.acos(Math.max(-1,Math.min(1,L.z)));if(a>.9){const s=Math.sin(.9)/Math.max(1e-5,Math.hypot(L.x,L.y));L.set(L.x*s,L.y*s,Math.cos(.9));}
     V.look.lerp(L,Math.min(1,dt*17)).normalize();e.ball.quaternion.setFromUnitVectors(_beZ,V.look);U.uLk.value.copy(V.look);U.uRot.value.setFromMatrix4(_beM.makeRotationFromQuaternion(e.ball.quaternion));e.look.copy(e.ex).multiplyScalar(V.look.x).addScaledVector(e.ez,V.look.y).addScaledVector(e.n,V.look.z);
@@ -34812,7 +34814,8 @@ vec3 grP(vec3 p){p.z*=uMir;float k=uG,th=smoothstep(-.050,-.072,p.z)*smoothstep(
 vec3 grN(vec3 p,vec3 n){vec3 t=normalize(cross(n,abs(n.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.))),b=cross(n,t);vec3 o=grP(p);vec3 r=cross(grP(p+t*.002)-o,grP(p+b*.002)-o);return length(r)>1e-12?normalize(r):n;}
 `;
 const GR_AX=[.004,-.092,0];/* the middle of his grip in the hand's own numbers */
-function grMake(){if(GRM&&GRM.for===BOSS.g)return GRM;const K=bhShapes().spread,U={uG:{value:0},uMir:{value:1}},g=new THREE.Group();g.visible=false;
+function grMake(){return GRM&&GRM.for===BOSS.g?GRM:GRM=grNew();}
+function grNew(){const K=bhShapes().spread,U={uG:{value:0},uMir:{value:1}},g=new THREE.Group();g.visible=false;
   const skin=new THREE.MeshToonMaterial({color:new THREE.Color('#c72a1d'),emissive:0x4a0c08,gradientMap:toonGrad});skin.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.vertexShader=GR_GLSL+sh.vertexShader.replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nobjectNormal=grN(position,normal);').replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed=grP(transformed);');};skin.customProgramCacheKey=()=>'bossgrip';
   const ink=new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:U,vertexShader:GR_GLSL+`void main(){vec4 mv=modelViewMatrix*vec4(grP(position),1.);mv.xyz+=normalize(normalMatrix*grN(position,normal))*clamp(-mv.z*.0026,.012,.22);gl_Position=projectionMatrix*mv;}`,fragmentShader:'void main(){gl_FragColor=vec4(.03,.01,.01,1.);}'});
   const H=[0,1].map(m=>{const b=new THREE.Mesh(K.geo[m][0],skin),k=new THREE.Mesh(K.geo[m][0],ink);k.userData.ink=1;k.userData.noShadow=1;b.userData.recvShadow=1;for(const o of[b,k]){o.frustumCulled=false;o.raycast=()=>{};}const q=new THREE.Group();q.add(b,k);g.add(q);return q;});BOSS.g.add(g);
@@ -34820,7 +34823,7 @@ function grMake(){if(GRM&&GRM.for===BOSS.g)return GRM;const K=bhShapes().spread,
   const lm=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.8,depthWrite:false}),L=new THREE.InstancedMesh(new THREE.CylinderGeometry(.5,.08,1,5,1),lm,26),s=new THREE.Shape();for(let i=0;i<10;i++){const a=i*Math.PI/5+Math.PI/2,r=i%2?.42:1;s[i?'lineTo':'moveTo'](Math.cos(a)*r,Math.sin(a)*r);}
   const sg=new THREE.ExtrudeGeometry(s,{depth:.28,bevelEnabled:true,bevelSize:.10,bevelThickness:.10,bevelSegments:2,curveSegments:1}).translate(0,0,-.14),S=new THREE.InstancedMesh(sg,new THREE.MeshToonMaterial({color:0xffd23c,emissive:0x5a3a00,gradientMap:toonGrad}),5),SK=new THREE.InstancedMesh(sg,new THREE.MeshBasicMaterial({color:0x1a0c08,side:THREE.BackSide}),5);SK.userData.ink=1;
   for(const o of[L,S,SK]){o.frustumCulled=false;o.userData.noShadow=1;o.raycast=()=>{};o.visible=false;o.instanceMatrix.setUsage(THREE.DynamicDrawUsage);BOSS.g.add(o);}
-  return GRM={for:BOSS.g,g,H,U,L,S,SK,star:0};}
+  return{for:BOSS.g,g,H,U,L,S,SK,star:0};}
 /* ---- helpers in his frame ---- */
 const grW=v=>v.clone().applyMatrix4(BOSS.g.matrixWorld),grL=v=>v.clone().applyMatrix4(_rgM.copy(BOSS.g.matrixWorld).invert());
 /* a direction in his frame out in the world */
@@ -34831,18 +34834,23 @@ function grQ(y,z){return dvQ(y,z);}
 /* from a to b round his head and not through it: turned about him, out to r at least in between */
 function grWay(a,b,f,r,o){const r0=Math.hypot(a.x,a.z),r1=Math.hypot(b.x,b.z),g=bhLerpA(Math.atan2(a.x,a.z),Math.atan2(b.x,b.z),f),m=Math.sin(Math.PI*f),turn=Math.min(1,Math.abs(bhLerpA(Math.atan2(a.x,a.z),Math.atan2(b.x,b.z),1)-Math.atan2(a.x,a.z))/1.2),q=r0+(r1-r0)*f;const rr=q+Math.max(0,r-q)*m*turn;return(o||new THREE.Vector3()).set(Math.sin(g)*rr,a.y+(b.y-a.y)*f,Math.cos(g)*rr);}
 /* ---- the start ---- */
-function bossGrab(e){const B=BOSS;if(B.grab||B.dead||!fp||fp.inRocket||flight||VIT.down||B.koT)return false;const me=bhMe();if(!me)return false;const M=grMake(),p0=bhP(me.x,me.y,me.z);
+/* which hand, where to, from which side: {h, to, side}. With friends the host works it out for whoever it is (9out-7red) */
+function grPlan(me,p0){const B=BOSS;
   /* which hand: a middle sized one that's free, near, with nothing of him in between; not the one he stands on */
   let h=null,bs=1e9;for(const c of B.hands){if(c.wl||c.a||c.ret||c.drop||c===B.standOn||c.z<1||c.z>4)continue;const d=c.P.distanceTo(p0)+(c.z===2||c.z===3?0:9)+(bhFree(c.L.top==null?c.home:{x:c.L.x,z:c.L.z,y:c.L.top},me)?0:16)+(c.P.distanceTo(p0)<2.4?8:0);if(d<bs){bs=d;h=c;}}
   if(!h)h=B.hands.find(c=>c!==B.standOn&&!c.wl)||B.hands[0];
-  try{if(fp.board)boardOff();if(fp.sit)sofaStand();}catch(x){}fp.roll=null;fp.emote=null;fp.flipT=null;fp.kick=null;fp.wr=null;fp.sj=null;B.fling=null;fp.vy=0;try{petDrop&&PET.carry&&petDrop();}catch(x){}
-  for(const c of B.hands)if(c.a&&c.a.k!=='beat')bhHome(c);h.a=null;h.act=null;const from={P:h.P.clone(),Q:h.Q.clone(),Sc:h.Sc||h.S};h.ret={t:0,d:1e9,s:bhSnap(h)};h.held=1;
   /* where he's thrown: in front, on the side with the fewest hands in the way */
   const H0=new THREE.Vector3(0,16.0,8.6);let to=null,best=-1e9;for(let i=0;i<24;i++){const a=(Math.random()-.5)*1.9,r=17+Math.random()*7,q={x:Math.sin(a)*r,z:Math.cos(a)*r,y:0},P=bhP(q.x,0,q.z);let v=-Math.abs(a)*.4;for(const c of B.hands){if(c===h)continue;const d=grSeg(c.P,H0,P)-BH_SIZE[c.z]*.5;v-=d<1.2?(1.2-d)*3:0;const n=c.P.distanceTo(P)-BH_SIZE[c.z]*.5;v-=n<2?4:0;}if(typeof waterDist==='function'&&waterDist(grW(P).normalize())<2)v-=9;if(v>best){best=v;to={...q,P};}}
-  const f0=grL(fp.p.clone().multiplyScalar(R).add(fp.f)).sub(grL(fp.p.clone().multiplyScalar(R))),u0=grUp(p0);f0.addScaledVector(u0,-f0.dot(u0)).normalize();
   /* the side the camera films from: the one with more air */
   let side=1,sb=-1e9;for(const s of[1,-1]){let v=0;const C=new THREE.Vector3(s*8.5,18,14.5);for(const c of B.hands){if(c===h)continue;const d=grSeg(c.P,C,new THREE.Vector3(0,17,6))-BH_SIZE[c.z]*.45;if(d<1)v-=1-Math.max(-2,d);}if(to.x*s<0)v+=.5;if(v>sb){sb=v;side=s;}}
+  return{h,to,side,H0};}
+/* P: the plan, if it's made already */
+function bossGrab(e,P){const B=BOSS;if(B.grab||B.dead||!fp||fp.inRocket||flight||VIT.down||B.koT)return false;const me=bhMe();if(!me)return false;const M=grMake(),p0=bhP(me.x,me.y,me.z),{h,to,side,H0}=P||grPlan(me,p0);
+  try{if(fp.board)boardOff();if(fp.sit)sofaStand();}catch(x){}fp.roll=null;fp.emote=null;fp.flipT=null;fp.kick=null;fp.wr=null;fp.sj=null;B.fling=null;fp.vy=0;try{petDrop&&PET.carry&&petDrop();}catch(x){}
+  for(const c of B.hands)if(c.a&&c.a.k!=='beat'&&(!COMR.on||c.a.co===COMR.id()))bhHome(c);const from=grTake(h);
+  const f0=grL(fp.p.clone().multiplyScalar(R).add(fp.f)).sub(grL(fp.p.clone().multiplyScalar(R))),u0=grUp(p0);f0.addScaledVector(u0,-f0.dot(u0)).normalize();
   B.grab={t:0,h,e,from,p0,u0,q0:grQ(u0,f0),H0,to,side,snd:{},p:p0.clone(),q:new THREE.Quaternion(),sy:1,cam:null,look:null,up:null,pitch:fp.pitch,mir:h.mir?1:0,r:Math.random()};B.held=1;B.inv=9;B.safeT=B.t+GR.end+1.5;B.roar=null;document.body.classList.add('grabbed');return true;}
+function grTake(h){h.a=null;h.act=null;const from={P:h.P.clone(),Q:h.Q.clone(),Sc:h.Sc||h.S};h.ret={t:0,d:1e9,s:bhSnap(h)};h.held=1;return from;}
 function grSeg(p,a,b){const d=_rgA.copy(b).sub(a),k=Math.max(0,Math.min(1,_rgB.copy(p).sub(a).dot(d)/d.lengthSq()));return _rgB.copy(a).addScaledVector(d,k).distanceTo(p);}
 /* ---- where he is at t ---- */
 function grBody(G,t){const s=dvS,P=G.p,Q=G.q,Up=_rgS.set(0,1,0),qH=G.qH||(G.qH=grQ(new THREE.Vector3(0,1,.10),new THREE.Vector3(0,0,-1))),W=G.W||(G.W=G.H0.clone().add(new THREE.Vector3(-G.side*1.5,4.6,3.4))),T=G.T||(G.T=G.to.P),up1=grUp(T);G.sy=1;
@@ -34858,7 +34866,16 @@ function grBody(G,t){const s=dvS,P=G.p,Q=G.q,Up=_rgS.set(0,1,0),qH=G.qH||(G.qH=g
   return G;}
 /* the hand that holds him: his middle in its grip, its back behind him, the thumb at his chest */
 function grHand(G,t,o){const m=G.mir?1:-1,y=_rgA.set(0,0,-1).applyQuaternion(G.q).clone(),z=_rgA.set(0,1,0).applyQuaternion(G.q).clone().multiplyScalar(m),x=new THREE.Vector3().crossVectors(y,z);o.q=(o.q||new THREE.Quaternion()).setFromRotationMatrix(_rgM.makeBasis(x,y,z));
-  const S=LITTLE.S,c=new THREE.Vector3(-.034*S,.29*S*Math.min(1.25,G.sy),-.05*S).applyQuaternion(G.q).add(G.p);o.p=(o.p||new THREE.Vector3()).set(GR_AX[0],GR_AX[1],GR_AX[2]*m).multiplyScalar(-GR.Sc).applyQuaternion(o.q).add(c);o.y=y;o.x=x;/* through his own eyes: it closes round him from below, not through his head */if(fp&&!fp.tp&&G.t<GR.grab+.2)o.p.addScaledVector(_rgA.set(0,1,0).applyQuaternion(G.q),-.95*(1-dvS(GR.shut,GR.grab+.2,G.t)));return o;}
+  const S=LITTLE.S,c=new THREE.Vector3(-.034*S,.29*S*Math.min(1.25,G.sy),-.05*S).applyQuaternion(G.q).add(G.p);o.p=(o.p||new THREE.Vector3()).set(GR_AX[0],GR_AX[1],GR_AX[2]*m).multiplyScalar(-GR.Sc).applyQuaternion(o.q).add(c);o.y=y;o.x=x;/* through his own eyes: it closes round him from below, not through his head */if(fp&&!fp.tp&&!G.o&&G.t<GR.grab+.2)o.p.addScaledVector(_rgA.set(0,1,0).applyQuaternion(G.q),-.95*(1-dvS(GR.shut,GR.grab+.2,G.t)));return o;}
+/* what you see of the hand t seconds in (M its meshes) */
+function grShow(G,M,t,dt){const s=dvS,h=G.h;
+  const g=M.H[G.mir];M.g.visible=t<GR.let+.62;M.H[0].visible=!G.mir;M.H[1].visible=!!G.mir;M.U.uMir.value=G.mir?-1:1;const N=G.n||(G.n={});if(t<GR.let){grHand(G,t,N);const m=G.last||(G.last={p:new THREE.Vector3(),v:new THREE.Vector3(),q:new THREE.Quaternion()});if(dt>1e-4)m.v.copy(N.p).sub(m.p).divideScalar(dt);m.p.copy(N.p);m.q.copy(N.q);
+      if(t<GR.shut+.02){/* swooping in: from behind him, wide open, and the last bit home */const u=Math.min(1,t/GR.shut),e=u*u*(3-2*u),f=G.from,A=_rgC.copy(N.p).addScaledVector(N.y,2.6*(1-s(.45,1,u)));const p=grWay(f.P,A,e,8.5,_rgS);p.y+=(fp&&fp.tp||G.o?1.6:-3)*Math.sin(Math.PI*u);g.position.copy(p);g.quaternion.copy(f.Q).slerp(N.q,s(0,.8,u));g.scale.setScalar(f.Sc+(GR.Sc-f.Sc)*e);M.U.uG.value=-.16*s(.1,.6,u)*(1-s(.7,1,u));}
+      else{g.position.copy(N.p);g.quaternion.copy(N.q);const k=1+.05*Math.sin(t*33)*(t<GR.roar?.4:1);g.scale.setScalar(GR.Sc);M.U.uG.value=Math.min(1,s(GR.shut-.04,GR.grab+.03,t)*(1+.10*Math.exp(-Math.max(0,t-GR.grab)*9)))+(k-1)*.5;}
+      if(t<GR.shut+.02)M.U.uG.value=Math.max(M.U.uG.value,s(GR.shut-.04,GR.grab+.03,t));}
+  else if(t<GR.let+.62){/* lets go: the fingers fly open, it swings through and turns to its own flat way of floating */const u=t-GR.let,m=G.last,v=_rgA.copy(m.v).clampLength(0,26);g.position.copy(m.p).addScaledVector(v,.16*(1-Math.exp(-u*7)));M.U.uG.value=(1-s(0,.07,u))-.22*s(.03,.1,u)*(1-s(.25,.6,u));
+      const a=G.fl||(G.fl=(()=>{const up=grUp(m.p),x=new THREE.Vector3(1,0,0).applyQuaternion(m.q);x.addScaledVector(up,-x.dot(up)).normalize();return{q:new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,up,new THREE.Vector3().crossVectors(x,up))),yaw:Math.atan2(x.x,x.z)-Math.PI/2};})());g.quaternion.copy(m.q).slerp(a.q,s(.08,.6,u));g.scale.setScalar(GR.Sc+(h.S*bhShapes()[h.own].half/bhShapes().spread.half-GR.Sc)*s(.1,.6,u));}
+  return g;}
 /* ---- every frame (from updateCamera) ---- */
 function grOnce(G,k,f){if(G.snd[k])return;G.snd[k]=1;try{f();}catch(e){if(!window._grE){window._grE=1;console.error('grab',e);}}}
 function grTick(dt){const B=BOSS,G=B.grab,M=GRM,h=G.h,s=dvS;/* the first two in full; after that the lift and the roar go by quicker, and from the sixth quicker still */const n=B.eyes.filter(e=>e.shut).length,q=n>5?2.1:n>2?1.55:1;dt*=G.t<GR.wind||G.t>GR.pop?q:G.t<GR.let?1:Math.min(q,1.25);const t=G.t+=dt;B.inv=9;B.atkT=Math.max(B.atkT,1.5);
@@ -34872,18 +34889,13 @@ function grTick(dt){const B=BOSS,G=B.grab,M=GRM,h=G.h,s=dvS;/* the first two in 
   if(t>GR.pop)grOnce(G,'pop',()=>{sample('move-spring',{g:.9,rate:1.15});sample('pop-large-out',{g:.5,rate:.8});M.star=2.6;});
   grBody(G,Math.min(t,GR.end));
   /* ---- the hand ---- */
-  const g=M.H[G.mir];M.g.visible=t<GR.let+.62;M.H[0].visible=!G.mir;M.H[1].visible=!!G.mir;M.U.uMir.value=G.mir?-1:1;const N=G.n||(G.n={});if(t<GR.let){grHand(G,t,N);const m=G.last||(G.last={p:new THREE.Vector3(),v:new THREE.Vector3(),q:new THREE.Quaternion()});if(dt>1e-4)m.v.copy(N.p).sub(m.p).divideScalar(dt);m.p.copy(N.p);m.q.copy(N.q);
-      if(t<GR.shut+.02){/* swooping in: from behind him, wide open, and the last bit home */const u=Math.min(1,t/GR.shut),e=u*u*(3-2*u),f=G.from,A=_rgC.copy(N.p).addScaledVector(N.y,2.6*(1-s(.45,1,u)));const p=grWay(f.P,A,e,8.5,_rgS);p.y+=(fp.tp?1.6:-3)*Math.sin(Math.PI*u);g.position.copy(p);g.quaternion.copy(f.Q).slerp(N.q,s(0,.8,u));g.scale.setScalar(f.Sc+(GR.Sc-f.Sc)*e);M.U.uG.value=-.16*s(.1,.6,u)*(1-s(.7,1,u));}
-      else{g.position.copy(N.p);g.quaternion.copy(N.q);const k=1+.05*Math.sin(t*33)*(t<GR.roar?.4:1);g.scale.setScalar(GR.Sc);M.U.uG.value=Math.min(1,s(GR.shut-.04,GR.grab+.03,t)*(1+.10*Math.exp(-Math.max(0,t-GR.grab)*9)))+(k-1)*.5;}
-      if(t<GR.shut+.02)M.U.uG.value=Math.max(M.U.uG.value,s(GR.shut-.04,GR.grab+.03,t));}
-  else if(t<GR.let+.62){/* lets go: the fingers fly open, it swings through and turns to its own flat way of floating */const u=t-GR.let,m=G.last,v=_rgA.copy(m.v).clampLength(0,26);g.position.copy(m.p).addScaledVector(v,.16*(1-Math.exp(-u*7)));M.U.uG.value=(1-s(0,.07,u))-.22*s(.03,.1,u)*(1-s(.25,.6,u));
-      const a=G.fl||(G.fl=(()=>{const up=grUp(m.p),x=new THREE.Vector3(1,0,0).applyQuaternion(m.q);x.addScaledVector(up,-x.dot(up)).normalize();return{q:new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,up,new THREE.Vector3().crossVectors(x,up))),yaw:Math.atan2(x.x,x.z)-Math.PI/2};})());g.quaternion.copy(m.q).slerp(a.q,s(.08,.6,u));g.scale.setScalar(GR.Sc+(h.S*bhShapes()[h.own].half/bhShapes().spread.half-GR.Sc)*s(.1,.6,u));}
+  const g=grShow(G,M,t,dt);
   if(t>=GR.let+.62)grGive(G);if(h.held){h.k=.004;h.Sc=1e-4;h.P.copy(g.position);}
   /* ---- him ---- */
   const w=grW(G.p),d=w.clone().normalize();fp.p.copy(d);fp.y=w.length()-R;fp.vy=0;fp.h=fp.y;fp.jy=t<GR.hit?1:0;fp.gnd=t<GR.hit?null:fp.y;fp.swim=false;fp.flipT=null;fp.roll=null;fp.kick=null;fp.dj=1;const f=grD(_rgA.set(0,0,1).applyQuaternion(t<GR.hit&&t>GR.let?G.q0:G.q));f.addScaledVector(d,-f.dot(d));if(f.lengthSq()>1e-6)fp.f.copy(f.normalize());
   grLines(G,t,dt);grCam(G,t,dt);camSky(d.clone().multiplyScalar(R),d);if(t>=GR.end)grEnd(false);}
 /* its place is its own again */
-function grGive(G){const h=G.h;if(!h.held)return;h.held=0;const g=GRM.H[G.mir],a=G.fl||{yaw:0},F=bhF(g.position);h.L.x=F.x;h.L.z=F.z;h.L.y=F.y;h.L.top=F.y+bhShapes()[h.own].top*h.S;h.yaw=a.yaw;h.ti=0;h.ro=0;h.pose=h.own;h.Sc=h.S;h.k=1;h.ret=null;bhHome(h,1.6);GRM.g.visible=false;}
+function grGive(G){const h=G.h;if(!h.held)return;h.held=0;const M=G.M||GRM,g=M.H[G.mir],a=G.fl||{yaw:0},F=bhF(g.position);h.L.x=F.x;h.L.z=F.z;h.L.y=F.y;h.L.top=F.y+bhShapes()[h.own].top*h.S;h.yaw=a.yaw;h.ti=0;h.ro=0;h.pose=h.own;h.Sc=h.S;h.k=1;h.ret=null;bhHome(h,1.6);M.g.visible=false;}
 function grEnd(cut){const B=BOSS,G=B.grab;if(!G)return;grGive(G);GRM.g.visible=false;GRM.L.visible=false;B.grab=null;B.held=0;B.inv=1.5;B.safeT=B.t+1.5;document.body.classList.remove('grabbed');if(!fp)return;fp.up=null;fp.dj=0;fp.sj=null;fp.camL=null;
   if(!cut){fp.y=groundH(fp.p);fp.gnd=fp.y;fp.jy=0;fp.pitch=.25;}B.grOut={t:0,p:camera.position.clone(),q:camera.quaternion.clone()};}
 function grMouth(o){const B=BOSS;return o.set(0,-.045,.075).applyMatrix4(B.hm.matrixWorld).applyMatrix4(_rgM.copy(B.g.matrixWorld).invert());}
@@ -34967,27 +34979,27 @@ const hallNear=F=>fp?fp.p.angleTo(F.up)*R:99;
 /* every frame of the maze (from bossTick, before the hands) */
 function bossHallTick(dt){const B=BOSS,H=HALL;if(!state||!state.maze||typeof MZRD==='object'&&MZRD.on)return;if(!B.live||!B.g||!MZX.doors.length){if(H.st&&!MZX.doors.length)bossHallOff();return;}
   if(H.st!==state||!H.leaves.length||H.d!==MZX.doors){bossHallMake();H.d=MZX.doors;}
-  const cd=camera.position,on=bossOn()&&!B.koMove;
+  const cd=camera.position,inn=bossOn()&&!B.koMove,on=COMR.on?COMR.fight():inn;
   /* the doors */
-  if(!on)H.want=0;else if(!H.want&&MZX.doors.every(D=>hallNear(D.F)>HALL_IN))H.want=1;
+  if(!on)H.want=0;else if(COMR.on){if(COMR.shut())H.want=1;}else if(!H.want&&MZX.doors.every(D=>hallNear(D.F)>HALL_IN))H.want=1;
   if(B.dead&&B.dead<3)H.want=1;const was=B.shut||0;
   if(H.want){if(was<1){if(!was)try{busIn('foe',()=>{sample('whoosh-medium-hard',{g:.7,rate:.6});});}catch(e){}H.v=(H.v||.4)+dt*9;B.shut=Math.min(1,was+H.v*dt);if(B.shut>=1){H.v=0;H.jolt=.5;B.shake=Math.max(B.shake,.75);
         for(const D of MZX.doors){const p=bossToLocal(_hlB.copy(D.F.up).multiplyScalar(R)),f=bhF(p);bhDust(f.x,f.z,1.6,9,1.1,0);bhDust(f.x*.97,f.z*.97,.8,5,.8,0,3);}
-        try{busIn('foe',()=>{sample('cinematic-slam-massive',{g:.75,rate:1.15});sample('impact-deep-hard',{g:1,rate:.7});noise(.5,240,.7,.3,'lowpass');});}catch(e){}if(!H.said){H.said=1;toast('The doors slam shut!',false);}if(on&&H.look0!==state){H.look0=state;H.look=HALL_LOOK;B.roar={t:-.45,d:2.2,k:1};H.lr=0;}}}}
+        try{busIn('foe',()=>{sample('cinematic-slam-massive',{g:.75,rate:1.15});sample('impact-deep-hard',{g:1,rate:.7});noise(.5,240,.7,.3,'lowpass');});}catch(e){}if(!H.said){H.said=1;toast('The doors slam shut!',false);}if(inn&&H.look0!==state){H.look0=state;H.look=HALL_LOOK;B.roar={t:-.45,d:2.2,k:1};H.lr=0;}}}}
   else if(was>0){if(was===1)try{busIn('foe',()=>{sample('bass-rumble-short',{g:.6});noise(1.6,320,3,.08,'bandpass');});}catch(e){}H.v=0;B.shut=Math.max(0,was-dt/1.8);}
   H.jolt=Math.max(0,(H.jolt||0)-dt);{const k=B.shut||0,e=H.want?k:k*k*(3-2*k);hallLeaves(e-.035*Math.sin(H.jolt*38)*H.jolt*2);const v=H.leaves.length&&camera.position.distanceTo(_hlA.copy(B.C).multiplyScalar(R))<110;for(const l of H.leaves)l.m.visible=v;for(const g of H.gaps)g.g.visible=v&&cd.dot(B.C)>0;}
   /* nothing strikes before the doors are shut and you have had your look: a blow in the doorway threw you out again and he went back to sleep */
-  if(on&&!B.dead&&((B.shut||0)<1||H.look>0))B.atkT=Math.max(B.atkT||0,1.6);
-  if(H.look>0){H.look-=dt;if(!on||B.dead||B.grab||!fp||fp.jy&&fp.y>3)H.look=0;else{if(!H.lr&&H.look<HALL_LOOK-.45){H.lr=1;bossSnd('roar',1);B.shake=Math.max(B.shake,.9);}
+  if(inn&&!B.dead&&((B.shut||0)<1||H.look>0))B.atkT=Math.max(B.atkT||0,1.6);
+  if(H.look>0){H.look-=dt;if(!inn||B.dead||B.grab||!fp||fp.jy&&fp.y>3)H.look=0;else{if(!H.lr&&H.look<HALL_LOOK-.45){H.lr=1;bossSnd('roar',1);B.shake=Math.max(B.shake,.9);}
       hallGaze(BOSS_HC,1-Math.exp(-dt*7*Math.min(1,H.look/.5)*Math.min(1,(HALL_LOOK-H.look)/.35+.1)));}}
   /* his end: his last breath blows you clear of his clouds (you fell through them and saw black when they burst), and your eyes stay on him while he goes */
   if(B.dead&&fp&&!fp.inRocket&&bossInRoom()){const p=bossToLocal(_hlB.copy(fp.p).multiplyScalar(R+fp.y)),r=Math.hypot(p.x,p.z);if(!H.bye&&B.dead>.75){H.bye=1;if(r<17){for(const h of B.hands)if(h===B.standOn&&h.drop)h.drop.wait=0;B.shake=1;bossFling(_hlC.set(p.x/(r||1),0,r?p.z/r:1),17,8.5);try{busIn('foe',()=>sample('whoosh-medium-hard',{g:.9,rate:.5}));}catch(e){}}}
     if(H.bye&&B.dead<5.4)hallGaze(BOSS_HC*(1-.9*bossSm(2.5,6,B.dead)),1-Math.exp(-dt*6*Math.min(1,(B.dead-.75)/.4)*Math.min(1,(5.4-B.dead)/.8)));}else if(!B.dead)H.bye=0;
   /* the gaps: a wave a few seconds after the 2nd, 4th and 6th eye */
   const shut=B.eyes.filter(e=>e.shut).length,due=Math.min(3,Math.floor(shut/2));
-  if(!on||B.dead){if(H.q.length||H.wave<due||MZ.mons.some(E=>E.hall))bossHallClear();H.wave=due;H.q=[];}
-  else if(H.wave<due&&!B.held){if(H.t<=0)H.t=.9;else if((H.t-=dt)<=0){H.t=0;H.wave++;const n=mzMany(HALL_WAVE[H.wave-1]);const O=H.gaps.slice().sort((a,b)=>Math.abs(hallNear(a.F)-22)-Math.abs(hallNear(b.F)-22)).slice(0,3+(H.wave>2?1:0));for(const g of O){g.on=1;g.t=0;}for(let i=0;i<n;i++)H.q.push({g:O[i%O.length],t:1.7+.7*Math.floor(i/O.length)+.2*(i%O.length),small:i%2});bossSnd('roar',.5);toast('Something is coming out of the walls!',false);}}
-  for(const g of H.gaps){const go=g.on&&(H.q.some(q=>q.g===g)||g.t<3.2);if(g.on){g.t+=dt;if(!go)g.on=0;}const k0=g.k;g.k=Math.max(0,Math.min(1,g.k+(go?dt/1.2:-dt/1.5)));if(g.k!==k0){const e=g.k*g.k*(3-2*g.k);g.sl.position.set(3.35*e+.02*Math.sin(H.st?g.k*160:0),.015*Math.sin(g.k*120),.80);if((g.snd-=dt)<=0){g.snd=.16;const n=Math.max(0,1-hallNear(g.F)/60);try{busIn('foe',()=>{noise(.22,170+60*Math.random(),1.2,.30*n,'bandpass');noise(.12,900,.8,.05*n,'bandpass');});}catch(e){}const f=bhF(bossToLocal(_hlB.copy(g.F.up).multiplyScalar(R)));if(Math.random()<.5)bhDust(f.x*.96,f.z*.96,.9,3,.5,0);}}
+  if(COMR.g)COMR.gaps(H);else if(!on||B.dead){if(H.q.length||H.wave<due||MZ.mons.some(E=>E.hall))bossHallClear();H.wave=due;H.q=[];}
+  else if(H.wave<due&&!(COMR.on?COMR.held():B.held)){if(H.t<=0)H.t=.9;else if((H.t-=dt)<=0){H.t=0;H.wave++;const n=mzMany(HALL_WAVE[H.wave-1]);const O=H.gaps.slice().sort((a,b)=>Math.abs(hallNear(a.F)-22)-Math.abs(hallNear(b.F)-22)).slice(0,3+(H.wave>2?1:0));for(const g of O){g.on=1;g.t=0;}for(let i=0;i<n;i++)H.q.push({g:O[i%O.length],t:1.7+.7*Math.floor(i/O.length)+.2*(i%O.length),small:i%2});bossSnd('roar',.5);toast('Something is coming out of the walls!',false);}}
+  for(const g of H.gaps){const go=g.on&&(COMR.g||H.q.some(q=>q.g===g)||g.t<3.2);if(g.on){g.t+=dt;if(!go)g.on=0;}const k0=g.k;g.k=Math.max(0,Math.min(1,g.k+(go?dt/1.2:-dt/1.5)));if(g.k!==k0){const e=g.k*g.k*(3-2*g.k);g.sl.position.set(3.35*e+.02*Math.sin(H.st?g.k*160:0),.015*Math.sin(g.k*120),.80);if((g.snd-=dt)<=0){g.snd=.16;const n=Math.max(0,1-hallNear(g.F)/60);try{busIn('foe',()=>{noise(.22,170+60*Math.random(),1.2,.30*n,'bandpass');noise(.12,900,.8,.05*n,'bandpass');});}catch(e){}const f=bhF(bossToLocal(_hlB.copy(g.F.up).multiplyScalar(R)));if(Math.random()<.5)bhDust(f.x*.96,f.z*.96,.9,3,.5,0);}}
     const bl=(B.t*1.3+g.c)%3.1;g.ey.visible=g.k>.25&&bl>.14;g.ey.position.x=.10*Math.sin(B.t*1.7+g.c);}
   for(let i=H.q.length-1;i>=0;i--){const q=H.q[i];q.t-=dt;if(q.t<=0&&q.g.k>.9){const L=mzLevel().en,ok=MZ.mons.reduce((n,E)=>n+(E.hall&&!E.dead?1:0),0)<HALL_MAX*Math.min(2,L);/* on Normal and Hard those that find it full wait their turn */if(!ok&&L>1){q.t=.4;continue;}if(ok&&MZ_TPL)hallMon(q.g,q.small);H.q.splice(i,1);}}}
 /* one comes in: a small quick one or a grown one */
@@ -35225,14 +35237,14 @@ function bhWallPen(L){const B=BOSS;let pen=0;if(B.dead||!B.hands)return 0;for(co
    bhClap(me,anger) starts one (from bhRound), bhClapPose(h,a,K,o) is where they are, as 13i3's bhBeatPose. When it catches you Little is squeezed thin for a moment (BHC.sq). No marks on the floor (the user's rule). ---------- */
 var BHC={LOCK:.34,LEAD:1.75,AHEAD:6.2,next:9,sq:0,pow:null};
 function bhLock(hf){return Math.max(BHC.LOCK,(.88*hf-.1)/5.9+.05);}
-function bhClap(me,A){const B=BOSS,S=BHST;if(B.t<(S.clapT||0)&&S.clapT-B.t<20||B.hands.some(h=>h.a&&h.a.k==='clap'))return false;const up=me.y>1.5;if(Math.random()>(up?.30:.42)+.25*A)return false;const gone=bhGone();
+function bhClap(me,A){const B=BOSS,S=BHST;if(B.t<(S.clapT||0)&&S.clapT-B.t<20||B.hands.some(h=>h.a&&h.a.k==='clap'&&bhHis(h.a)))return false;const up=me.y>1.5;if(Math.random()>(up?.30:.42)+.25*A)return false;const gone=bhGone();
   for(const z of up?[2,1]:[4,3,2]){const C=B.hands.filter(h=>h.z===z&&bhSafe(h,gone)&&bhGap(h.L,me)>3.5).sort((a,b)=>bhGap(a.L,me)-bhGap(b.L,me));if(C.length<2)continue;let a=C[0],b=C.slice(1).find(h=>h.mir!==a.mir)||C[1];const g=gone.slice();g[a.i]=1;if(!bhReachAll(B.hands,g,b.i))continue;
-    const ld=BHC.LEAD*bhTempo()*(up?1.1:1),Tb=BEAT.on?beatMain(BEAT.t+ld):BEAT.t+ld;/* not with another blow: there must always be a way out */if(B.hands.some(h=>h.a&&h.a.k!=='beat'&&h.a.Tb>Tb-.6))return false;const /* one left and one right of where you look, so you see them both */vx=fp.f.dot(B.X),vz=fp.f.dot(B.F),yaw=Math.atan2(-vz,vx);
+    const ld=BHC.LEAD*bhTempo()*(up?1.1:1),Tb=BEAT.on?beatMain(BEAT.t+ld):BEAT.t+ld;/* not with another blow: there must always be a way out */if(B.hands.some(h=>h.a&&h.a.k!=='beat'&&h.a.Tb>Tb-.6&&bhHis(h.a)))return false;const /* one left and one right of where you look, so you see them both */vx=fp.f.dot(B.X),vz=fp.f.dot(B.F),yaw=Math.atan2(-vz,vx);
     /* which one goes left: the nearer way for both */const o=(a.L.x-me.x)*Math.sin(yaw)+(a.L.z-me.z)*Math.cos(yaw),q=(b.L.x-me.x)*Math.sin(yaw)+(b.L.z-me.z)*Math.cos(yaw);if(o<q)[a,b]=[b,a];
     const pr={x:me.x,z:me.z,ty:up?me.y:0,yaw,done:0,up:up?1:0};[a,b].forEach((h,i)=>bhStart(h,{k:'clap',Tb,lead:Tb-BEAT.t,x:me.x,z:me.z,ty:pr.ty,dr:.12*(1-.25*A),H:0,yaw,sd:i?-1:1,pr,hold:.42*(1-.4*A),n:1,rad:bhHalf(z)*.75,len:0,up:pr.up}));
     S.clapT=B.t+(8-3*A)*(.8+.5*Math.random());bossSnd('wind');try{busIn('foe',()=>sample('whoosh-medium-hard',{g:.6,rate:.55}));}catch(e){}return true;}
   return false;}
-function bhClapPose(h,a,K,o){const sm=bossSm,bt=BEAT.t,N=a.Tb-bt,s0=a.s0,p=a.pr,Kp=K.open,Sc=h.S*K[h.own].half/Kp.half,hf=bhHalf(h.z),u=Math.max(0,Math.min(1,1-(N-a.dr)/Math.max(.01,a.L-a.dr))),e=sm(0,.55,u),me=bhMe();
+function bhClapPose(h,a,K,o){const sm=bossSm,bt=BEAT.t,N=a.Tb-bt,s0=a.s0,p=a.pr,Kp=K.open,Sc=h.S*K[h.own].half/Kp.half,hf=bhHalf(h.z),u=Math.max(0,Math.min(1,1-(N-a.dr)/Math.max(.01,a.L-a.dr))),e=sm(0,.55,u),me=bhTo(a,bhMe());
   /* they go where you go, a little behind, and then no more */if(a.sd>0&&N>bhLock(hf)&&me&&p.t!==bt){const dt=Math.min(.1,Math.max(0,bt-(p.t??bt))),k=1-Math.exp(-dt*7);p.t=bt;p.x+=(me.x-p.x)*k;p.z+=(me.z-p.z)*k;if(p.up&&me.y>1.2)p.ty+=(me.y-p.ty)*k;
       const r=Math.hypot(p.x,p.z)||1,r0=BOSS_CLOUD_R+1.5,r1=Math.max(BOSS_ROOM-5,Math.min(BOSS_ROOM-3,Math.hypot(me.x,me.z)-.4));if(!p.up){const f=r<r0?r0/r:r>r1?r1/r:1;p.x*=f;p.z*=f;}}
   a.x=p.x;a.z=p.z;a.ty=p.ty;let fw=N>a.dr?1:N>0?Math.pow(N/a.dr,1.5):0;fw*=BHC.AHEAD*(p.up?.7:1);const nx=Math.sin(p.yaw)*a.sd,nz=Math.cos(p.yaw)*a.sd,touch=Kp.bot*Sc*.9,wide=hf*1.15+1.7,pull=sm(.5,1,u);let off,sq=1,b=0,w=0,ti;
@@ -35838,7 +35850,7 @@ var BSCORE={beat:0.394737,b0:0.05,bar:4,loop:[14.65125,71.49336],on:0.05025,guit
 const BMUS_VOL=.62;
 var BMUS={src:null,g:null,lp:null,id:null,end:null},BBAR={el:null,id:null,hp:-1,max:0,out:0};
 function bossFight(){try{if(!state||!fp||flight)return null;
-  if(state.maze&&BOSS.live&&!BOSS.gone){const left=BOSS.eyes.filter(e=>!e.shut).length;if(BOSS.dead)return{id:'maze',won:1};if(BOSS.mode==='fight'||bossInRoom()&&!BOSS.koT)return{id:'maze',name:'The Red Monster',sub:`${left} of ${BOSS.eyes.length} eyes open`,hp:left,max:BOSS.eyes.length,seg:1};return null;}
+  if(state.maze&&BOSS.live&&!BOSS.gone){const left=BOSS.eyes.filter(e=>!e.shut).length;if(BOSS.dead)return{id:'maze',won:1};if(BOSS.mode==='fight'||!COMR.on&&bossInRoom()&&!BOSS.koT)return{id:'maze',quiet:COMR.on&&COMR.quiet()/* friends fight him, you're elsewhere: the clock runs, no song and no bar */,name:'The Red Monster',sub:`${left} of ${BOSS.eyes.length} eyes open`,hp:left,max:BOSS.eyes.length,seg:1};return null;}
   if(state.sparta&&SP.live&&SP.boss){const B=SP.boss;if(B.dead)return SP.fight?{id:'sparta',won:1}:null;if(SP.fight)return{id:'sparta',name:'The Spartan Champion',sub:'Hit him with your water shot or swing at him',hp:Math.max(0,B.hp),max:B.maxHp};}
   }catch(e){}return null;}
 /* the War Zone's fight: on once he comes after you or you hit him, off when you've been far away (or on the safe spot) for a while */
@@ -35860,12 +35872,12 @@ function bossBar(F){const B=BBAR;if(!B.el){const e=document.createElement('div')
 function bmusStop(secs){const M=BMUS;if(!M.src)return;const A=actx,t=A.currentTime,s=M.src,g=M.g;g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+secs);try{s.stop(t+secs+.05);}catch(e){}M.src=M.g=M.lp=M.id=null;}
 function bmusTick(){const F=bossFight(),A=actx,near=!!(state&&(state.maze||state.sparta));if(!F&&BEAT.on)beatEnd();
   if(!near){if(BMUS.src)bmusStop(1.2);if(SMP.buf['music-boss']&&!BMUS.end){for(const n of['music-boss','music-boss-end']){delete SMP.buf[n];delete SMP.wait[n];}}return;}
-  if(!A||A.state!=='running')return;const buf=smpLoad('music-boss');smpLoad('music-boss-end');
+  if(F&&F.quiet){if(BMUS.src)bmusStop(1.8);return;}if(!A||A.state!=='running')return;const buf=smpLoad('music-boss');smpLoad('music-boss-end');
   if(F&&F.won)return;   /* the last chord: beatWon, 13l2 */
   if(!F){if(BMUS.src)bmusStop(1.8);return;}
   if(!BMUS.src&&buf&&BEAT.on&&BEAT.id===F.id&&!BEAT.end){const s=A.createBufferSource(),g=A.createGain(),lp=A.createBiquadFilter();s.buffer=buf;lp.type='lowpass';lp.frequency.value=20000;lp.Q.value=.5;s.connect(lp).connect(g).connect(musGain);beatJoin(A,s,g,buf,BMUS_VOL);Object.assign(BMUS,{src:s,g,lp,id:F.id});}
   if(BMUS.lp){const m=!$('menuWrap').hidden;if(m!==BMUS.muf){BMUS.muf=m;BMUS.lp.frequency.setTargetAtTime(m?620:20000,A.currentTime,m?.09:.16);BMUS.g.gain.setTargetAtTime(m?BMUS_VOL*.6:BMUS_VOL,A.currentTime,.12);}}else BMUS.muf=false;}
-setInterval(()=>{try{bossBar(bossFight());}catch(e){if(!window._bbErr){window._bbErr=1;console.error(e);}}try{bmusTick();}catch(e){if(!window._bmErr){window._bmErr=1;console.error(e);}}},100);
+setInterval(()=>{try{const F=bossFight();bossBar(F&&F.quiet?null:F);}catch(e){if(!window._bbErr){window._bbErr=1;console.error(e);}}try{bmusTick();}catch(e){if(!window._bmErr){window._bmErr=1;console.error(e);}}},100);
 /* ---------- the boss IS the beat (13l2) ----------
    The user's wish: every beat you hear in the boss song is the boss smashing one of his hands on the floor. BSCORE (13k9, written by
    tools/music/boss_rock.py) says when each slap sounds in the file, with which hand, how strong. Everything here reads one clock:
@@ -35907,14 +35919,14 @@ function beatEnd(){if(BMUS.src&&!BEAT.end)bmusStop(1.8);BEAT.on=0;BEAT.id=null;B
 function beatBegin(id){if(BMUS.src)bmusStop(.12);if(BMUS.end){try{BMUS.end.stop();}catch(e){}}   /* every fight has its own song, from the first slap */
   Object.assign(BEAT,{on:1,id,end:0,src:0,t:-BEAT_LEAD[id],off:99,i:0,j:0,lastA:-9,kA:0,p0:performance.now()/1000+BEAT_LEAD[id]});const D=DRUMMERS[id];if(D&&D.begin)D.begin();try{bmusTick();}catch(e){}}
 /* he's beaten: the last chord's own slaps; it starts a moment later, so his hands can come down on it */
-function beatWon(){Object.assign(BEAT,{end:1,src:0,t:-.17,off:99,i:0,j:0,p0:performance.now()/1000+.17});if(BMUS.src)bmusStop(.07);const A=actx,f=A&&A.state==='running'?SMP.buf['music-boss-end']:null;
-  if(f){const s=A.createBufferSource(),g=A.createGain();s.buffer=f;g.gain.value=BMUS_VOL*1.05;s.connect(g).connect(musGain);BMUS.t0=A.currentTime+.17;s.start(BMUS.t0);BMUS.end=s;s.onended=()=>{BMUS.end=null;};BEAT.src=2;}}
-function beatNow(){const A=actx;if(BEAT.test!=null)return BEAT.test;if((BMUS.src&&BEAT.src===1||BEAT.src===2)&&A&&A.state==='running')return A.currentTime-beatLat(A)-BMUS.t0;return performance.now()/1000-BEAT.p0;}
+function beatWon(){const T=COMR.g?COMR.beat()??-.17:-.17,at=Math.max(0,-T);Object.assign(BEAT,{end:1,src:0,t:T,off:99,i:0,j:0,p0:performance.now()/1000-T});if(BMUS.src)bmusStop(.07);const A=actx,f=A&&A.state==='running'&&!(COMR.on&&COMR.quiet())?SMP.buf['music-boss-end']:null;
+  if(f){const s=A.createBufferSource(),g=A.createGain();s.buffer=f;g.gain.value=BMUS_VOL*1.05;s.connect(g).connect(musGain);BMUS.t0=A.currentTime-T;s.start(A.currentTime+at,Math.max(0,T));BMUS.end=s;s.onended=()=>{BMUS.end=null;};BEAT.src=2;}}
+function beatNow(){const A=actx;if(BEAT.test!=null)return BEAT.test;if(COMR.g){const t=COMR.beat();/* the host's song: 9out-7red */if(t!=null)return t;}if((BMUS.src&&BEAT.src===1||BEAT.src===2)&&A&&A.state==='running')return A.currentTime-beatLat(A)-BMUS.t0;return performance.now()/1000-BEAT.p0;}
 function beatTick(dt){const B=BEAT,F=bossFight();if(!F){if(B.on)beatEnd();return;}
   if(F.won){if(B.on&&!B.end&&B.id===F.id)beatWon();if(!B.on)return;}else if(!B.on||B.id!==F.id||B.end)beatBegin(F.id);
   /* the audio clock moves in steps (up to some 25 ms), so what it says is always a little old: the computer's clock carries it, set by the freshest
      reading seen (off = the largest difference, let down very slowly). A real jump (the sound held up, a hidden tab) is taken at once */
-  const now=performance.now()/1000,r=beatNow(),was=B.t,o=r-now;if(!(o<=B.off&&o>B.off-.06))B.off=o;else B.off-=dt*.002;const t=B.test!=null?r:now+B.off;B.t=t;if(B.src)B.p0=now-t;   /* if the sound stops, the other clock goes on from here */
+  const now=performance.now()/1000,r=beatNow(),was=B.t,o=r-now;if(!(o<=B.off&&o>B.off-.06))B.off=o;else B.off-=dt*(COMR.g?Math.min(.05,B.off-o):.002);const t=B.test!=null?r:now+B.off;B.t=t;if(B.src)B.p0=now-t;   /* if the sound stops, the other clock goes on from here */
   if(t<was-.2||t>was+1.5){if(B.lastA>t)B.lastA=-9;B.i=beatSeek(t);B.j=Math.max(B.i,0);}
   const D=DRUMMERS[B.id];
   while(beatT(B.i)<=t){const i=B.i++,late=t-beatT(i);if(beatK(i)===3){B.lastA=beatT(i);B.kA=1;}if(late<.25){if(D)D.hit(i,late);}}
@@ -88701,7 +88713,7 @@ ARMS.blast=()=>{const k=heldItem(),D=k&&GUN.L[k];return D&&(D.shot||D.cls==='baz
 /* a boss is beaten. mini: one of the Maze's halls */
 ARMS.boss=mini=>{if(!profile)return;st().b=(st().b||0)+1;const w=heldItem();if(ARMS.is(w))ARMS.xp(w,mini?90:260);if(ARMS.onBoss)ARMS.onBoss(mini);saveProfile();};
 {const b0=bossBeaten;bossBeaten=function(id){b0(id);safe(()=>ARMS.boss(0));};
- /* the Red Monster's eyes */const h0=bossHitEye;bossHitEye=function(e,w){const k=heldItem();if(WPN.W[k])ARMS.xp(k,30);return h0(e,w);};}
+ /* the Red Monster's eyes */const h0=bossHitEye;bossHitEye=function(e,w){const k=heldItem();if(WPN.W[k]&&!COMR.ap)ARMS.xp(k,30);return h0(e,w);};}
 /* ================= on the screen: a line in the weapon's place of the hotbar, a small message for a level ================= */
 document.head.insertAdjacentHTML('beforeend',`<style>#hotbar .hs .arB{position:absolute;left:7px;right:7px;bottom:3px;height:4px;border-radius:3px;background:rgba(20,17,43,.28);overflow:hidden;pointer-events:none}#hotbar .hs .arB::after{content:'';position:absolute;inset:0;width:var(--k,0%);background:#ffb52e;border-radius:3px}
 #armUp{position:fixed;left:50%;bottom:132px;z-index:15;display:none;align-items:center;gap:12px;padding:9px 18px 9px 12px;border:3.5px solid #14112b;border-radius:18px;background:#fff6e0;color:#14112b;box-shadow:0 5px 0 #14112b;font:600 16px/1.2 Fredoka,system-ui,sans-serif;pointer-events:none;transform:translateX(-50%)}#armUp.on{display:flex;animation:armUp 3.6s both}#armUp i{font-style:normal;height:46px;display:grid;place-items:center}#armUp i img,#armUp i svg{max-width:96px;height:46px;object-fit:contain}#armUp b{display:block;font-size:20px}#armUp em{font-style:normal;color:#a8321f}
@@ -97678,7 +97690,7 @@ if(fn(globalThis.LINE_WIRE))globalThis.LINE_WIRE(LINE);
    CO.tick = functions(dt) for every frame while a line is open, CO.pulse = functions for four times a second, also in a covered window (a worker's clock: a hidden window draws nothing). CO.when(event, fn): 'start' (role) 'join' (id) 'leave' (id, why) 'look' (id, look) 'rk' (id, rocket) 'say' (id, text) 'there' (he has landed) 'end' (why, role).
    CO.see() = what the screens show (13zy-co-7screen), CO.watch(fn) is told when it changed. CO.now() = the host's clock. CO.C = cleaners. CO.V = this version of the game (build.py writes it): only equal ones play together.
    Kept (CO.S): the code of one's own planet (the same every day, so friends can come back), one's name, the planets visited. Only in the Windows app; elsewhere nothing of this shows (CO.test = 1 before the start: everywhere, for tests). */
-var CO={role:null,id:'h',st:null,why:null,k:0,V:'3702dc292ab5',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
+var CO={role:null,id:'h',st:null,why:null,k:0,V:'be492b9efb7b',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
 {
 const KEY='neon-orbit-friends-settings',MAX=8;
 /* ================= cleaners ================= */
@@ -99565,7 +99577,7 @@ const time=E=>E.role==='boss'?E.tail?E.tail.t:E.bt==='rest'&&E.bite>0?E.bite:E.b
 const pos=E=>{const W=E.wl;if(!W)return[q5(E.p.x),q5(E.p.y),q5(E.p.z),rnd(E.h.x*100),rnd(E.h.y*100),rnd(E.h.z*100),rnd((E.hop||0)*50)];const g=_b.copy(W.x).normalize();return[q5(g.x),q5(g.y),q5(g.z),rnd(W.n.x*200),rnd(W.n.y*200),rnd(W.n.z*200),rnd(W.a*100),rnd(W.th*100),W.c==null?-1:rnd(W.c*100),_c.crossVectors(g,W.n).dot(W.t)>0?1:0];};
 COMZ.info=E=>[rnd((E.sc||1)*100),rnd((E.k||1)*100),rnd((E.spd||1)*100)];
 const send=(k,o,id)=>{CO.send(k,o,k==='mp'?{to:id,u:1}:{to:id});bytes+=JSON.stringify(o).length;};
-const source=()=>{const T=now(),dead=[],live=new Set();for(const E of MZ.mons){if(E.coX||E.hall&&!MZRD.on)continue;if(!E.coId){if(E.dead)continue;E.coId=++ids;byId.set(ids,E);}else if(!E.dead&&!byId.has(E.coId))byId.set(E.coId,E);/* back above ground */live.add(E.coId);if(E.dead){E.coX=1;byId.delete(E.coId);const v=E.vel||E.h;dead.push([E.coId,[E.coId,1,E.part[7]>0?0:1,rnd(v.x*50),rnd(v.y*50),rnd(v.z*50),E.coHit?[...E.coHit].join(''):'']]);}}
+const source=()=>{const T=now(),dead=[],live=new Set();for(const E of MZ.mons){if(E.coX)continue;if(!E.coId){if(E.dead)continue;E.coId=++ids;byId.set(ids,E);}else if(!E.dead&&!byId.has(E.coId))byId.set(E.coId,E);/* back above ground */live.add(E.coId);if(E.dead){E.coX=1;byId.delete(E.coId);const v=E.vel||E.h;dead.push([E.coId,[E.coId,1,E.part[7]>0?0:1,rnd(v.x*50),rnd(v.y*50),rnd(v.z*50),E.coHit?[...E.coHit].join(''):'']]);}}
   for(const[i,E]of byId)if(!live.has(i)){byId.delete(i);dead.push([i,[i,0]]);}
   const memo=new Map(),of=E=>{let m=memo.get(E);if(!m){const s=put(E),j=JSON.stringify(s);if(j!==E.coS){E.coS=j;E.coV=(E.coV||0)+1;}memo.set(E,m={s,t:rnd(time(E)*100),p:null});}return m;};
   for(const q of FR){let g=G.get(q.id);if(!g)G.set(q.id,g=new Map());const N=[],St=[],D=[],P=[];for(const[i,d]of dead)if(g.delete(i))D.push(d);
@@ -99874,6 +99886,144 @@ const over=()=>{/* all of them lie there */if(!co()||!M||!M.k||!VIT.down)return;
  let was='';const m0=mazeTick;mazeTick=function(dt){if(COMZ.on&&MZ.on)safely(evs);m0(dt);const on=COMZ.on,s=on?COMZ.g?'g':'h':'';if(s!==was){const w=was;was=s;V=see=null;told='';mylay=-1;if(on)M=null;else{later=[];const r=MZRD.run;/* the host goes on alone: his own run now, if he has no other */if(MZRD.on&&r&&r.co&&w==='h'&&!MZRN.S().run){r.co=0;MZRN.S().run=r;}if(r)r.cn=0;M=null;}}
   if(!on||!MZ.on){strip();return;}safely(follow,dt);if(host()){safely(over);safely(voting);}if(co()&&FS){if(FS.l!==lay())FS.l=lay();if(host())safely(told2);else safely(floorIn);}safely(strip);};}
 COMZ.deep=()=>JSON.stringify({M:M&&[M.n,M.k,M.d,M.tw],lay:lay(),V:V&&[...V.m],see:!!see,o:FS&&[...FS.o],k:FS&&FS.k,h:FS&&FS.h,H:MZRN.hall()&&MZRN.hall().st,r:MZRD.run&&[MZRD.run.d,MZRD.run.cn,MZRD.run.key||0]});
+}
+/* ---------- playing with friends: the Red Monster for several (13zy-co-9out-7red) ---------- the design: tools/friends/PLAN.md, "Step 3", "The Red Monster"
+   The host's game alone decides; every game draws him with the old code (13i to 13i9c) and hits only its own player. His hands hang in the same places by themselves (the same seed), so only what's drawn by lot goes over the line:
+   - THE SONG: BEAT.t (13l2) is the host's in every game (COMR.beat: his clock, CO.now), so slap i is at the same moment for all and nothing about it needs to be sent but which hand it is. The guest's own song is held to it (servo: at most .6 % faster or slower).
+   - THE HANDS: whatever the host's bhStart gives a hand to do goes out as a job ('xj') some two seconds before it hits, so there is no delay in it. Each of us in the hall has his own row of blows, as many as alone (COMR.round, a.co = whom it's after);
+     a hand that anybody stands on or could go to is never taken away (bhGuard).
+   - EYES: a guest's blow goes to the host ('xh'), who counts it (COMR.need(): 60 % more blows for each further one of us, as many as were ever in there in this fight) and tells all: hit ('xk') or shut ('xe', with who did it and the plan of the grab).
+   - THE GRAB: the one who shut it is taken, in his own game by the old film; the others see the same film (FILMS), worked out from the same plan, with a hand of its own. They go on shooting.
+   - DOWN: he lies there for DOWN seconds and gets up inside with the others; if nobody is left on his feet, the fight is lost: half of the shut eyes open again and all come to outside the door, as alone. Who's outside while the gates are shut: "Go in".
+   - Waves out of the walls: the host's, as all monsters of the maze (9out-4maze). Dizzy ('xd'): whoever parries or is just missed, he's dizzy for all.
+   Messages: xs how it stands (twice a second, and when something changes) · xj jobs · xe an eye shuts · xk an eye is hit · xh a guest's blow · xd dizzy · xr he roars · xl lost. Tests: tools/friends/out.py red... */
+var COMR={on:false,g:false,ap:0,co:null};
+{
+const V3=THREE.Vector3,{num,int,obj}=CO.C,B=BOSS,rnd=Math.round,DOWN=8,_a=new V3(),_b=new V3(),_c=new V3(),fin=x=>typeof x==='number'&&isFinite(x),safely=(f,...a)=>{try{return f(...a);}catch(e){if(!(safely.n>20)){safely.n=(safely.n||0)+1;console.error('friends red',e);}}};
+const nums=(d,a,b)=>Array.isArray(d)&&d.length>=a&&d.length<=b&&d.every(fin),me=()=>COMZ.g?CO.id:'h',code=id=>id==='h'?0:+id,name=n=>n===0?'h':String(n),ME=()=>!!fp&&!fp.inRocket&&bossInRoom();
+const inHall=p=>!!MZ.boss&&MZ.boss.has(mzCellOf(p)),PL=()=>{const L=[];for(const q of COF.PL.values())if(q.fp.p&&(q.lay||0)===0)L.push(q);return L;};
+const tell=(k,d)=>{if(!COMZ.on||COMZ.g)return;for(const id of COT.L.keys())CO.send(k,d,{to:id});};
+COMR.id=me;COMR.in=inHall;
+/* ================= who is in there ================= */
+let UP=[],DN=0,N=0,NEED=1,part=-1,ST=null,stT=0,said='';const SL=new Map();/* one's own row of blows: {atkT, vel, clapT, on, stood, stoodT} */
+const slot=id=>{let s=SL.get(id);if(!s)SL.set(id,s={atkT:2.5,vel:{x:0,z:0,px:0,pz:0,n:1},clapT:0,on:null,stood:null,stoodT:9});return s;};
+/* the hand he stands on */const under=q=>{if(!(q.y>.25)||!B.hands)return null;const W=bossToLocal(_a.copy(q.p).multiplyScalar(R+q.y),new V3());let b=null,bd=.6;for(const h of B.hands){if(h.held||Math.abs(h.P.x-W.x)>7||Math.abs(h.P.z-W.z)>7)continue;const d=Math.abs(bhTopAt(h,W,q.y)-q.y);if(d<bd){bd=d;b=h;}}return b;};
+let ON=new Set();COMR.stands=h=>ON.has(h);
+const count=dt=>{UP=[];DN=0;ON=new Set();if(ME()){if(VIT.down)DN++;else UP.push(me());}for(const q of PL()){const i=inHall(q.p);if(!i){q.rin=0;continue;}q.rin=1;if(q.dn)DN++;else UP.push(q.id);const h=FILMS.has(q.id)?null:under(q);if(h)ON.add(h);if(!COMZ.g){const s=slot(q.id);s.on=h;if(h){s.stood=h;s.stoodT=0;}else s.stoodT+=dt;}}};
+/* where somebody stands (his floor), which way he looks */
+COMR.me=co=>{if(co===me())return bhMe();const q=COF.PL.get(co);return q&&q.fp.p?{x:q.p.dot(B.X)*R,z:q.p.dot(B.F)*R,y:q.y}:null;};
+COMR.view=co=>{if(co===me())return fp?bhView():0;const q=COF.PL.get(co);return q&&q.fp.p?Math.atan2(q.fp.f.dot(B.X),q.fp.f.dot(B.F)):0;};
+/* whom each eye looks at: the nearest of us */
+COMR.eye=(e,own)=>{let b=null,bd=1e9;const c=e.grp?e.grp.getWorldPosition(_b):null;if(!c)return own;if(own&&ME()){b=own;bd=own.distanceTo(c);}for(const q of PL()){if(!q.rin)continue;const w=(q.ew||(q.ew=new V3())).copy(q.p).multiplyScalar(R+q.y+1.45),d=w.distanceTo(c);if(d<bd){bd=d;b=w;}}return b||own;};
+COMR.fight=()=>B.mode==='fight'&&!B.dead;COMR.quiet=()=>!ME();COMR.busy=()=>!!B.dead||!COMZ.g&&(B.mode==='fight'||UP.length>0);COMR.part=()=>part===N;COMR.need=()=>NEED;COMR.held=()=>!!B.held||FILMS.size>0;
+/* the gates shut once all of us are clear of them */
+COMR.shut=()=>COMZ.g?!!(ST&&ST.w):MZX.doors.every(D=>UP.every(id=>{const p=id==='h'?fp.p:COF.PL.get(id).p;return p.angleTo(D.F.up)*R>HALL_IN;}));
+COMR.gaps=H=>{const m=ST&&COMR.fight()?ST.gp:0;H.gaps.forEach((g,i)=>{const on=!!(m>>i&1);if(on&&!g.on){g.on=1;g.t=0;}else if(!on)g.on=0;});};
+/* ================= the host: the fight ================= */
+COMR.mode=()=>{if(COMZ.g||B.dead)return;const n=UP.length;
+  if(B.mode==='sleep'&&n){B.mode='fight';N++;NEED=0;for(const s of SL.values())s.atkT=2.5;B.roarT=6;woke();}
+  else if(B.mode==='fight'&&!n){B.mode='sleep';if(DN){const k=bossRest();tell('xl',k);lost(k);}state0();}
+  if(B.mode==='fight')NEED=Math.max(NEED,Math.ceil(mzHp(1)*(1+.6*(n-1))-1e-6));};
+const woke=()=>{B.roar={t:0,d:2.4,k:1};if(ME()){bossSnd('roar',1);B.shake=.8;toast(B.met?'The Red Monster again! Shut his eyes: hit them up close':'The Red Monster wakes! Climb his hands and hit his eyes up close',true);B.met=1;}};
+const lost=n=>{if(!VIT.down||!VIT.down.red)return;toast('All of you are down'+(n?` · ${n===1?'one of his eyes opens':n+' of his eyes open'} again`:''),false);};
+CO.kind('xl',{from:'host',clean:d=>int(d,0,8),do:d=>{if(COMR.on)lost(d);}});
+/* f with somebody's own row of blows in the place of the host's */
+const row=(id,f)=>{const S=BHST,s=slot(id),k=[S.vel,S.clapT,B.standOn,S.stood,S.stoodT];if(id!=='h'){S.vel=s.vel;S.clapT=s.clapT;B.standOn=s.on;S.stood=s.stood;S.stoodT=s.stoodT;}COMR.co=id;try{return id==='h'?f():COMZ.as(id,f);}finally{if(id!=='h'){s.clapT=S.clapT;[S.vel,S.clapT,B.standOn,S.stood,S.stoodT]=k;}COMR.co=null;}};
+let slam=0;
+COMR.round=dt=>{if(COMZ.g||B.mode!=='fight'||B.dead)return;const ready=(B.shut||0)>=1;slam=ready?slam+dt:0;
+  for(const id of UP){const s=slot(id),q=id==='h'?null:COF.PL.get(id),m=COMR.me(id);if(!m)continue;const v=s.vel;if(id!=='h'&&dt>0){if(v.n){v.n=0;v.px=m.x;v.pz=m.z;}const k=Math.min(1,dt*6);let x=(m.x-v.px)/dt,z=(m.z-v.pz)/dt;const l=Math.hypot(x,z);if(l>8){x*=8/l;z*=8/l;}v.x+=(x-v.x)*k;v.z+=(z-v.z)*k;v.px=m.x;v.pz=m.z;}
+    s.atkT-=dt;/* not before the gates are shut and everybody has had his look at him; not while he's in the air in a fist */if(slam<HALL_LOOK)s.atkT=Math.max(s.atkT,1.6);if(B.dizzy>0)s.atkT=Math.max(s.atkT,B.dizzy+.25);if(id==='h'?B.held:FILMS.has(id))s.atkT=Math.max(s.atkT,1.5);
+    if(s.atkT>0||!BEAT.on||(q?q.ig:playerIgnored()))continue;s.atkT=row(id,()=>{const m=bhMe();return m&&bhRound(m)?bhPause(m):.25;});}
+  B.roarT-=dt;if(B.roarT<=0&&!B.roar){roars(2,.85);B.roarT=9+Math.random()*7;}};
+const roars=(d,g)=>{B.roar={t:0,d,k:1};if(ME())bossSnd('roar',g);tell('xr',[rnd(d*100),rnd(g*100)]);};
+CO.kind('xr',{from:'host',clean:d=>nums(d,2,2)?d:null,do:d=>{if(!COMR.on||B.dead)return;const t=num(d[0],50,400)/100,g=num(d[1],10,100)/100;B.roar={t:0,d:t,k:1};if(ME())bossSnd('roar',g);}});
+/* nothing anybody stands on, or could go to, is taken away */
+{const g0=bhGuard;bhGuard=function(m){if(!COMR.on||COMZ.g)return g0.apply(this,arguments);const S=BHST,k=[B.standOn,S.stood,S.stoodT];let G=null;for(const id of UP){const p=COMR.me(id);if(!p)continue;const s=slot(id),own=id==='h'&&COMR.co===null;if(id!=='h'){B.standOn=s.on;S.stood=s.stood;S.stoodT=s.stoodT;}else if(!own){B.standOn=HOME.on;S.stood=HOME.st;S.stoodT=HOME.t;}const g=g0(p);if(G)for(let i=0;i<g.length;i++)G[i]|=g[i];else G=g;[B.standOn,S.stood,S.stoodT]=k;}return S.guard=G||g0(null);};}
+let HOME={on:null,st:null,t:9};
+/* ================= jobs ================= */
+let JOBS=[],later=[];const c3=v=>rnd(v*1000);
+{const s0=bhStart;bhStart=function(h,a){if(!COMR.on||COMR.ap)return s0(h,a);if(COMZ.g)return;const beat=a.k==='beat';if(!beat)a.co=COMR.co||'h';s0(h,a);if(JOBS.length<60)JOBS.push(beat?[h.i,9,a.i,c3(a.yaw),a.s]:a.k==='clap'?[h.i,8,code(a.co),c3(a.Tb),c3(a.lead),c3(a.pr.x),c3(a.pr.z),c3(a.pr.ty),c3(a.yaw),a.up,c3(a.dr),c3(a.hold),a.sd]:[h.i,a.k,code(a.co),c3(a.Tb),c3(a.lead),c3(a.x),c3(a.z),c3(a.vw),c3(a.vo),c3(a.back),c3(a.ty),a.up,c3(a.dr),c3(a.H),c3(a.yaw),c3(a.hold)]);};}
+{const p0=bhPlan;bhPlan=function(){if(COMR.g)return;return p0.apply(this,arguments);};const c0=bhClap;bhClap=function(){if(COMR.g)return false;return c0.apply(this,arguments);};}
+CO.kind('xj',{from:'host',clean:d=>Array.isArray(d)&&d.length<=62&&fin(d[0])&&fin(d[1])&&d.slice(2).every(j=>nums(j,5,16))?d:null,do:d=>{if(COMR.g&&later.length<20)later.push(d);}});
+let pr=null;const K_=(v,a,b)=>num(v,a*1000,b*1000)/1000;
+const job=j=>{const h=B.hands[int(j[0],0,B.hands.length-1,-1)];if(!h||h.wl||h.held)return;const t=BEAT.t;let a;
+  if(j[1]===9&&j.length===5){const i=int(j[2],0,1e6),Tb=beatT(i);if(!(Tb<t+4)||Tb<t-.05)return;for(const o of B.hands)if(o!==h&&o.a&&o.a.k==='beat'&&o.a.i===i&&!o.a.done){if(o.a.set)bhHome(o);else o.a=null;}a=bhBeatJob(h,i,Tb,int(j[4],1,3));a.yaw=K_(j[3],-9,9);}
+  else{const Tb=j[3]/1000,ld=K_(j[4],.05,4),n=int(j[2],0,7,-1);if(!(Tb<t+4)||Tb<t-.05||n<0)return;const co=name(n);
+    if(j[1]===8&&j.length===13){const x=K_(j[5],-45,45),z=K_(j[6],-45,45),yaw=K_(j[8],-20,20),up=j[9]?1:0,ty=K_(j[7],0,40);if(!pr||pr.Tb!==Tb||pr.co!==co)pr={x,z,ty,yaw,done:0,up,Tb,co};a={k:'clap',Tb,lead:ld,x,z,ty,dr:K_(j[10],.02,1),H:0,yaw,sd:j[12]<0?-1:1,pr,hold:K_(j[11],.05,3),n:1,rad:bhHalf(h.z)*.75,len:0,up};}
+    else if(j[1]>=0&&j[1]<=5&&j.length===16){const k=int(j[1],0,5),up=j[11]?1:0;a={k,Tb,lead:ld,x:K_(j[5],-45,45),z:K_(j[6],-45,45),vw:K_(j[7],-20,20),vo:K_(j[8],-2,2),back:K_(j[9],0,15),ty:K_(j[10],0,40),up,dr:K_(j[12],.02,1),H:K_(j[13],0,15),yaw:K_(j[14],-20,20),hold:K_(j[15],.03,3),n:k===0&&!up?2:1,rad:bhRad(k,up),len:bhLen(k)};}else return;a.co=co;}
+  h.ret=null;COMR.ap=1;try{bhStart(h,a);}finally{COMR.ap=0;}};
+/* the songs' numbers start anew with every fight, and with the last chord */
+const jobs=()=>{if(!later.length)return;if(!BEAT.on||!ST||ST.n!==N||!B.hands.length){if(later.length>10)later.shift();return;}const L=later;later=[];for(const d of L){if(d[0]!==N)continue;if(d[1]!==(BEAT.end?1:0)){if(d[1]&&B.dead<2)later.push(d);continue;}for(const j of d.slice(2))safely(job,j);}};
+/* ================= the song ================= */
+COMR.beat=()=>ST&&ST.b!==null&&COMR.on?(ST.e?1:0)===(BEAT.end||B.dead?1:0)?(CO.now()-ST.b)/1000:null:null;
+let err=0,far=0,rate=1,aT=0;const servo=dt=>{const A=actx,s=BMUS.src;if(!A||!s||BEAT.src!==1||A.state!=='running'||BEAT.test!=null){rate=1;err=0;aT=0;return;}const c=A.currentTime;if(aT)BMUS.t0-=(rate-1)*(c-aT);aT=c;const e=c-beatLat(A)-BMUS.t0-BEAT.t;/* the sound's clock goes in steps: the mean */err+=(e-err)*Math.min(1,dt*3);COMR.err=err;
+  if(Math.abs(err)>.25){if((far+=dt)>.6){far=0;err=0;rate=1;aT=0;bmusStop(.08);BEAT.src=0;}return;}far=0;const r=Math.abs(err)<.004?1:1-Math.max(-.006,Math.min(.006,err*.4));if(Math.abs(r-rate)>.0004){rate=r;s.playbackRate.value=r;}};
+/* ================= his eyes ================= */
+const eyeW=e=>e.grp.getWorldPosition(new V3());let lastE=null;
+/* true: that was all for now (a guest's own blow: the host counts it) */
+COMR.hit=(e,w)=>{if(!COMZ.g||COMR.ap)return false;if(e.shut)return true;bossPow(w);bossSnd('eye');e.blink=.12;B.shake=Math.max(B.shake,.4);CO.send('xh',e.i);return true;};
+CO.kind('xh',{from:'guest',clean:d=>int(d,0,7),do:(i,by)=>{const q=COF.PL.get(by),e=B.eyes&&B.eyes[i],t=performance.now();if(!COMR.on||COMZ.g||!COMR.fight()||!e||e.shut||!q||!q.rin||q.dn||FILMS.has(by)||t-(q.eT||0)<220)return;const w=eyeW(e);if(w.distanceTo(_a.copy(q.p).multiplyScalar(R+q.y+1.15))>BOSS_REACH+e.r*B.hm.scale.x+7)return;q.eT=t;COMR.ap=1;COMR.by=by;try{bossHitEye(e,w);}finally{COMR.ap=0;COMR.by=null;}}});
+/* it takes more */COMR.told=(e,more)=>{if(!COMZ.g)tell('xk',[e.i,e.took,more,code(COMR.by||'h')]);};
+CO.kind('xk',{from:'host',clean:d=>nums(d,4,4)?d:null,do:d=>{const e=COMR.on&&B.eyes[int(d[0],0,7)];if(!e||e.shut)return;e.took=int(d[1],0,999);if(name(d[3])===me()){toast(`Eye hit · ${int(d[2],1,999)} more`,true);return;}const w=eyeW(e);bossPow(w);if(ME())bossSnd('eye');e.blink=.12;if(e.V){e.V.fear=1.3;e.bT=.5;}}});
+/* it shuts: told to all, with the plan of the grab. The last one: no grab */
+const shut=(e,P)=>{tell('xe',[e.i,code(COMR.by||'h'),...(P?[P.h.i,c3(P.to.x),c3(P.to.z),P.side]:[])]);state0();};
+COMR.last=e=>{if(!COMZ.g)shut(e,null);};
+CO.kind('xe',{from:'host',clean:d=>nums(d,2,6)?d:null,do:d=>{const e=COMR.on&&B.live&&B.eyes[int(d[0],0,7)];if(!e||e.shut||B.dead)return;COMR.ap=1;COMR.by=name(int(d[1],0,7));PLAN=d.length===6?d:null;try{e.took=1e6;bossHitEye(e,eyeW(e));e.took=0;}finally{COMR.ap=0;COMR.by=null;PLAN=null;}}});
+/* ================= the grab ================= */
+let PLAN=null;const FILMS=new Map(),POOL=[];COMR.films=FILMS;
+{const g0=bossGrab;bossGrab=function(e){if(!COMR.on)return g0.apply(this,arguments);if(lastE&&lastE.e===e&&performance.now()-lastE.t<200)return lastE.r;const by=COMR.by||me(),own=by===me();let P=null,r=true;
+  if(COMZ.g){if(PLAN){const h=B.hands[int(PLAN[2],0,B.hands.length-1)],x=K_(PLAN[3],-40,40),z=K_(PLAN[4],-40,40);if(h&&!h.wl&&!h.held)P={h,to:{x,z,y:0,P:bhP(x,0,z)},side:PLAN[5]<0?-1:1,H0:new V3(0,16,8.6)};}}
+  else{const m=COMR.me(by);if(m)P=row(by,()=>grPlan(m,bhP(m.x,m.y,m.z)));if(P&&P.h.held)P=null;shut(e,P);}
+  if(own)r=P?g0(e,P):false;else if(P)film(by,P);lastE={e,t:performance.now(),r:own?r:true};return lastE.r;};}
+/* somebody else in his fist */
+const film=(id,P)=>{const q=COF.PL.get(id),m=COMR.me(id);if(!q||!m||FILMS.has(id))return;for(const c of B.hands)if(c.a&&c.a.k!=='beat'&&c.a.co===id)bhHome(c);let M=POOL.find(o=>!o.busy);if(!M||M.for!==B.g){POOL.length=Math.min(POOL.length,7);const i=POOL.indexOf(M);if(i>=0)POOL.splice(i,1);POOL.push(M=grNew());}M.busy=1;
+  const from=grTake(P.h),p0=bhP(m.x,m.y,m.z),u0=grUp(p0),f0=new V3(q.fp.f.dot(B.X),q.fp.f.dot(B.C),q.fp.f.dot(B.F));f0.addScaledVector(u0,-f0.dot(u0));if(f0.lengthSq()<1e-6)f0.set(0,0,1);f0.normalize();
+  FILMS.set(id,{o:1,M,t:0,h:P.h,from,p0,u0,q0:grQ(u0,f0),H0:P.H0,to:P.to,side:P.side,snd:{},p:p0.clone(),q:new THREE.Quaternion(),sy:1,mir:P.h.mir?1:0,r:Math.random()});};
+const filmOff=(id,G)=>{FILMS.delete(id);if(G.M.for===B.g&&B.hands.includes(G.h))grGive(G);G.M.g.visible=false;G.M.busy=0;};
+const films=dt=>{for(const[id,G]of FILMS){const n=B.eyes.filter(e=>e.shut).length,k=n>5?2.1:n>2?1.55:1,q=G.t<GR.wind||G.t>GR.pop?k:G.t<GR.let?1:Math.min(k,1.25),t=G.t+=dt*q,F=COF.PL.get(id);if(G.M.for!==B.g||B.dead||!F||F.dn||t>GR.end){filmOff(id,G);continue;}
+  const near=ME();grOnce(G,'come',()=>near&&sample('whoosh-medium-hard',{g:.5,rate:.75}));if(t>GR.up+.06)grOnce(G,'roar',()=>{B.roar={t:0,d:GR.roar-GR.up+.12,k:1.15};if(near)bossSnd('roar',.8);});if(t>GR.wind+.02)grOnce(G,'throw',()=>near&&sample('whoosh-medium-hard',{g:.7,rate:.95}));
+  if(t>=GR.hit)grOnce(G,'hit',()=>{if(near){B.shake=Math.max(B.shake,.45);sample('impact-heavy-soft',{g:.8});sample('pop-large-in',{g:.4,rate:.6,at:.05});}bhCrack(G.to.x,G.to.z,3.4,G.r*6);bhWave(G.to.x,G.to.z,.8,7.5,.5,0,0);bhDust(G.to.x,G.to.z,1.7,12,.95,0);bhHop(G.to.x,G.to.z,9,1.2);});
+  if(t>GR.pop)grOnce(G,'pop',()=>near&&sample('move-spring',{g:.6,rate:1.15}));
+  grBody(G,Math.min(t,GR.end));const g=grShow(G,G.M,t,dt*q);if(t>=GR.let+.62)grGive(G);if(G.h.held)G.h.P.copy(g.position);}};
+{const d0=bossHandsDraw;bossHandsDraw=function(){if(COMR.on)for(const h of B.hands)if(h.held){h.k=.004;h.Sc=1e-4;}return d0.apply(this,arguments);};}
+/* he sits in the fist, not a tenth of a second behind it */
+{const q=new THREE.Quaternion(),a0=avatarUpdate;avatarUpdate=function(dt){a0(dt);if(!FILMS.size||!COMR.on)return;q.setFromRotationMatrix(B.g.matrixWorld);for(const[id,G]of FILMS){const X=COP.P.get(id);if(!X||!X.g||G.t>GR.end-.1)continue;X.g.position.copy(grW(G.p));X.g.quaternion.copy(G.q).premultiply(q);}};}
+/* ================= dizzy ================= */
+{const d0=bhDizzy;bhDizzy=function(secs,h){if(!COMR.on||COMR.ap)return d0(secs,h);d0(secs,h);const m=h&&h.a&&h.a.stk?1:2,d=[m,h?h.i:-1,rnd(secs*100)];if(COMZ.g)CO.send('xd',d);else tell('xd',d);};}
+const dizzy=(m,i,s)=>{const h=B.hands[i]||null,a=h&&h.a;COMR.ap=1;try{if(a&&a.k!=='beat'&&a.k!=='grab'){const L=a.pr?B.hands.filter(o=>o.a&&o.a.pr===a.pr):[h];if(m===1)for(const o of L){o.a.stk=1;o.a.hold=BOPN.MISS;}else for(const o of L)bhHome(o,.7);}bhDizzy(s,h);if(B.grab)B.dizzy=Math.max(B.dizzy||0,s);}finally{COMR.ap=0;}if(m===1){BOPN.next=B.t+BOPN.WAIT;if(a&&ME())WPN.word(bossLocalToWorld(bhP(a.x,2.6,a.z,_c)),'STUCK!','crit');}else BOPN.pT=Math.max(B.t+BOPN.WAIT,BOPN.pT-B.t<30?BOPN.pT:0);};
+CO.kind('xd',{from:'any',clean:d=>nums(d,3,3)?d:null,do:(d,by)=>{if(!COMR.on||!COMR.fight())return;const m=d[0]===1?1:2,i=int(d[1],-1,B.hands.length-1);if(COMZ.g){dizzy(m,i,num(d[2],50,300)/100);return;}
+  const q=COF.PL.get(by);if(!q||!q.rin||q.dn)return;const t=B.t,n=B.eyes.reduce((n,e)=>n+(e.shut?1:0),0);if(m===1&&(t<BOPN.next&&BOPN.next-t<30||n<BOPN.FROM))return;if(m===2){if(t-(q.pzT??-9)<.4)return;q.pzT=t;}const s=m===1?BOPN.MISS:t<BOPN.pT&&BOPN.pT-t<30?1:BOPN.PARRY;dizzy(m,i,s);for(const id of COT.L.keys())if(id!==by)CO.send('xd',[m,i,rnd(s*100)],{to:id});}});
+{const s0=bossSquash;bossSquash=function(){if(COMZ.g)return;return s0.apply(this,arguments);};}
+/* those out of his walls: their size, and that they bite as such */
+{const i0=COMZ.info;COMZ.info=E=>E.hall&&!MZRD.on?[...i0(E),'r',rnd((E.dmg||1)*100)]:i0(E);const m0=COMZ.make;COMZ.make=(a,E)=>{m0(a,E);if(MZRD.on||a[3]!=='r')return;E.hall=1;E.sc=int(a[0],40,400)/100;E.dmg=num(a[4],10,400)/100;};}
+/* ================= how it stands ================= */
+const state0=()=>{stT=0;};
+const put=()=>({n:N,m:B.mode==='fight'?1:0,b:BEAT.on&&(BEAT.id==='maze')?rnd(CO.now()-BEAT.t*1000):null,e:BEAT.end?1:0,T:rnd(CO.now()),t:rnd(B.t*1000),y:B.eyes.reduce((s,e)=>s|(e.shut?1<<e.i:0),0),k:B.eyes.map(e=>e.took||0),w:HALL.want?1:0,gp:HALL.gaps.reduce((s,g,i)=>s|(g.on&&(HALL.q.some(q=>q.g===g)||g.t<3.2)?1<<i:0),0),d:rnd((B.dead||0)*100),h:NEED,c:(BHST.wear||[0,0]).map(v=>rnd(v*10)),z:rnd((B.dizzy||0)*100)});
+const send=dt=>{if(JOBS.length){tell('xj',[N,BEAT.end?1:0,...JOBS]);JOBS=[];}stT-=dt;const s=put(),j=[s.n,s.m,s.b===null?0:1,s.e,s.y,s.w,s.gp,s.h,s.d?1:0].join();/* his song jumped (the sound was held up) */const jump=s.b!==null&&Math.abs(s.b-(send.b??0))>12;if(stT>0&&j===said&&!jump)return;stT=B.mode==='fight'||B.dead?.5:2;said=j;send.b=s.b;tell('xs',s);};
+CO.kind('xs',{from:'host',clean:d=>{d=obj(d);if(!d||!Array.isArray(d.k)||d.k.length>8||!Array.isArray(d.c))return null;return{n:int(d.n,0,1e9),m:d.m?1:0,b:fin(d.b)?d.b:null,e:d.e?1:0,T:num(d.T,0,1e15),t:num(d.t,0,1e10),y:int(d.y,0,255),k:d.k.map(v=>int(v,0,999)),w:d.w?1:0,gp:int(d.gp,0,63),d:num(d.d,0,2000)/100,h:int(d.h,0,999),c:[num(d.c[0],0,1e5)/10,num(d.c[1],0,1e5)/10],z:num(d.z,0,300)/100};},do:d=>{if(d.b!==null&&Math.abs(CO.now()-d.b)>2e7)d.b=null;ST=d;fresh=1;}});
+let fresh=0;
+const take=()=>{fresh=0;const s=ST;NEED=s.h;if(B.dead)return;if(s.n!==N){N=s.n;later=later.filter(d=>d[0]>=N);}
+  for(const e of B.eyes){const on=!!(s.y>>e.i&1);e.took=s.k[e.i]||0;if(on===!!e.shut)continue;e.shut=on;e.lids[0].material=e.lids[1].material=on?B.lidShut:B.lid||e.lids[0].material;}
+  if(BHST.wear)for(const i of[0,1])if(Math.abs(BHST.wear[i]-s.c[i])>1.5)BHST.wear[i]=s.c[i];
+  if(s.d>0){/* I came when he was already beaten */bossDie();B.dead=Math.max(.001,s.d);return;}
+  const m=s.m?'fight':'sleep';if(m!==B.mode){B.mode=m;if(s.m){B.shake=.8;woke();}else for(const h of B.hands)if(h.a&&h.a.k!=='grab')bhHome(h);}
+  if(!s.z)B.dizzy=Math.min(B.dizzy||0,.4);};
+/* ================= down, and up again ================= */
+COMR.ko=()=>{hpDown();if(!VIT.down)return true;VIT.down.red=1;VIT.down.until=performance.now()/1000+DOWN;B.fling=null;toast(`Knocked out · up again in ${DOWN} s`,false);return true;};
+{const t0=hpDownTick;hpDownTick=function(dt){const D=VIT.down;if(!D||!D.red)return t0.apply(this,arguments);if(!D.moved&&D.t+dt>.95&&performance.now()/1000<D.until&&COMR.on&&COMR.fight()&&(COF.PL.size&&PL().some(q=>q.rin)))D.t=.95-dt;const tt=toast;toast=()=>{};try{return t0.apply(this,arguments);}finally{toast=tt;}};
+ const w0=hpWake;hpWake=function(){const D=VIT.down;if(!D||!D.red||!state||!state.maze||!B.live)return w0.apply(this,arguments);const L=COMR.on&&(COMR.fight()||B.dead)?PL().filter(q=>q.rin):[];if(!L.length&&!B.dead)bossKOMove();else inside(L[0]&&L[0].p);profile.hp=rnd(hpMax()*.75);VIT.inv=2.5;fp.lp=null;fp.kick=null;fp.up=fp.p.clone();saveProfile();};}
+/* on the floor of his hall, beside a friend, clear of the clouds, the walls and the two places of the beat */
+const inside=p=>{let b=null,bd=-1e9;const m=p?{x:p.dot(B.X)*R,z:p.dot(B.F)*R}:{x:0,z:24};for(let i=0;i<24;i++){const a=Math.random()*6.283,d=2+Math.random()*7;let x=m.x+Math.sin(a)*d,z=m.z+Math.cos(a)*d;const l=Math.hypot(x,z)||1,k=l<BOSS_CLOUD_R+5?(BOSS_CLOUD_R+5)/l:l>BOSS_ROOM-7?(BOSS_ROOM-7)/l:1;x*=k;z*=k;let v=-Math.hypot(x-m.x,z-m.z)*.3+Math.min(6,Math.hypot(Math.abs(x)-BH_SPOT.x,z-BH_SPOT.z))*2;for(const h of B.hands)if(h.L.y<4)v-=Math.max(0,bhHalf(h.z)+1-Math.hypot(h.L.x-x,h.L.z-z))*2;if(v>bd){bd=v;b=[x,z];}}
+  const w=bossWorld(b[0],0,b[1],new V3());MZRN.stand(w,_c.copy(B.C).multiplyScalar(R));fp.y=groundH(fp.p);};
+/* the way in while the gates are shut */
+let TH=null;const gates=()=>{if(!COMR.on){if(TH){for(const h of TH.L)h.off();TH=null;}return;}if(TH&&TH.d===MZ.doors)return;if(TH)for(const h of TH.L)h.off();TH={d:MZ.doors,L:(MZ.doors||[]).map(D=>MZRN.add({p:mzCellDir(D.n,new V3()).clone().lerp(mzCellDir(D.c,new V3()),.25).normalize().multiplyScalar(R),r:3,t:()=>COMR.on&&COMR.fight()&&(B.shut||0)>.5&&fp&&!bossInRoom()&&!VIT.down?'Go in':null,use(){const p=mzCellDir(D.c,new V3()).clone();MZRN.stand(p.multiplyScalar(R),_c.copy(B.C).multiplyScalar(R));VIT.inv=Math.max(VIT.inv||0,1.5);}}))};};
+/* ================= every frame ================= */
+const off=()=>{for(const[id,G]of FILMS)filmOff(id,G);SL.clear();JOBS=[];later=[];ST=null;said='';ON=new Set();if(COMR.was==='g'&&BEAT.on&&!BEAT.src)BEAT.p0=performance.now()/1000-BEAT.t;if(BMUS.src&&rate!==1){BMUS.src.playbackRate.value=1;rate=1;}for(const h of B.hands||[])if(h.a)h.a.co=undefined;};
+{const t0=bossTick;bossTick=function(dt){const on=COMZ.on&&!MZRD.on&&!!B.live&&!!B.g&&!B.gone;if(on!==COMR.on||COMR.g!==(on&&COMZ.g)){safely(off);COMR.on=on;COMR.g=on&&COMZ.g;COMR.was=COMR.g?'g':'h';if(on)part=-1;if(on&&!COMZ.g)N=Math.max(N,1);safely(gates);}
+  if(!on)return t0(dt);COMR.co=null;safely(count,dt);const T=B.t;if(COMZ.g){if(fresh)safely(take);if(B.mode==='fight'||B.dead)safely(jobs);}else HOME={on:B.standOn,st:BHST.stood,t:BHST.stoodT};
+  t0(dt);if(B.gone)return;if(B.t===T)B.t+=dt;if(COMZ.g&&ST){const d=ST.t/1000+(CO.now()-ST.T)/1000-B.t;if(Math.abs(d)>2)B.t+=d;else B.t+=Math.max(-dt*.5,Math.min(dt*.5,d));}
+  if(COMR.fight()&&ME()&&!VIT.down)part=N;safely(films,dt);if(COMZ.g){safely(servo,dt);for(const E of MZ.mons)if(E.hall&&E.mdl&&!E.scd){E.mdl.root.scale.setScalar(E.sc||1);E.scd=1;}}else safely(send,dt);safely(gates);};}
+COMR.stat=()=>({on:COMR.on,g:COMR.g,n:N,m:B.mode,up:UP,dn:DN,need:NEED,eyes:B.eyes&&B.eyes.map(e=>e.shut?1:0).join(''),took:B.eyes&&B.eyes.map(e=>e.took||0),t:BEAT.on?+BEAT.t.toFixed(3):null,end:BEAT.end,bt:+(B.t||0).toFixed(2),shut:+(B.shut||0).toFixed(2),film:[...FILMS.keys()],grab:!!B.grab,dead:+(B.dead||0).toFixed(1),paid:B.paid?1:0,part:part===N,err:COMR.err==null?null:+COMR.err.toFixed(4),dizzy:+(B.dizzy||0).toFixed(1),hall:MZ.mons.filter(E=>E.hall&&!E.dead).length,down:!!VIT.down});
 }
 /* ---------- your companion sits down with you (12q5b: the marmot or the alien) ----------
    You sit down on a chair, sofa or bench: he runs up, hops onto a free seat near yours (your own table first, facing you if he can) and sits; you get up: he hops down again. While you eat he watches your fork, mouth open.

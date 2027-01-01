@@ -56,7 +56,7 @@ ARMS.blast=()=>{const k=heldItem(),D=k&&GUN.L[k];return D&&(D.shot||D.cls==='baz
 /* a boss is beaten. mini: one of the Maze's halls */
 ARMS.boss=mini=>{if(!profile)return;st().b=(st().b||0)+1;const w=heldItem();if(ARMS.is(w))ARMS.xp(w,mini?90:260);if(ARMS.onBoss)ARMS.onBoss(mini);saveProfile();};
 {const b0=bossBeaten;bossBeaten=function(id){b0(id);safe(()=>ARMS.boss(0));};
- /* the Red Monster's eyes */const h0=bossHitEye;bossHitEye=function(e,w){const k=heldItem();if(WPN.W[k])ARMS.xp(k,30);return h0(e,w);};}
+ /* the Red Monster's eyes */const h0=bossHitEye;bossHitEye=function(e,w){const k=heldItem();if(WPN.W[k]&&!COMR.ap)ARMS.xp(k,30);return h0(e,w);};}
 /* ================= on the screen: a line in the weapon's place of the hotbar, a small message for a level ================= */
 document.head.insertAdjacentHTML('beforeend',`<style>#hotbar .hs .arB{position:absolute;left:7px;right:7px;bottom:3px;height:4px;border-radius:3px;background:rgba(20,17,43,.28);overflow:hidden;pointer-events:none}#hotbar .hs .arB::after{content:'';position:absolute;inset:0;width:var(--k,0%);background:#ffb52e;border-radius:3px}
 #armUp{position:fixed;left:50%;bottom:132px;z-index:15;display:none;align-items:center;gap:12px;padding:9px 18px 9px 12px;border:3.5px solid #14112b;border-radius:18px;background:#fff6e0;color:#14112b;box-shadow:0 5px 0 #14112b;font:600 16px/1.2 Fredoka,system-ui,sans-serif;pointer-events:none;transform:translateX(-50%)}#armUp.on{display:flex;animation:armUp 3.6s both}#armUp i{font-style:normal;height:46px;display:grid;place-items:center}#armUp i img,#armUp i svg{max-width:96px;height:46px;object-fit:contain}#armUp b{display:block;font-size:20px}#armUp em{font-style:normal;color:#a8321f}

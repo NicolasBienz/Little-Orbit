@@ -5,14 +5,14 @@
    bhClap(me,anger) starts one (from bhRound), bhClapPose(h,a,K,o) is where they are, as 13i3's bhBeatPose. When it catches you Little is squeezed thin for a moment (BHC.sq). No marks on the floor (the user's rule). ---------- */
 var BHC={LOCK:.34,LEAD:1.75,AHEAD:6.2,next:9,sq:0,pow:null};
 function bhLock(hf){return Math.max(BHC.LOCK,(.88*hf-.1)/5.9+.05);}
-function bhClap(me,A){const B=BOSS,S=BHST;if(B.t<(S.clapT||0)&&S.clapT-B.t<20||B.hands.some(h=>h.a&&h.a.k==='clap'))return false;const up=me.y>1.5;if(Math.random()>(up?.30:.42)+.25*A)return false;const gone=bhGone();
+function bhClap(me,A){const B=BOSS,S=BHST;if(B.t<(S.clapT||0)&&S.clapT-B.t<20||B.hands.some(h=>h.a&&h.a.k==='clap'&&bhHis(h.a)))return false;const up=me.y>1.5;if(Math.random()>(up?.30:.42)+.25*A)return false;const gone=bhGone();
   for(const z of up?[2,1]:[4,3,2]){const C=B.hands.filter(h=>h.z===z&&bhSafe(h,gone)&&bhGap(h.L,me)>3.5).sort((a,b)=>bhGap(a.L,me)-bhGap(b.L,me));if(C.length<2)continue;let a=C[0],b=C.slice(1).find(h=>h.mir!==a.mir)||C[1];const g=gone.slice();g[a.i]=1;if(!bhReachAll(B.hands,g,b.i))continue;
-    const ld=BHC.LEAD*bhTempo()*(up?1.1:1),Tb=BEAT.on?beatMain(BEAT.t+ld):BEAT.t+ld;/* not with another blow: there must always be a way out */if(B.hands.some(h=>h.a&&h.a.k!=='beat'&&h.a.Tb>Tb-.6))return false;const /* one left and one right of where you look, so you see them both */vx=fp.f.dot(B.X),vz=fp.f.dot(B.F),yaw=Math.atan2(-vz,vx);
+    const ld=BHC.LEAD*bhTempo()*(up?1.1:1),Tb=BEAT.on?beatMain(BEAT.t+ld):BEAT.t+ld;/* not with another blow: there must always be a way out */if(B.hands.some(h=>h.a&&h.a.k!=='beat'&&h.a.Tb>Tb-.6&&bhHis(h.a)))return false;const /* one left and one right of where you look, so you see them both */vx=fp.f.dot(B.X),vz=fp.f.dot(B.F),yaw=Math.atan2(-vz,vx);
     /* which one goes left: the nearer way for both */const o=(a.L.x-me.x)*Math.sin(yaw)+(a.L.z-me.z)*Math.cos(yaw),q=(b.L.x-me.x)*Math.sin(yaw)+(b.L.z-me.z)*Math.cos(yaw);if(o<q)[a,b]=[b,a];
     const pr={x:me.x,z:me.z,ty:up?me.y:0,yaw,done:0,up:up?1:0};[a,b].forEach((h,i)=>bhStart(h,{k:'clap',Tb,lead:Tb-BEAT.t,x:me.x,z:me.z,ty:pr.ty,dr:.12*(1-.25*A),H:0,yaw,sd:i?-1:1,pr,hold:.42*(1-.4*A),n:1,rad:bhHalf(z)*.75,len:0,up:pr.up}));
     S.clapT=B.t+(8-3*A)*(.8+.5*Math.random());bossSnd('wind');try{busIn('foe',()=>sample('whoosh-medium-hard',{g:.6,rate:.55}));}catch(e){}return true;}
   return false;}
-function bhClapPose(h,a,K,o){const sm=bossSm,bt=BEAT.t,N=a.Tb-bt,s0=a.s0,p=a.pr,Kp=K.open,Sc=h.S*K[h.own].half/Kp.half,hf=bhHalf(h.z),u=Math.max(0,Math.min(1,1-(N-a.dr)/Math.max(.01,a.L-a.dr))),e=sm(0,.55,u),me=bhMe();
+function bhClapPose(h,a,K,o){const sm=bossSm,bt=BEAT.t,N=a.Tb-bt,s0=a.s0,p=a.pr,Kp=K.open,Sc=h.S*K[h.own].half/Kp.half,hf=bhHalf(h.z),u=Math.max(0,Math.min(1,1-(N-a.dr)/Math.max(.01,a.L-a.dr))),e=sm(0,.55,u),me=bhTo(a,bhMe());
   /* they go where you go, a little behind, and then no more */if(a.sd>0&&N>bhLock(hf)&&me&&p.t!==bt){const dt=Math.min(.1,Math.max(0,bt-(p.t??bt))),k=1-Math.exp(-dt*7);p.t=bt;p.x+=(me.x-p.x)*k;p.z+=(me.z-p.z)*k;if(p.up&&me.y>1.2)p.ty+=(me.y-p.ty)*k;
       const r=Math.hypot(p.x,p.z)||1,r0=BOSS_CLOUD_R+1.5,r1=Math.max(BOSS_ROOM-5,Math.min(BOSS_ROOM-3,Math.hypot(me.x,me.z)-.4));if(!p.up){const f=r<r0?r0/r:r>r1?r1/r:1;p.x*=f;p.z*=f;}}
   a.x=p.x;a.z=p.z;a.ty=p.ty;let fw=N>a.dr?1:N>0?Math.pow(N/a.dr,1.5):0;fw*=BHC.AHEAD*(p.up?.7:1);const nx=Math.sin(p.yaw)*a.sd,nz=Math.cos(p.yaw)*a.sd,touch=Kp.bot*Sc*.9,wide=hf*1.15+1.7,pull=sm(.5,1,u);let off,sq=1,b=0,w=0,ti;

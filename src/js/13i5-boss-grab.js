@@ -16,7 +16,8 @@ vec3 grP(vec3 p){p.z*=uMir;float k=uG,th=smoothstep(-.050,-.072,p.z)*smoothstep(
 vec3 grN(vec3 p,vec3 n){vec3 t=normalize(cross(n,abs(n.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.))),b=cross(n,t);vec3 o=grP(p);vec3 r=cross(grP(p+t*.002)-o,grP(p+b*.002)-o);return length(r)>1e-12?normalize(r):n;}
 `;
 const GR_AX=[.004,-.092,0];/* the middle of his grip in the hand's own numbers */
-function grMake(){if(GRM&&GRM.for===BOSS.g)return GRM;const K=bhShapes().spread,U={uG:{value:0},uMir:{value:1}},g=new THREE.Group();g.visible=false;
+function grMake(){return GRM&&GRM.for===BOSS.g?GRM:GRM=grNew();}
+function grNew(){const K=bhShapes().spread,U={uG:{value:0},uMir:{value:1}},g=new THREE.Group();g.visible=false;
   const skin=new THREE.MeshToonMaterial({color:new THREE.Color('#c72a1d'),emissive:0x4a0c08,gradientMap:toonGrad});skin.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.vertexShader=GR_GLSL+sh.vertexShader.replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nobjectNormal=grN(position,normal);').replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed=grP(transformed);');};skin.customProgramCacheKey=()=>'bossgrip';
   const ink=new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:U,vertexShader:GR_GLSL+`void main(){vec4 mv=modelViewMatrix*vec4(grP(position),1.);mv.xyz+=normalize(normalMatrix*grN(position,normal))*clamp(-mv.z*.0026,.012,.22);gl_Position=projectionMatrix*mv;}`,fragmentShader:'void main(){gl_FragColor=vec4(.03,.01,.01,1.);}'});
   const H=[0,1].map(m=>{const b=new THREE.Mesh(K.geo[m][0],skin),k=new THREE.Mesh(K.geo[m][0],ink);k.userData.ink=1;k.userData.noShadow=1;b.userData.recvShadow=1;for(const o of[b,k]){o.frustumCulled=false;o.raycast=()=>{};}const q=new THREE.Group();q.add(b,k);g.add(q);return q;});BOSS.g.add(g);
@@ -24,7 +25,7 @@ function grMake(){if(GRM&&GRM.for===BOSS.g)return GRM;const K=bhShapes().spread,
   const lm=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.8,depthWrite:false}),L=new THREE.InstancedMesh(new THREE.CylinderGeometry(.5,.08,1,5,1),lm,26),s=new THREE.Shape();for(let i=0;i<10;i++){const a=i*Math.PI/5+Math.PI/2,r=i%2?.42:1;s[i?'lineTo':'moveTo'](Math.cos(a)*r,Math.sin(a)*r);}
   const sg=new THREE.ExtrudeGeometry(s,{depth:.28,bevelEnabled:true,bevelSize:.10,bevelThickness:.10,bevelSegments:2,curveSegments:1}).translate(0,0,-.14),S=new THREE.InstancedMesh(sg,new THREE.MeshToonMaterial({color:0xffd23c,emissive:0x5a3a00,gradientMap:toonGrad}),5),SK=new THREE.InstancedMesh(sg,new THREE.MeshBasicMaterial({color:0x1a0c08,side:THREE.BackSide}),5);SK.userData.ink=1;
   for(const o of[L,S,SK]){o.frustumCulled=false;o.userData.noShadow=1;o.raycast=()=>{};o.visible=false;o.instanceMatrix.setUsage(THREE.DynamicDrawUsage);BOSS.g.add(o);}
-  return GRM={for:BOSS.g,g,H,U,L,S,SK,star:0};}
+  return{for:BOSS.g,g,H,U,L,S,SK,star:0};}
 /* ---- helpers in his frame ---- */
 const grW=v=>v.clone().applyMatrix4(BOSS.g.matrixWorld),grL=v=>v.clone().applyMatrix4(_rgM.copy(BOSS.g.matrixWorld).invert());
 /* a direction in his frame out in the world */
@@ -35,18 +36,23 @@ function grQ(y,z){return dvQ(y,z);}
 /* from a to b round his head and not through it: turned about him, out to r at least in between */
 function grWay(a,b,f,r,o){const r0=Math.hypot(a.x,a.z),r1=Math.hypot(b.x,b.z),g=bhLerpA(Math.atan2(a.x,a.z),Math.atan2(b.x,b.z),f),m=Math.sin(Math.PI*f),turn=Math.min(1,Math.abs(bhLerpA(Math.atan2(a.x,a.z),Math.atan2(b.x,b.z),1)-Math.atan2(a.x,a.z))/1.2),q=r0+(r1-r0)*f;const rr=q+Math.max(0,r-q)*m*turn;return(o||new THREE.Vector3()).set(Math.sin(g)*rr,a.y+(b.y-a.y)*f,Math.cos(g)*rr);}
 /* ---- the start ---- */
-function bossGrab(e){const B=BOSS;if(B.grab||B.dead||!fp||fp.inRocket||flight||VIT.down||B.koT)return false;const me=bhMe();if(!me)return false;const M=grMake(),p0=bhP(me.x,me.y,me.z);
+/* which hand, where to, from which side: {h, to, side}. With friends the host works it out for whoever it is (9out-7red) */
+function grPlan(me,p0){const B=BOSS;
   /* which hand: a middle sized one that's free, near, with nothing of him in between; not the one he stands on */
   let h=null,bs=1e9;for(const c of B.hands){if(c.wl||c.a||c.ret||c.drop||c===B.standOn||c.z<1||c.z>4)continue;const d=c.P.distanceTo(p0)+(c.z===2||c.z===3?0:9)+(bhFree(c.L.top==null?c.home:{x:c.L.x,z:c.L.z,y:c.L.top},me)?0:16)+(c.P.distanceTo(p0)<2.4?8:0);if(d<bs){bs=d;h=c;}}
   if(!h)h=B.hands.find(c=>c!==B.standOn&&!c.wl)||B.hands[0];
-  try{if(fp.board)boardOff();if(fp.sit)sofaStand();}catch(x){}fp.roll=null;fp.emote=null;fp.flipT=null;fp.kick=null;fp.wr=null;fp.sj=null;B.fling=null;fp.vy=0;try{petDrop&&PET.carry&&petDrop();}catch(x){}
-  for(const c of B.hands)if(c.a&&c.a.k!=='beat')bhHome(c);h.a=null;h.act=null;const from={P:h.P.clone(),Q:h.Q.clone(),Sc:h.Sc||h.S};h.ret={t:0,d:1e9,s:bhSnap(h)};h.held=1;
   /* where he's thrown: in front, on the side with the fewest hands in the way */
   const H0=new THREE.Vector3(0,16.0,8.6);let to=null,best=-1e9;for(let i=0;i<24;i++){const a=(Math.random()-.5)*1.9,r=17+Math.random()*7,q={x:Math.sin(a)*r,z:Math.cos(a)*r,y:0},P=bhP(q.x,0,q.z);let v=-Math.abs(a)*.4;for(const c of B.hands){if(c===h)continue;const d=grSeg(c.P,H0,P)-BH_SIZE[c.z]*.5;v-=d<1.2?(1.2-d)*3:0;const n=c.P.distanceTo(P)-BH_SIZE[c.z]*.5;v-=n<2?4:0;}if(typeof waterDist==='function'&&waterDist(grW(P).normalize())<2)v-=9;if(v>best){best=v;to={...q,P};}}
-  const f0=grL(fp.p.clone().multiplyScalar(R).add(fp.f)).sub(grL(fp.p.clone().multiplyScalar(R))),u0=grUp(p0);f0.addScaledVector(u0,-f0.dot(u0)).normalize();
   /* the side the camera films from: the one with more air */
   let side=1,sb=-1e9;for(const s of[1,-1]){let v=0;const C=new THREE.Vector3(s*8.5,18,14.5);for(const c of B.hands){if(c===h)continue;const d=grSeg(c.P,C,new THREE.Vector3(0,17,6))-BH_SIZE[c.z]*.45;if(d<1)v-=1-Math.max(-2,d);}if(to.x*s<0)v+=.5;if(v>sb){sb=v;side=s;}}
+  return{h,to,side,H0};}
+/* P: the plan, if it's made already */
+function bossGrab(e,P){const B=BOSS;if(B.grab||B.dead||!fp||fp.inRocket||flight||VIT.down||B.koT)return false;const me=bhMe();if(!me)return false;const M=grMake(),p0=bhP(me.x,me.y,me.z),{h,to,side,H0}=P||grPlan(me,p0);
+  try{if(fp.board)boardOff();if(fp.sit)sofaStand();}catch(x){}fp.roll=null;fp.emote=null;fp.flipT=null;fp.kick=null;fp.wr=null;fp.sj=null;B.fling=null;fp.vy=0;try{petDrop&&PET.carry&&petDrop();}catch(x){}
+  for(const c of B.hands)if(c.a&&c.a.k!=='beat'&&(!COMR.on||c.a.co===COMR.id()))bhHome(c);const from=grTake(h);
+  const f0=grL(fp.p.clone().multiplyScalar(R).add(fp.f)).sub(grL(fp.p.clone().multiplyScalar(R))),u0=grUp(p0);f0.addScaledVector(u0,-f0.dot(u0)).normalize();
   B.grab={t:0,h,e,from,p0,u0,q0:grQ(u0,f0),H0,to,side,snd:{},p:p0.clone(),q:new THREE.Quaternion(),sy:1,cam:null,look:null,up:null,pitch:fp.pitch,mir:h.mir?1:0,r:Math.random()};B.held=1;B.inv=9;B.safeT=B.t+GR.end+1.5;B.roar=null;document.body.classList.add('grabbed');return true;}
+function grTake(h){h.a=null;h.act=null;const from={P:h.P.clone(),Q:h.Q.clone(),Sc:h.Sc||h.S};h.ret={t:0,d:1e9,s:bhSnap(h)};h.held=1;return from;}
 function grSeg(p,a,b){const d=_rgA.copy(b).sub(a),k=Math.max(0,Math.min(1,_rgB.copy(p).sub(a).dot(d)/d.lengthSq()));return _rgB.copy(a).addScaledVector(d,k).distanceTo(p);}
 /* ---- where he is at t ---- */
 function grBody(G,t){const s=dvS,P=G.p,Q=G.q,Up=_rgS.set(0,1,0),qH=G.qH||(G.qH=grQ(new THREE.Vector3(0,1,.10),new THREE.Vector3(0,0,-1))),W=G.W||(G.W=G.H0.clone().add(new THREE.Vector3(-G.side*1.5,4.6,3.4))),T=G.T||(G.T=G.to.P),up1=grUp(T);G.sy=1;
@@ -62,7 +68,16 @@ function grBody(G,t){const s=dvS,P=G.p,Q=G.q,Up=_rgS.set(0,1,0),qH=G.qH||(G.qH=g
   return G;}
 /* the hand that holds him: his middle in its grip, its back behind him, the thumb at his chest */
 function grHand(G,t,o){const m=G.mir?1:-1,y=_rgA.set(0,0,-1).applyQuaternion(G.q).clone(),z=_rgA.set(0,1,0).applyQuaternion(G.q).clone().multiplyScalar(m),x=new THREE.Vector3().crossVectors(y,z);o.q=(o.q||new THREE.Quaternion()).setFromRotationMatrix(_rgM.makeBasis(x,y,z));
-  const S=LITTLE.S,c=new THREE.Vector3(-.034*S,.29*S*Math.min(1.25,G.sy),-.05*S).applyQuaternion(G.q).add(G.p);o.p=(o.p||new THREE.Vector3()).set(GR_AX[0],GR_AX[1],GR_AX[2]*m).multiplyScalar(-GR.Sc).applyQuaternion(o.q).add(c);o.y=y;o.x=x;/* through his own eyes: it closes round him from below, not through his head */if(fp&&!fp.tp&&G.t<GR.grab+.2)o.p.addScaledVector(_rgA.set(0,1,0).applyQuaternion(G.q),-.95*(1-dvS(GR.shut,GR.grab+.2,G.t)));return o;}
+  const S=LITTLE.S,c=new THREE.Vector3(-.034*S,.29*S*Math.min(1.25,G.sy),-.05*S).applyQuaternion(G.q).add(G.p);o.p=(o.p||new THREE.Vector3()).set(GR_AX[0],GR_AX[1],GR_AX[2]*m).multiplyScalar(-GR.Sc).applyQuaternion(o.q).add(c);o.y=y;o.x=x;/* through his own eyes: it closes round him from below, not through his head */if(fp&&!fp.tp&&!G.o&&G.t<GR.grab+.2)o.p.addScaledVector(_rgA.set(0,1,0).applyQuaternion(G.q),-.95*(1-dvS(GR.shut,GR.grab+.2,G.t)));return o;}
+/* what you see of the hand t seconds in (M its meshes) */
+function grShow(G,M,t,dt){const s=dvS,h=G.h;
+  const g=M.H[G.mir];M.g.visible=t<GR.let+.62;M.H[0].visible=!G.mir;M.H[1].visible=!!G.mir;M.U.uMir.value=G.mir?-1:1;const N=G.n||(G.n={});if(t<GR.let){grHand(G,t,N);const m=G.last||(G.last={p:new THREE.Vector3(),v:new THREE.Vector3(),q:new THREE.Quaternion()});if(dt>1e-4)m.v.copy(N.p).sub(m.p).divideScalar(dt);m.p.copy(N.p);m.q.copy(N.q);
+      if(t<GR.shut+.02){/* swooping in: from behind him, wide open, and the last bit home */const u=Math.min(1,t/GR.shut),e=u*u*(3-2*u),f=G.from,A=_rgC.copy(N.p).addScaledVector(N.y,2.6*(1-s(.45,1,u)));const p=grWay(f.P,A,e,8.5,_rgS);p.y+=(fp&&fp.tp||G.o?1.6:-3)*Math.sin(Math.PI*u);g.position.copy(p);g.quaternion.copy(f.Q).slerp(N.q,s(0,.8,u));g.scale.setScalar(f.Sc+(GR.Sc-f.Sc)*e);M.U.uG.value=-.16*s(.1,.6,u)*(1-s(.7,1,u));}
+      else{g.position.copy(N.p);g.quaternion.copy(N.q);const k=1+.05*Math.sin(t*33)*(t<GR.roar?.4:1);g.scale.setScalar(GR.Sc);M.U.uG.value=Math.min(1,s(GR.shut-.04,GR.grab+.03,t)*(1+.10*Math.exp(-Math.max(0,t-GR.grab)*9)))+(k-1)*.5;}
+      if(t<GR.shut+.02)M.U.uG.value=Math.max(M.U.uG.value,s(GR.shut-.04,GR.grab+.03,t));}
+  else if(t<GR.let+.62){/* lets go: the fingers fly open, it swings through and turns to its own flat way of floating */const u=t-GR.let,m=G.last,v=_rgA.copy(m.v).clampLength(0,26);g.position.copy(m.p).addScaledVector(v,.16*(1-Math.exp(-u*7)));M.U.uG.value=(1-s(0,.07,u))-.22*s(.03,.1,u)*(1-s(.25,.6,u));
+      const a=G.fl||(G.fl=(()=>{const up=grUp(m.p),x=new THREE.Vector3(1,0,0).applyQuaternion(m.q);x.addScaledVector(up,-x.dot(up)).normalize();return{q:new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,up,new THREE.Vector3().crossVectors(x,up))),yaw:Math.atan2(x.x,x.z)-Math.PI/2};})());g.quaternion.copy(m.q).slerp(a.q,s(.08,.6,u));g.scale.setScalar(GR.Sc+(h.S*bhShapes()[h.own].half/bhShapes().spread.half-GR.Sc)*s(.1,.6,u));}
+  return g;}
 /* ---- every frame (from updateCamera) ---- */
 function grOnce(G,k,f){if(G.snd[k])return;G.snd[k]=1;try{f();}catch(e){if(!window._grE){window._grE=1;console.error('grab',e);}}}
 function grTick(dt){const B=BOSS,G=B.grab,M=GRM,h=G.h,s=dvS;/* the first two in full; after that the lift and the roar go by quicker, and from the sixth quicker still */const n=B.eyes.filter(e=>e.shut).length,q=n>5?2.1:n>2?1.55:1;dt*=G.t<GR.wind||G.t>GR.pop?q:G.t<GR.let?1:Math.min(q,1.25);const t=G.t+=dt;B.inv=9;B.atkT=Math.max(B.atkT,1.5);
@@ -76,18 +91,13 @@ function grTick(dt){const B=BOSS,G=B.grab,M=GRM,h=G.h,s=dvS;/* the first two in 
   if(t>GR.pop)grOnce(G,'pop',()=>{sample('move-spring',{g:.9,rate:1.15});sample('pop-large-out',{g:.5,rate:.8});M.star=2.6;});
   grBody(G,Math.min(t,GR.end));
   /* ---- the hand ---- */
-  const g=M.H[G.mir];M.g.visible=t<GR.let+.62;M.H[0].visible=!G.mir;M.H[1].visible=!!G.mir;M.U.uMir.value=G.mir?-1:1;const N=G.n||(G.n={});if(t<GR.let){grHand(G,t,N);const m=G.last||(G.last={p:new THREE.Vector3(),v:new THREE.Vector3(),q:new THREE.Quaternion()});if(dt>1e-4)m.v.copy(N.p).sub(m.p).divideScalar(dt);m.p.copy(N.p);m.q.copy(N.q);
-      if(t<GR.shut+.02){/* swooping in: from behind him, wide open, and the last bit home */const u=Math.min(1,t/GR.shut),e=u*u*(3-2*u),f=G.from,A=_rgC.copy(N.p).addScaledVector(N.y,2.6*(1-s(.45,1,u)));const p=grWay(f.P,A,e,8.5,_rgS);p.y+=(fp.tp?1.6:-3)*Math.sin(Math.PI*u);g.position.copy(p);g.quaternion.copy(f.Q).slerp(N.q,s(0,.8,u));g.scale.setScalar(f.Sc+(GR.Sc-f.Sc)*e);M.U.uG.value=-.16*s(.1,.6,u)*(1-s(.7,1,u));}
-      else{g.position.copy(N.p);g.quaternion.copy(N.q);const k=1+.05*Math.sin(t*33)*(t<GR.roar?.4:1);g.scale.setScalar(GR.Sc);M.U.uG.value=Math.min(1,s(GR.shut-.04,GR.grab+.03,t)*(1+.10*Math.exp(-Math.max(0,t-GR.grab)*9)))+(k-1)*.5;}
-      if(t<GR.shut+.02)M.U.uG.value=Math.max(M.U.uG.value,s(GR.shut-.04,GR.grab+.03,t));}
-  else if(t<GR.let+.62){/* lets go: the fingers fly open, it swings through and turns to its own flat way of floating */const u=t-GR.let,m=G.last,v=_rgA.copy(m.v).clampLength(0,26);g.position.copy(m.p).addScaledVector(v,.16*(1-Math.exp(-u*7)));M.U.uG.value=(1-s(0,.07,u))-.22*s(.03,.1,u)*(1-s(.25,.6,u));
-      const a=G.fl||(G.fl=(()=>{const up=grUp(m.p),x=new THREE.Vector3(1,0,0).applyQuaternion(m.q);x.addScaledVector(up,-x.dot(up)).normalize();return{q:new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,up,new THREE.Vector3().crossVectors(x,up))),yaw:Math.atan2(x.x,x.z)-Math.PI/2};})());g.quaternion.copy(m.q).slerp(a.q,s(.08,.6,u));g.scale.setScalar(GR.Sc+(h.S*bhShapes()[h.own].half/bhShapes().spread.half-GR.Sc)*s(.1,.6,u));}
+  const g=grShow(G,M,t,dt);
   if(t>=GR.let+.62)grGive(G);if(h.held){h.k=.004;h.Sc=1e-4;h.P.copy(g.position);}
   /* ---- him ---- */
   const w=grW(G.p),d=w.clone().normalize();fp.p.copy(d);fp.y=w.length()-R;fp.vy=0;fp.h=fp.y;fp.jy=t<GR.hit?1:0;fp.gnd=t<GR.hit?null:fp.y;fp.swim=false;fp.flipT=null;fp.roll=null;fp.kick=null;fp.dj=1;const f=grD(_rgA.set(0,0,1).applyQuaternion(t<GR.hit&&t>GR.let?G.q0:G.q));f.addScaledVector(d,-f.dot(d));if(f.lengthSq()>1e-6)fp.f.copy(f.normalize());
   grLines(G,t,dt);grCam(G,t,dt);camSky(d.clone().multiplyScalar(R),d);if(t>=GR.end)grEnd(false);}
 /* its place is its own again */
-function grGive(G){const h=G.h;if(!h.held)return;h.held=0;const g=GRM.H[G.mir],a=G.fl||{yaw:0},F=bhF(g.position);h.L.x=F.x;h.L.z=F.z;h.L.y=F.y;h.L.top=F.y+bhShapes()[h.own].top*h.S;h.yaw=a.yaw;h.ti=0;h.ro=0;h.pose=h.own;h.Sc=h.S;h.k=1;h.ret=null;bhHome(h,1.6);GRM.g.visible=false;}
+function grGive(G){const h=G.h;if(!h.held)return;h.held=0;const M=G.M||GRM,g=M.H[G.mir],a=G.fl||{yaw:0},F=bhF(g.position);h.L.x=F.x;h.L.z=F.z;h.L.y=F.y;h.L.top=F.y+bhShapes()[h.own].top*h.S;h.yaw=a.yaw;h.ti=0;h.ro=0;h.pose=h.own;h.Sc=h.S;h.k=1;h.ret=null;bhHome(h,1.6);M.g.visible=false;}
 function grEnd(cut){const B=BOSS,G=B.grab;if(!G)return;grGive(G);GRM.g.visible=false;GRM.L.visible=false;B.grab=null;B.held=0;B.inv=1.5;B.safeT=B.t+1.5;document.body.classList.remove('grabbed');if(!fp)return;fp.up=null;fp.dj=0;fp.sj=null;fp.camL=null;
   if(!cut){fp.y=groundH(fp.p);fp.gnd=fp.y;fp.jy=0;fp.pitch=.25;}B.grOut={t:0,p:camera.position.clone(),q:camera.quaternion.clone()};}
 function grMouth(o){const B=BOSS;return o.set(0,-.045,.075).applyMatrix4(B.hm.matrixWorld).applyMatrix4(_rgM.copy(B.g.matrixWorld).invert());}

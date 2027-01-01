@@ -388,6 +388,105 @@ def mzfour():
     for f in(a,b,d_):f("M9.safe=0;VIT.inv=0;profile.hp=1;hurt(50);1")
     for f in(a,b,d_):ok.append(until(f,'!MZRD.on&&!VIT.down','true',25))
     say('   all down: over;',a('M9.depth()'),b('M9.depth()'),d_('M9.depth()'),'errors',[f('window.PE||0')for f in(a,b,d_)]);say('  ',ok);d_('CO.home();1');post('/c/close');time.sleep(6);post('/d/close');return all(ok)
+@case
+def mzpics2():
+    """pictures below: the vote, the guardian and both players in the hall"""
+    mready()
+    for f in(a,b):f('M9.log();M9.safe=1;1')
+    b("MZRN.start({d:6});1");time.sleep(1.2);shots('md-vote');live();a("MZRN.start({d:6});1");until(b,"MZRD.on&&!MZRD.tr&&MZRD.F.d",'6',25);time.sleep(2);shots('md-start');live()
+    a("fp.tp=true;M9.hall();1");time.sleep(.3);b("fp.tp=true;M9.hall(1.2);1");time.sleep(2.5)
+    for i in range(3):
+        for f in(a,b):f("M9.to(M9.role('boss'),5);fp.pitch=-.05;1")
+        time.sleep(.5);shots(f'md-{i}');live();time.sleep(1.5)
+    for f in(a,b):f("MZRN.home();1")
+    return True
+def rready(x=(-3,3),z=26):
+    """both in the hall of the Red Monster, safe, gates shut"""
+    mready();J=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'out3.js')).read()
+    for f in(a,b):f(J);f('M9.log();M9.safe=1;RM3.rec();SET.motion=1;profile.hp=hpMax();1')
+    a('FRDlive(2);1');b('FRDlive(2);1')
+    a(f'RM3.in({x[0]},{z});1');b(f'RM3.in({x[1]},{z});1');r=until(a,"COMR.stat().m",'fight',15)and until(b,"COMR.stat().m",'fight',15);return r and until(a,"BOSS.shut>.95",'true',15)and until(b,"BOSS.shut>.95",'true',15)
+@case
+def red():
+    """the Red Monster: both in the hall: gates shut for both, the same slaps by the same hands at the same moment (ms apart), blows after each of them"""
+    ok=[rready()];say('  ',a('RM3.pack()'));say('  ',b('RM3.pack()'));ok.append(a('RM3.lay()')==b('RM3.lay()'));time.sleep(3)
+    for f in(a,b):f('RM3.got();1')
+    X={0:{},1:{}};Y={0:{},1:{}}
+    for i in range(8):
+        time.sleep(3)
+        for n,q in enumerate(both('RM3.got()')):
+            q=js(q);F=q['fps']
+            for s_ in q['S']:X[n][s_[0]]=s_
+            for j in q['J']:Y[n][(j[1],j[2],j[4])]=j
+            if i==7:say('   fps',round(F,1))
+    K=[k for k in X[0]if k in X[1]];D=sorted(abs(X[0][k][1]-X[1][k][1])for k in K);same=sum(X[0][k][2]==X[1][k][2]for k in K);Q=[k for k in Y[0]if k in Y[1]];E_=sorted(abs(Y[0][k][3]-Y[1][k][3])for k in Q);P_=sorted(((Y[0][k][5]-Y[1][k][5])**2+(Y[0][k][6]-Y[1][k][6])**2)**.5 for k in Q)
+    say(f'   slaps host {len(X[0])} guest {len(X[1])} both {len(K)}, same hand {same}, ms apart middle {D[len(D)//2]if D else None:.0f} worst {D[-1]if D else None:.0f}');say('   other blows host',len(Y[0]),'guest',len(Y[1]),'both',len(Q),'ms',E_[len(E_)//2]if E_ else None,'m apart middle/worst',P_[len(P_)//2]if P_ else None,P_[-1]if P_ else None,'after',{w:sum(k[0]==w for k in Y[0])for w in('h','1')})
+    say('  ',a('RM3.pack()'));say('  ',b('RM3.pack()'));say('   hit log',a('HL.join()'),'·',b('HL.join()'),both('window.PE||0'))
+    ok+=[len(K)>30,same>=len(K)-1,bool(D)and D[len(D)//2]<80,len(Q)>5,len(Q)>=.85*len(Y[0])];say('  ',ok);return all(ok)
+def rwatch(q,t,f='RM3.pack()'):
+    L=[];e=time.time()+t
+    while time.time()<e:L.append(js(q(f)));time.sleep(.3)
+    return L
+@case
+def redeyes():
+    """blows of both count for the same eye; the one who shuts it is thrown, the other sees it; dizzy, a wave out of the walls, the same monsters"""
+    ok=[rready()];p0=js(a('RM3.pack()'));say('   blows for an eye',p0['need'])
+    both('RM3.to(0)');time.sleep(.6);a('RM3.to(0);RM3.hit(0);1');time.sleep(.5);b('RM3.to(0);RM3.hit(0);1');time.sleep(.6);x,y=[js(q)for q in both('RM3.pack()')];say('   took',x['took'],y['took'],b("$('toast').innerText"));ok+=[x['took'][0]==2,y['took'][0]==2]
+    for i in range(p0['need']-2):b('RM3.to(0);RM3.hit(0);1');time.sleep(.5)
+    L=[];e=time.time()+7
+    while time.time()<e:L.append([js(q)for q in both('RM3.pack()')]+[a('RM3.near()'),b("[+(fp.y).toFixed(1),document.body.classList.contains('grabbed')].join()")]);time.sleep(.35)
+    say('   the guest in the fist: at his',[q[3]for q in L][:16]);say('      at the host',[(q[0]['film'],q[2])for q in L][:16]);x,y=L[-1][:2];say('   eyes',x['eyes'],y['eyes'],'film',x['film'],'grab',y['grab'])
+    ok+=[x['eyes'].count('1')==1==y['eyes'].count('1'),any(q[0]['film']==['1']for q in L),any(q[1]['grab']for q in L),not x['grab'],not x['film'],not any(q[0]['grab']for q in L)]
+    for i in range(p0['need']):a('RM3.to(1);RM3.hit(1);1');time.sleep(.5)
+    L=rwatch(b,3.2);ok+=[any(q['film']==['h']for q in L)]
+    t0=time.time();w=0
+    while time.time()-t0<25:
+        x,y=[js(q)for q in both('RM3.pack()')];w=max(w,min(x['hall'],y['hall']));z=b('JSON.stringify(MZ.mons.filter(E=>E.hall).map(E=>[E.sc,E.dmg,!!E.mdl]))')
+        if w>=2:break
+        time.sleep(.5)
+    ok.append(y['eyes'].count('1')==2);say('   out of the walls',x['hall'],y['hall'],z,round(time.time()-t0,1),'s · gaps',a('HALL.gaps.map(g=>g.on?1:0).join("")'),b('HALL.gaps.map(g=>g.on?1:0).join("")'));ok.append(w>=2);time.sleep(3);say('   apart',monsters(4))
+    ok.append(a('RM3.lay()')==b('RM3.lay()'));say('  ',a('RM3.pack()'));say('  ',b('RM3.pack()'),both('window.PE||0'));say('  ',ok);return all(ok)
+@case
+def reddown():
+    """knocked out: up again inside after some seconds while the other fights on; then both: the fight is lost for both, outside, some eyes open; in again; somebody outside comes in by the shut gate"""
+    ok=[rready()]
+    b('M9.safe=0;RM3.nan();1')
+    b('profile.hp=1;VIT.inv=0;HL.length=0;hpHurt?.(50);1') if b("typeof hpHurt")=='function' else b('profile.hp=0;bossKO();1')
+    L=[];e=time.time()+13
+    while time.time()<e:L.append((js(b('RM3.pack()'))['down'],b('bossInRoom()'),a('BOSS.mode'),js(a('RM3.pack()'))['dn'],b('Math.round(profile.hp)')));time.sleep(.6)
+    say('   guest',L);ok+=[L[0][0],not L[-1][0],L[-1][1]=='true',all(q[2]=='fight'for q in L),any(q[3]==1 for q in L)]
+    a('M9.safe=0;profile.hp=0;bossKO();1');b('profile.hp=0;bossKO();1');time.sleep(8);x,y=[js(q)for q in both('RM3.pack()')];say('   both down',x['m'],y['m'],x['down'],y['down'],a('bossInRoom()'),b('bossInRoom()'),x['eyes'],y['eyes']);ok+=[x['m']=='sleep'==y['m'],not x['down'],not y['down'],a('bossInRoom()')=='false'==b('bossInRoom()')]
+    n=x['n'];a('RM3.in(0,26);1');ok.append(until(a,'BOSS.shut>.95','true',15));time.sleep(1);b('RM3.out();1');time.sleep(1);z=b("(()=>{const h=MZRN.things.filter(o=>typeof o.t==='function'&&o.t()==='Go in');if(!h.length)return 0;h[0].use();return h.length+' '+bossInRoom()})()");time.sleep(3);x,y=[js(q)for q in both('RM3.pack()')];say('   go in',z,b('bossInRoom()'),x['up'],y['n'],n,b('RM3.near()'));ok+=['true'in z,b('bossInRoom()')=='true',len(x['up'])==2,x['n']==n+1==y['n']]
+    for f in(a,b):f('M9.safe=1;1')
+    say('  ',ok,both('window.PE||0'),b('JSON.stringify(window.NANL)'));return all(ok)
+@case
+def redhostile():
+    """spoilt copies of every message of the fight, both ways"""
+    ok=[rready()];both('M9.tap();1');both('RM3.to(0)');time.sleep(.6);b('RM3.hit(0);bhDizzy(1.2,BOSS.hands[3]);1');time.sleep(4)
+    r=[js(q)for q in both('M9.fuzz(400)')];time.sleep(3);z=[js(q)for q in both('M9.sound()')]
+    for n,x,y in zip(('host','guest'),r,z):say('  ',n,'ran',x['ran'],'refused',x['refused'],'threw',x['threw'],x['faults'],{k:v for k,v in x['o'].items()if k[0]=='x'},y);ok.extend([x['threw']==0,not y['wrong'],y['proto']==0,y['pol']])
+    time.sleep(3);say('  ',a('RM3.pack()'));say('  ',b('RM3.pack()'),both('window.PE||0'));x,y=[js(q)for q in both('RM3.pack()')];ok+=[x['on'],y['on'],x['n']==y['n']];say('  ',ok);return all(ok)
+@case
+def redwin():
+    """to the last eye: he falls once for both, each is paid by his own game"""
+    ok=[rready()];X=a('profile.xp'),b('profile.xp');t0=time.time()
+    while time.time()-t0<150:
+        x=js(a('RM3.pack()'))
+        if x['dead']:break
+        i=x['eyes'].find('0')
+        for f in(a,b):
+            if f("!!BOSS.grab||!!VIT.down")=='false':f(f'RM3.to({i});RM3.hit({i});1')
+        time.sleep(.35)
+    say('   fell after',round(time.time()-t0),'s');time.sleep(1);x,y=[js(q)for q in both('RM3.pack()')];say('  ',x['dead'],y['dead'],x['end'],y['end'],x['t'],y['t']);ok+=[x['dead']>0,y['dead']>0,x['end']==1==y['end']]
+    time.sleep(8);x,y=[js(q)for q in both('RM3.pack()')];say('   paid',x['paid'],y['paid'],'xp',[float(q or 0)-float(w or 0)for q,w in zip((a('profile.xp'),b('profile.xp')),X)],a('!!state.bossWon'),b('!!state.bossWon'),both('window.PE||0'),a('BOSS.gone'),b('BOSS.gone'));ok+=[x['paid']==1==y['paid'],a('!!state.bossWon')=='true'==b('!!state.bossWon')];say('  ',ok);return all(ok)
+@case
+def mzhostile():
+    """spoilt copies of every message of the maze, at the host and at the guest, above ground and below: refused or harmless, both games go on"""
+    mready();ok=[];both('M9.tap()');both('M9.log();M9.safe=1;1');c=js(a('JSON.stringify(M9.lane(60,4))'));a(f'M9.at({c[0]});1');b(f'M9.at({c[1]});1');time.sleep(4);b("(()=>{const q=M9.near(60)[0];q&&M9.hit(q[1],'head',.2);return 1})()");time.sleep(1)
+    def round_(w):
+        r=[js(q)for q in both('M9.fuzz(400)')];time.sleep(3);z=[js(q)for q in both('M9.sound()')]
+        for n,x,y in zip(('host','guest'),r,z):say('  ',w,n,'ran',x['ran'],'refused',x['refused'],'threw',x['threw'],x['faults'],x['o'],y);ok.extend([x['threw']==0,not y['wrong'],y['mons']<900,y['proto']==0,y['pol']])
+    round_('above');r,t=deep(3);ok.append(r);say('   down',r,t,both("JSON.stringify([!!VIT.down,!!flight,MZRD.on,MZRD.tr,!!state.maze,fp.inRocket?1:0,CO.st,document.querySelector('#toast')?.innerText])"));b('M9.hall();1');time.sleep(3);round_('below');time.sleep(2);say('   errors',a('window.PE||0'),b('window.PE||0'),a('M9.depth()'),b('M9.depth()'),a('CO.st'),b('CO.st'));ok.append(a('CO.st')=='open'and b('CO.st')=='out');say('  ',ok);return all(ok)
 def play(i,two):
     P=(a,b)if two else(a,)
     a(f"WF.m=null;WF.P[{i}].hold=null;PW.S('sparta').f={{t:{i},l:{{}},k:0}};spClear();1");time.sleep(1.5)
