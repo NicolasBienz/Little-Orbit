@@ -39,7 +39,9 @@ cofTake:'foley-glass-slide .35 r1.2',                                           
 /* a friend's click, played here */CFM.far=(k,r)=>{if(r.cup)start(k,r,objs.items.get(k));else CFM.on.delete(k);};
 const busy=()=>fp.swim||VIT.use||VIT.down||NEED.trip||fp.board;
 POKE.coffeemaker=[q=>q.r.cup?'Drink':'Make a coffee','',[],q=>{const{k,r,o}=q;if(busy())return false;const X=CFM.on.get(k);if(X)return false;const P=V(0,(r.y?.20:.86),.10);useHand(o,o.localToWorld(P),.6);
-  if(r.cup){if(foodFull(dish)){toast('You\'re full',true);return false;}delete r.cup;save();cue('cofTake');VIT.use={k:k0,t:0,dur:PLATE_DUR,done:0,s:{b:0}};return;}
+  if(r.cup){if(foodFull(dish)&&needs().rest>=99){toast('You\'re full',true);return false;}delete r.cup;save();cue('cofTake');VIT.use={k:k0,t:0,dur:PLATE_DUR,done:0,s:{b:0}};return;}
   {const E=powerAt(r);if(!E.on){toast(powerTxt(E,r.type));cue('cofOn',{g:.6});return false;}}if(!have(dish.need)){toast('Needs 1 '+FOOD_ING.fcoffee[0].toLowerCase());return false;}
   needPay(dish.need);hotSig='';renderHot();saveProfile();r.cup=1;start(k,r,o);save();}];
+/* a copy of the machine (pasting, blueprints) comes without the full cup: nothing for free */
+{const m0=makeClip;makeClip=function(...a){const c=m0(...a),go=(q,d)=>{if(!q||typeof q!=='object'||d>7)return;if(q.type==='coffeemaker')delete q.cup;for(const k in q)go(q[k],d+1);};go(c,0);return c;};}
 }

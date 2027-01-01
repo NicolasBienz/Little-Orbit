@@ -25,3 +25,4 @@
 body.diving #needs,body.diving #stam,body.diving #lvlBox{opacity:0;transition:opacity .4s}
 /* throwing something away (13zy-use-zbin) */
 #binBox{width:min(380px,92vw)}#binBox .bnI{display:flex;align-items:center;gap:14px;border:3px solid #14112b;border-radius:18px;background:rgba(255,255,255,.10);padding:10px 16px;font-size:20px;font-weight:600}#binBox .bnI .icf{width:58px;height:58px;object-fit:contain}
+#binBox #bnO~#bnN{grid-column:1/-1}
