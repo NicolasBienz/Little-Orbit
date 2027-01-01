@@ -19,7 +19,7 @@ GAM.say=(W,n,p,g=1,ra=1)=>{W.S.T(p[0],p[1],p[2],_b);const d=_b.distanceTo(camera
 /* ================= shapes with their colours in them: one mesh and its ink ================= [[geometry, colour]…] */
 GAM.geo=L=>{const G=[];for(const[g0,c]of L){const g=g0.index?g0.toNonIndexed():g0,n=g.attributes.position.count,a=new Float32Array(n*3),q=new THREE.Color(c);for(let i=0;i<n;i++){a[i*3]=q.r;a[i*3+1]=q.g;a[i*3+2]=q.b;}for(const k of Object.keys(g.attributes))if(k!=='position'&&k!=='normal')g.deleteAttribute(k);g.setAttribute('color',new THREE.BufferAttribute(a,3));G.push(g);}return mergeGeometries(G);};
 let TM=null;const tm=()=>TM||(TM=new THREE.MeshToonMaterial({vertexColors:true,gradientMap:toonGrad}));
-GAM.mesh=(g,ink=1)=>{const G=new THREE.Group(),m=new THREE.Mesh(g,tm());m.castShadow=true;G.add(m);if(ink){const i=new THREE.Mesh(g,INK_THIN);i.userData.ink=1;G.add(i);}G.traverse(o=>{o.raycast=()=>{};});return G;};
+const INKS={};/* ink = how thick the outline is in metres (1 = the usual .009) */GAM.mesh=(g,ink=1)=>{const G=new THREE.Group(),m=new THREE.Mesh(g,tm());m.castShadow=true;G.add(m);if(ink){const i=new THREE.Mesh(g,ink===1?INK_THIN:INKS[ink]||(INKS[ink]=inkMat(ink)));i.userData.ink=1;G.add(i);}G.traverse(o=>{o.raycast=()=>{};});return G;};
 GAM.cyl=(r0,r1,a,b,n=12)=>{/* along z from a to b */const g=new THREE.CylinderGeometry(r1,r0,b-a,n);g.rotateX(PI/2);g.translate(0,0,(a+b)/2);return g;};
 /* turned about z: [[radius, z]…] */GAM.lathe=(P,n=18)=>{const g=new THREE.LatheGeometry(P.map(p=>new THREE.Vector2(Math.max(.0001,p[0]),p[1])),n);g.rotateX(PI/2);return g;};
 /* ================= players ================= */
@@ -46,7 +46,7 @@ GAM.world=(o,rec,key)=>{const k=GAM.of[rec.type],W={o,rec,key,k,K:GAM.K[k],S:GAM
  W.take=e=>{W.q.push({e,t:W.t});};
  W.begin=(opt,who,g)=>{W.o_={...opt};W.q.length=0;if(W.K.reset)W.K.reset(W);const M=W.A.find(A=>A&&A.me),m0=who.indexOf('me'),at=M&&[M.x,M.z,M.yaw];who.forEach((w,i)=>{const A=W.A[i];if(!A||A.who!==w){const B=GAM.sit(W,i,w);if(w==='me'&&B){if(at)BALP.put(B,...at);B.T=hsAv();}}else A.act=null;});W.me=m0;W.two=!!who[1];W.g=null;W.g=W.K.init(W);if(g)W.g=g;if(W.K.fresh)W.K.fresh(W);W.live=1;};
  W.step=dt=>{W.t+=dt;/* events that came in, when the picture is ready for them */while(W.q.length){const q=W.q[0];if(W.g&&!W.K.ready(W,q.e)&&W.t-q.t<6){W.hurry=W.q.length>1||W.t-q.t>1.2;break;}W.hurry=0;W.q.shift();if(!W.g)continue;W.n++;W.K.ev(W,q.e);W.on(q.e);}
-  if(W.g)W.K.step(W,dt);const A=W.g&&W.K.turn(W);if(W.own&&A&&A.bot&&!W.pause)W.K.think(W,A,dt);for(const B of W.A)if(B){if(!B.still)walk(W,B,dt);BALP.pose(B,W.S,dt);}};
+  if(W.g)W.K.step(W,dt);const A=W.g&&W.K.turn(W);if(A&&!W.pause&&(W.own&&A.bot||A.me&&GAM.auto/* tests */))W.K.think(W,A,dt);for(const B of W.A)if(B){if(!B.still)walk(W,B,dt);BALP.pose(B,W.S,dt);}};
  W.draw=dt=>{for(const A of W.A){if(!A)continue;if(A.bot)BALP.draw(A,W.S,A.T,A.g,dt);else if(A.fr){let X=null;if(typeof COP!=='undefined')for(const x of COP.all())if(x.id===A.who)X=x;if(X!==A.X){if(A.X&&A.X.bal===A.dr)A.X.bal=null;A.X=X;if(X)X.bal=A.dr=(X,d)=>{if(X.T&&A.P.hands)BALP.draw(A,W.S,X.T,X.g,d);};}}}if(W.g)W.K.draw(W,dt);};
  W.drop=()=>{for(const i of[0,1])GAM.up(W,i);W.K.drop(W);W.live=0;};return W;};
 /* ================= he comes and goes ================= */
