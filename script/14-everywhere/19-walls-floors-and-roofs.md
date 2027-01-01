@@ -35,6 +35,10 @@
 | | No room there |
 | | As big as it goes |
 | | Tiles beside a door stay level |
+| *Moving a whole room: it stops* | Another room is in the way |
+| | The ground there is higher or lower |
+| *A roof's edge pulled out* | [how far] past the walls |
+| *Moving stairs: it stops* | No room that way |
 | *Things had to go* | [how many] thing[s] went to your storage |
 
 ## Floors

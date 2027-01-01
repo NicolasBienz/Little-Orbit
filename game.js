@@ -98777,7 +98777,7 @@ if(fn(globalThis.LINE_WIRE))globalThis.LINE_WIRE(LINE);
    CO.tick = functions(dt) for every frame while a line is open, CO.pulse = functions for four times a second, also in a covered window (a worker's clock: a hidden window draws nothing). CO.when(event, fn): 'start' (role) 'join' (id) 'leave' (id, why) 'look' (id, look) 'rk' (id, rocket) 'say' (id, text) 'there' (he has landed) 'end' (why, role).
    CO.see() = what the screens show (13zy-co-7screen), CO.watch(fn) is told when it changed. CO.now() = the host's clock. CO.C = cleaners. CO.V = this version of the game (build.py writes it): only equal ones play together.
    Kept (CO.S): the code of one's own planet (the same every day, so friends can come back), one's name, the planets visited. Only in the Windows app; elsewhere nothing of this shows (CO.test = 1 before the start: everywhere, for tests). */
-var CO={role:null,id:'h',st:null,why:null,k:0,V:'bb3d9c3af67d',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
+var CO={role:null,id:'h',st:null,why:null,k:0,V:'882cb967ec32',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
 {
 const KEY='neon-orbit-friends-settings',MAX=8;
 /* ================= cleaners ================= */
@@ -102019,7 +102019,7 @@ SMKA.ring=(lot,only)=>{let n=0;const s=Math.floor(secs());for(const[k,r]of alarm
 SMKA.smoke=(p,lot,secs_=8,show=1)=>{if(show&&secs_){const G=new THREE.Group();G.position.copy(p);G.quaternion.setFromUnitVectors(new V3(0,1,0),_q.copy(p).normalize());scene.add(G);SMKA.puffs.push({G,f:zxSmoke(G,0,0,0,{h:1.1,r:.17,n:16,c:0xb4aca2,v:.34}),t:0,T:secs_});}
  if(typeof CO!=='undefined'&&CO.role==='guest')return 0;for(const[k,r]of alarms()){const o=objs.items.get(k);if(!o||lot!=null&&r.lot!==lot)continue;if(o.getWorldPosition(_p).setLength(p.length()).distanceTo(p)<SMKA.FAR)return SMKA.ring(r.lot,r.lot==null?k:null);}return 0;};
 /* an extractor hood on that lot within 2.5 m, switched on */
-SMKA.hood=(p,lot)=>{for(const[k,r]of kindOf('hoods',r=>/hood/.test(r.type))){const o=objs.items.get(k);if(o&&r.lot===lot&&!r.off&&!r.co&&o.getWorldPosition(_p).setLength(p.length()).distanceTo(p)<2.5)return true;}return false;};
+SMKA.hood=(p,lot)=>{for(const[k,r]of kindOf('hoods',r=>r.type==='hood')){const o=objs.items.get(k);if(o&&r.lot===lot&&r.sw===1&&o.getWorldPosition(_p).setLength(p.length()).distanceTo(p)<2.5)return true;}return false;};
 SMKA.tick=dt=>{for(let i=SMKA.puffs.length;i--;){const P=SMKA.puffs[i];P.t+=dt;if(P.t>P.T+1.5){P.G.traverse(o=>{if(o.isInstancedMesh)o.dispose();});P.G.removeFromParent();SMKA.puffs.splice(i,1);continue;}P.f(clock.elapsedTime,Math.min(1,P.t*1.5,Math.max(0,(P.T+1.5-P.t)/1.5)));}
  if(!fp||fp.inRocket)return;const L=alarms();if(!L.length)return;let d=99;camera.getWorldPosition(_e);for(const[k,r]of L)if(ringing(r)){const o=objs.items.get(k);if(o)d=Math.min(d,o.getWorldPosition(_p).distanceTo(_e)*(r.lot===fp.lot?1:1.15));}
  const t=performance.now()/1000;if(d>24){if(SMKA.nt){SMKA.nt=0;}return;}if(t<SMKA.nt)return;/* three and a rest, as they do */SMKA.nt=t+2.9;const g=.20*Math.pow(1-d/24,1.6)+.004;for(let i=0;i<3;i++)try{sample('alarm-smoke',{g,rate:1.45,at:i*.66});}catch(e){}};
