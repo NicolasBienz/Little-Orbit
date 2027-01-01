@@ -2,7 +2,7 @@
 
 [Index](../README.md) › [Everywhere](README.md) · ← [Basketball](31-basketball.md)
 
-*A dartboard on the wall or on a stand, a pool table. A right click and you play, alone, against somebody the computer plays, or against a friend.*
+*A dartboard on the wall or on a stand, a pool table, a table tennis table. A right click and you play, alone, against somebody the computer plays, or against a friend.*
 
 ## Every game
 
@@ -63,6 +63,28 @@
 *The tables:* Club 1930 · Deco · Saloon · Workshop · Trestle · Coin table
 
 *The cloth:* Green · Blue · Red · Teal · Gold · Grey · Plum · Black
+
+## Table tennis
+
+*A* Table tennis table*. A ring closes round the ball: closed is the moment to hit it. Alone, a machine feeds the balls and the ones he gets back in a row are counted.*
+
+| *When* | What the screen says |
+|---|---|
+| *You point at it* | Play table tennis |
+| *One more choice before a game* | Up to · 5 · 11 · 21 |
+| *It begins* | Play! |
+| *The score* | Serves · In a row · Best |
+| *He hits it* | Perfect! · Good! · Early · Late |
+| *He doesn't* | Too early! · Too late! · Too far! |
+| *The point is over* | Point! · Missed! · Net! · Out! |
+| *Near the end* | Deuce! · Match point! |
+| *The keys* | Where to · Serve · Drive · Slice |
+
+*The camera (Tab):* Behind him · From the side · His eyes
+
+*The tables:* Club · Deco · Parlour 1901 · Park · Saw horses · Rocket
+
+*The top:* Green · Blue · Red · Teal · Black · Plum · Orange
 
 ---
 
