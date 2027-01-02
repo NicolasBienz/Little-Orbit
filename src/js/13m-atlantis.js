@@ -104,7 +104,7 @@ function atlLook(){const F=farBlur.uniforms;F.uSbV.value.w=0;if(!ATL.on||flight)
 /* ================= every frame ================= */
 /* the light under water goes by how far a thing is from the planet's middle, so it's only on (SEA.l[0], the radius of the surface) while the world itself is drawn. What has a scene of its own
    (your hands, the cockpit, the pictures in the menus) lies round 0,0,0: with the sea on that counted as 159 m deep, and the tool in your hand was black */
-SEA.v=0;scene.onBeforeRender=()=>{SEA.l[0]=SEA.v;};scene.onAfterRender=()=>{SEA.l[0]=0;};
+SEA.v=0;{const b0=scene.onBeforeRender,a0=scene.onAfterRender;scene.onBeforeRender=function(...z){b0.apply(this,z);SEA.l[0]=SEA.v;};scene.onAfterRender=function(...z){SEA.l[0]=0;a0.apply(this,z);};}
 function atlTick(dt){const on=!!(state&&state.water&&state.water.sea);
   if(on!==ATL.on||(on&&ATL.st!==state)){ATL.on=on;ATL.st=on?state:null;atlEnter(on);}
   if(!on){SEA.v=0;if(ATL_SEA.g&&ATL_SEA.un)atlSeaTick(0);if(typeof flight!=='undefined'&&flight&&flight.dest==='atlantis')atlWork(7);return;}

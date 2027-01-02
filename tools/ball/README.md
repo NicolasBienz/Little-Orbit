@@ -9,3 +9,7 @@ After many pictures the browser gets slow: `r.sh reload 1280,720`.
 - `match.js`: a whole match through the game's own loop, with its replays.
 - `sim.js`: whole games of the computer players without drawing. Needs strip.js first (`FAST(n,dt)`); `STEP` draws.
 - `net.py PORT join|both|match N|look|leave|bad|good|pic`: two players, in this order (`look` needs the match, `leave` needs `look`); see notes/friends.md, "13zy-co-ball".
+- `open.js` instead of `go.js`: the court off the lot, on the bare planet (run it again if it fails: the model was still being made). `GAP()`: the drawn ring against the one the ball falls through, must be 0.
+- `legs.js`: `LEGS(speed)` a strip of his steps, `GAIT(speed)` in figures (slide must be 0). `netstrip.js`: `NETS(24,.04)` the net as a shot falls, `NETW(20)` how far and fast it ever moves (below .32 and 12). `see.js`: `SEEP(place,yaw,view,on)` the game's picture with and without see-through things.
+- `free.js`: 120 shots at all frame rates, then run and jump: stuck 0, hung 0, all jumps.
+- `match.js` needs `tools/worlds/go.js` first; after a match the other tests need `go.js` again (the others still stand there).

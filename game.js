@@ -243,6 +243,28 @@ if(uSnw[0].x+uSnw[0].y>.004&&vSnS<.5){vec4 sn=snwAt(cameraPosition-vViewPosition
  #endif
  material.diffuseColor=mix(material.diffuseColor*(1.-.45*sn.z),mix(vec3(.50,.64,.90),vec3(.86,.90,.96),sn.y),sn.x);rmD=material.diffuseColor;/* 00 goes back to rmD after a coloured lamp: with the snow on it */}
 #endif`);}
+/* ---------- see-through: whatever stands between the camera and the play ----------
+   Every ordinary material asks seeK() (in clipping_planes_fragment) whether its pixel lies in the way, and leaves most of it out as fine dots: no second set of materials, works for joined walls, trees, fences and boards alike. Nothing is asked while SEE.on is 0.
+   SEE.a, 16 vec4:  0 how much (0..1), width, height of the picture, number of keeps · 1-4 back from the picture to the world · 5 up where he stands, height of that ground along it · 6 a plane: what lies beyond it goes, wherever it is (side view; 0 = none) · 7-10 what must stay visible: place, radius of the free tunnel to the camera · 11-15 what never goes: foot, radius (height 2 m)
+   Set by BPL (13zy-ball-3play, see()); only for the game's own camera. */
+const SEE={a:new Float32Array(64),on:0,m:new THREE.Matrix4(),v:new THREE.Vector4()};
+if(renderer.capabilities.isWebGL2){const C=THREE.ShaderChunk;
+ for(const k of['basic','lambert','phong','standard','physical','toon','matcap'])Object.assign(THREE.ShaderLib[k].uniforms,{uSee:{value:SEE.a}});
+ C.clipping_planes_pars_fragment+=`
+uniform vec4 uSee[16];
+float seeK(){vec4 c=mat4(uSee[1],uSee[2],uSee[3],uSee[4])*vec4(gl_FragCoord.xy/uSee[0].yz*2.-1.,gl_FragCoord.z*2.-1.,1.);vec3 P=c.xyz/c.w,U=uSee[5].xyz;float h=dot(P,U)-uSee[5].w;if(h<.10)return 0.;
+ for(int i=11;i<11+int(uSee[0].w);i++){vec3 q=P-uSee[i].xyz;float y=dot(q,U);if(y>-.3&&y<2.&&length(q-U*y)<uSee[i].w)return 0.;}
+ float k=dot(uSee[6].xyz,uSee[6].xyz)>.5?smoothstep(0.,.5,dot(P,uSee[6].xyz)-uSee[6].w)*smoothstep(.10,.5,h):0.;
+ for(int i=7;i<11;i++){float r=abs(uSee[i].w);if(r<.01)continue;vec3 a=uSee[i].xyz-cameraPosition,p=P-cameraPosition;float l=length(a),t=dot(p,a)/l;if(t>l-.30)continue;k=max(k,(1.-smoothstep(r*.72,r,length(p-a*(t/l))))*smoothstep(.30,.60,l-t)*smoothstep(.10,.40,h));}
+ return k*uSee[0].x;}
+`;
+ C.clipping_planes_fragment+=`
+if(uSee[0].x>.004){float sk=seeK();if(sk>.01&&fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))<sk*.92)discard;}
+`;
+ /* only in the picture itself: not in mirrors, maps, shadows, thumbnails */
+ const b0=scene.onBeforeRender,a0=scene.onAfterRender;
+ scene.onBeforeRender=function(r,s,c,t,...z){b0.call(this,r,s,c,t,...z);const a=SEE.a;if(SEE.on<.004||c!==camera){a[0]=0;return;}r.getCurrentViewport(SEE.v);a[0]=SEE.on;a[1]=SEE.v.z;a[2]=SEE.v.w;SEE.m.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse).invert().toArray(a,4);};
+ scene.onAfterRender=function(...z){SEE.a[0]=0;a0.apply(this,z);};}
 /* ---------- textures ---------- */
 function cv(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);return c;}
 function tex(c){const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;}
@@ -36118,7 +36140,7 @@ function atlLook(){const F=farBlur.uniforms;F.uSbV.value.w=0;if(!ATL.on||flight)
 /* ================= every frame ================= */
 /* the light under water goes by how far a thing is from the planet's middle, so it's only on (SEA.l[0], the radius of the surface) while the world itself is drawn. What has a scene of its own
    (your hands, the cockpit, the pictures in the menus) lies round 0,0,0: with the sea on that counted as 159 m deep, and the tool in your hand was black */
-SEA.v=0;scene.onBeforeRender=()=>{SEA.l[0]=SEA.v;};scene.onAfterRender=()=>{SEA.l[0]=0;};
+SEA.v=0;{const b0=scene.onBeforeRender,a0=scene.onAfterRender;scene.onBeforeRender=function(...z){b0.apply(this,z);SEA.l[0]=SEA.v;};scene.onAfterRender=function(...z){SEA.l[0]=0;a0.apply(this,z);};}
 function atlTick(dt){const on=!!(state&&state.water&&state.water.sea);
   if(on!==ATL.on||(on&&ATL.st!==state)){ATL.on=on;ATL.st=on?state:null;atlEnter(on);}
   if(!on){SEA.v=0;if(ATL_SEA.g&&ATL_SEA.un)atlSeaTick(0);if(typeof flight!=='undefined'&&flight&&flight.dest==='atlantis')atlWork(7);return;}
@@ -90540,7 +90562,7 @@ BPL.start=(key,q={})=>{const r0=state.items[key];if(!r0||!fp||fp.hs||fp.inRocket
 BPL.leave=quick=>{const H=BPL.on;if(!H||H.gone)return;H.gone=1;const{S,W,me}=H;if(BPL.close)BPL.close(H);if(H.match){H.match.end&&H.match.end();H.match=null;}
  /* he goes on from here on his own feet; the ball bounces away */me.y=Math.max(0,me.y);S.W(me.x,me.y,me.z,_a);const l=_a.length();fp.p.copy(_a).divideScalar(l);fp.y=l-R;fp.vy=me.y>.05?-.5:0;S.W(me.x+Math.sin(me.yaw),0,me.z+Math.cos(me.yaw),_b).sub(_a);_b.addScaledVector(fp.p,-_b.dot(fp.p)).normalize();fp.f.copy(_b);fp.pitch=-.12;lastP.copy(fp.p);
  const B=W.B;if(B.held){const s=Math.sin(me.yaw),c=Math.cos(me.yaw);W.free(_c.set(s*1.1+me.vx*.4,1.2,c*1.1+me.vz*.4),_d.set(c*6,0,-s*6));}B.stuck=0;for(const A of W.A)if(A!==me&&A.g){scene.remove(A.g);}W.A.length=0;W.m=null;W.on=()=>{};if(H.stay){scene.remove(H.bm);H.bm.userData.m.material.dispose();const o=H.own&&objs.items.get(H.own);if(o)o.visible=true;}else BPL.loose.push({W,S,bm:H.bm,own:H.own,t:0});
- BPL.on=null;document.body.classList.remove('ballOn');camera.fov=H.c0.f;camera.updateProjectionMatrix();avatar.scale.setScalar(1);selfNoHead(false);hsDone(H);if(TOON.av)toonAnim(TOON.av,.001,{speed:0,air:false,vy:0,swim:false});keys.clear();saveProfile();};
+ BPL.on=null;SEE.on=0;document.body.classList.remove('ballOn');camera.fov=H.c0.f;camera.updateProjectionMatrix();avatar.scale.setScalar(1);selfNoHead(false);hsDone(H);if(TOON.av)toonAnim(TOON.av,.001,{speed:0,air:false,vy:0,swim:false});keys.clear();saveProfile();};
 /* a ball nobody plays with any more: it rolls till it lies, then goes back to its place or stays where it is (if it's one of yours) */
 BPL.drop=L=>{const i=BPL.loose.indexOf(L);if(i>=0)BPL.loose.splice(i,1);scene.remove(L.bm);L.bm.userData.m.material.dispose();if(L.own){const o=objs.items.get(L.own);if(o){o.visible=true;BPL.rest(L,o);}}};
 /* his own ball lies where it stopped, if there's room on the lot */
@@ -90554,8 +90576,14 @@ const tick=dt=>{const H=BPL.on,T=hsAv();if(!H)return;dt=Math.min(dt,.05);HS.film
  selfNoHead(own);view(H,dt);if(BPL.frame)BPL.frame(H,dt);if(me.run)NEED.run=true;
  /* far off: that was it */const K=S.K,far=K?Math.max(Math.abs(me.x)-K.hw,K.z0-me.z,me.z-K.z1):hyp(me.x,me.z-(S.hoops[0]?S.hoops[0].z:0))-11;/* who began outside may walk in first */H.far=H.far==null?Math.max(K?2.6:0,far+1.2):Math.max(K?2.6:0,Math.min(H.far,far+1.2));if(far>H.far&&me.y<.1)BPL.leave();};
 /* ================= the picture ================= */
-const RY=new THREE.Raycaster();
 BPL.camDir=H=>{/* the way W runs, in the space */return H.fwd||[0,-1];};
+/* THE USER (2 Jan 2027): what would block the view goes see-through (00c): the basket he stands under, trees, fences, walls, a roof; from the side all that stands before the line as well */
+const see=(H,vw,dt)=>{const{S,W,me}=H,a=SEE.a,B=W.B,K=S.K;SEE.on=ez(SEE.on,vw==='eyes'?0:1,10,dt);if(SEE.on<.004)return;const put=(i,v,w)=>{a[i*4]=v.x;a[i*4+1]=v.y;a[i*4+2]=v.z;a[i*4+3]=w;};const rep=vw==='rep';
+ S.up(me.x,me.z,_a);S.W(me.x,0,me.z,_b);put(5,_a,_a.dot(_b));a.fill(0,24);
+ if(vw==='side'){const x=(K?K.hw:5)+.25;S.W(x,0,me.z,_b);S.W(x+1,0,me.z,_c).sub(_b).normalize();put(6,_c,_c.dot(_b));}
+ let n=0;const big=vw==='side'?.95:1.8;if(!rep)put(7+n++,S.W(me.x,me.y+1.0,me.z,_b),big);
+ /* the ball: then the basket stays, or nobody would see it go in */{let d=9;for(const h of S.hoops)d=Math.min(d,Math.hypot(B.p.x-h.x,B.p.z-h.z));const w=.62*ss(1.1,1.7,d);if(w>.02&&B.held!==me&&B.p.y>-1)put(7+n++,rep?H.bm.getWorldPosition(_b):S.W(B.p.x,B.p.y,B.p.z,_b),w);}
+ let k=0;for(const A of W.A){if(A===me||rep)continue;if(n<4)put(7+n++,S.W(A.x,A.y+.9,A.z,_b),.62);if(k<4)put(11+k++,S.W(A.x,A.y,A.z,_b),.55);}if(!rep)put(11+k++,S.W(me.x,me.y,me.z,_b),.55);SEE.n=k;a[3]=k;};
 const view=(H,dt)=>{const{S,W,me}=H,C=H.cam,B=W.B,vw=H.view=H.rep?'rep':pro().view,h=W.hoopFor(me),hd=C.hoop=C.hoop||V();let pos=_d,look=_e,f=50;C.idle+=dt;
  const px=C.x=C.x==null?me.x:ez(C.x,me.x,vw==='eyes'?60:9,dt),pz=C.z=C.z==null?me.z:ez(C.z,me.z,vw==='eyes'?60:9,dt);/* THE USER (2 Jan 2027): the picture turns with the mouse alone, never by itself to a basket */if(C.y==null)C.y=me.yaw;const yw=C.y,s=Math.sin(yw),c=Math.cos(yw);
  /* and the basket he looks at is the one he plays at (from the side: the one he faces); of two in one line the nearer */if(S.hoops.length>1&&!me.act){const q=vw==='side'?me.yaw:yw;let b=null,bs=9;for(const H1 of S.hoops){const e=Math.abs(nrm(Math.atan2(H1.x-me.x,H1.z-me.z)-q))+BPL.dist(me,H1)*.02-(H1===me.aim?.12:0);if(e<bs){bs=e;b=H1;}}me.aim=b;}
@@ -90563,7 +90591,7 @@ const view=(H,dt)=>{const{S,W,me}=H,C=H.cam,B=W.B,vw=H.view=H.rep?'rep':pro().vi
  else if(vw==='side'){const K=S.K,hw=K?K.hw:5,cz=K?cl(mx(B.p.z,me.z,.45),K.z0+4.5,K.z1-(K.half?4:4.5)):(h?h.z+2.4:me.z),sx=1,D=(K?hw+5.4:8)*C.d;S.W(sx*D,3.9*C.d+C.p*3,cz+(K&&!K.half?0:1.2*(h?h.f:1)),pos);S.W(mx(0,px,.35),.95,mx(cz,pz,.5),look);f=K?44:42;H.fwd=[-sx,0];}
  else if(vw==='eyes'){const e=me.hn,A=me;const y=1.13+A.y-A.drop,p=.08+C.p,yy=A.ry?A.yaw+A.ry:yw;/* a big head right in front of his: back and up a little, so that it doesn't fill the picture */let nr=0;for(const O of W.A){if(O===A)continue;const dx=O.x-A.x,dz=O.z-A.z,l=Math.hypot(dx,dz);if(l<1.15&&dx*Math.sin(yy)+dz*Math.cos(yy)>.3*l)nr=Math.max(nr,1.15-l);}const bk=C.bk=ez(C.bk||0,Math.min(.55,nr),7,dt),up=bk*.55,fw=.10-bk;S.W(A.x+Math.sin(yy)*fw,y+up,A.z+Math.cos(yy)*fw,pos);S.W(A.x+Math.sin(yy)*Math.cos(p)*3,y+up*.4+Math.sin(p)*3,A.z+Math.cos(yy)*Math.cos(p)*3,look);f=72;H.fwd=[s,c];}
  else{const hi=vw==='high',mt=C.mt=ez(C.mt||0,H.match?1:0,3,dt),d=(hi?6.8:3.9+.7*mt)*C.d,up=(hi?5.0:1.95+.75*mt)*C.d+C.p*2.2;S.W(px-s*d+(hi?0:c*-.45),up+me.y*.35,pz-c*d+(hi?0:s*.45),pos);const t=hi?2.6:2.4,ly=(hi?.35:1.02)+me.y*.4+(h?cl((3.6-BPL.dist(me,h))*.10,0,.3):0);S.W(px+s*t,ly,pz+c*t,look);f=hi?46:54;H.fwd=[s,c];}
- if(vw!=='eyes'&&vw!=='rep'){/* nothing solid between him and the picture */if((C.rt=(C.rt||0)-dt)<0){C.rt=.15;S.W(me.x,1.1,me.z,_b);const d=_a.copy(pos).sub(_b),l=d.length();RY.set(_b,d.divideScalar(l));RY.near=.35;RY.far=l+.25;let L=[];try{L=RY.intersectObjects([groups.walls,groups.floors].filter(Boolean),true).filter(x=>x.object.visible&&!(x.object.material&&x.object.material.transparent&&x.object.material.opacity<.6)&&!x.object.userData.fine);}catch(e){}C.hit=L.length?Math.max(.9,L[0].distance-.25)/l:1;}C.ck=C.ck==null?1:ez(C.ck,C.hit??1,8,dt);if(C.ck<.999){S.W(me.x,1.1,me.z,_b);pos.sub(_b).multiplyScalar(C.ck).add(_b);}}
+ see(H,vw,dt);
  S.up(me.x,me.z,camera.up);if(C.shk>0){C.shk-=dt;const k=C.shk*.10;pos.x+=(Math.random()-.5)*k;pos.y+=(Math.random()-.5)*k;pos.z+=(Math.random()-.5)*k;}camera.position.copy(pos);camera.lookAt(look);if(vw!=='side'&&vw!=='eyes'&&vw!=='rep')camera.rotateX(-.02);
  if(H.vw!==vw){if(H.vw&&H.vw!=='rep'&&vw!=='rep')H.c0={...H.c0,p:H.lp.clone(),q:H.lq.clone()},H.bt=0;H.vw=vw;}H.bt=(H.bt||0)+dt;const u=ss(0,.7,H.bt);if(u<1){_q.copy(camera.quaternion);camera.position.lerpVectors(H.c0.p,camera.position.clone(),u);camera.quaternion.slerpQuaternions(H.c0.q,_q,u);}(H.lp=H.lp||V()).copy(camera.position);(H.lq=H.lq||new THREE.Quaternion()).copy(camera.quaternion);C.f=ez(C.f||camera.fov,f,6,dt);if(Math.abs(camera.fov-C.f)>.02){camera.fov=C.f;camera.updateProjectionMatrix();}};
 /* ================= alone ================= */
@@ -98894,7 +98922,7 @@ if(fn(globalThis.LINE_WIRE))globalThis.LINE_WIRE(LINE);
    CO.tick = functions(dt) for every frame while a line is open, CO.pulse = functions for four times a second, also in a covered window (a worker's clock: a hidden window draws nothing). CO.when(event, fn): 'start' (role) 'join' (id) 'leave' (id, why) 'look' (id, look) 'rk' (id, rocket) 'say' (id, text) 'there' (he has landed) 'end' (why, role).
    CO.see() = what the screens show (13zy-co-7screen), CO.watch(fn) is told when it changed. CO.now() = the host's clock. CO.C = cleaners. CO.V = this version of the game (build.py writes it): only equal ones play together.
    Kept (CO.S): the code of one's own planet (the same every day, so friends can come back), one's name, the planets visited. Only in the Windows app; elsewhere nothing of this shows (CO.test = 1 before the start: everywhere, for tests). */
-var CO={role:null,id:'h',st:null,why:null,k:0,V:'ba356f2cc6e2',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
+var CO={role:null,id:'h',st:null,why:null,k:0,V:'a101a28e7834',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
 {
 const KEY='neon-orbit-friends-settings',MAX=8;
 /* ================= cleaners ================= */
