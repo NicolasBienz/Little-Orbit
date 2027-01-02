@@ -4201,10 +4201,10 @@ $('pinTabs').onclick=e=>{const b=e.target.closest('[data-p]');if(b)pinTab(b.data
 let pinOpen='';
 function renderPins(){if($('pins').hidden)return;const L=allPins();
   $('pinsList').innerHTML=L.length?L.map(q=>{const d=fp?distTxt(R*fp.p.angleTo(new V3(...q.p))):'';
-    return`<div class="pinRow${pinOpen===q.id?' open':''}" data-id="${q.id}"><button class="pinIco" data-a="edit" title="Change icon and colour" aria-label="Change icon and colour" style="background:${pinCol(q)}">${q.icon||'📍'}</button>
+    return`<div class="pinRow${pinOpen===q.id?' open':''}" data-id="${q.id}"><button class="pinIco" data-a="edit" title="Change icon and colour" aria-label="Change icon and colour" style="--c:${pinCol(q)}">${q.icon||TMN.pin}</button>
       <input data-a="name" maxlength="24" value="${esc(q.name)}" aria-label="Pin name"><span class="pinDist">${d}</span>${q.fixed?`<button data-a="vis" aria-pressed="${!q.hidden}" aria-label="${q.hidden?'Show':'Hide'} ${esc(q.name)}">${q.hidden?'Show':'Hide'}</button>`:`<button data-a="rm" class="warnb" aria-label="Remove ${esc(q.name)}">Remove</button>`}
-      <div class="pinEdit"><div class="row"><span>Icon</span>${PIN_ICONS.map(([ic,n])=>`<button class="ic${(q.icon||'')===ic?' on':''}" data-a="icon" data-v="${ic}" title="${n}" aria-label="${n}">${ic||'📍'}</button>`).join('')}</div>
-      <div class="row"><span>Colour</span>${PIN_COLS.map(c=>`<button class="cl${pinCol(q)===c?' on':''}" data-a="col" data-v="${c}" style="background:${c}" aria-label="Colour ${c}"></button>`).join('')}</div></div></div>`;}).join('')
+      <div class="pinEdit"><div class="row"><span>Icon</span>${PIN_ICONS.map(([ic,n])=>`<button class="ic${(q.icon||'')===ic?' on':''}" data-a="icon" data-v="${ic}" title="${n}" aria-label="${n}">${ic||TMN.pin}</button>`).join('')}</div>
+      <div class="row"><span>Colour</span>${PIN_COLS.map(c=>`<button class="cl${pinCol(q)===c?' on':''}" data-a="col" data-v="${c}" style="--c:${c}" aria-label="Colour ${c}"></button>`).join('')}</div></div></div>`;}).join('')
     :'<div id="pinsEmpty">No pins yet. Use the Pin tool in the editor, or Mark on map in any thing\'s menu'+(fp?', or pin where you stand':'')+'.</div>';}
 $('pinsX').onclick=()=>{pinTab('map');$('pins').hidden=true;canvas.focus();};
 $('pinHere').onclick=()=>{if(fp){addPin(fp.p.clone());renderPins();}};
@@ -7778,7 +7778,7 @@ function achNext(){if(!ACHQ.length&&!ACH_ON){clearInterval(ACH_IV);ACH_IV=0;retu
 function heroCheck(){try{if(!achGot('hero')&&here()==='nhome'&&alienHere())achieve('hero');}catch(e){}}
 function renderAch(){const all=achList(),n=all.filter(a=>achGot(a.id)).length;
   $('achList').innerHTML=`<p class="mnote">${n} of ${all.length} unlocked</p>`+all.map(a=>{const got=achGot(a.id),when=got?new Date(profile.ach[a.id]).toLocaleDateString():'';
-    return`<div class="ach${got?' got':''}"><i>${got?a.icon:'🔒'}</i><div><b>${esc(a.name)}</b>${a.desc?`<span>${esc(a.desc)}</span>`:''}${got?`<small>Unlocked ${when}</small>`:''}</div></div>`;}).join('');}
+    return`<div class="ach${got?' got':''}"><i>${got?a.icon:'<u class="tmLock"></u>'}</i><div><b>${esc(a.name)}</b>${a.desc?`<span>${esc(a.desc)}</span>`:''}${got?`<small>Unlocked ${when}</small>`:''}</div></div>`;}).join('');}
 /* ---------- main menu backdrop: the planets you've already been to drift past the cruising rocket, as if it were
    passing through your own little galaxy. Built when the menu opens, taken away when it closes. The planet the rocket
    just left is behind the camera, so it isn't repeated; Provisional Home, once it has exploded, shows as its debris. ---------- */
@@ -10112,7 +10112,7 @@ function compShield(){if(!compWith('alien')||compCool()>0)return false;profile.c
   const e=document.createElement('div');e.className='compSh';document.body.appendChild(e);setTimeout(()=>e.remove(),750);
   try{aliSay('Hurt');sample('impact-light-soft',{g:.8,rate:.7});if(alien.visible&&alienP)dvPuff(alienP.clone().multiplyScalar(R+COMP.A.y+.8),8);}catch(x){}toast('👽 The alien took that hit for you · ready again in 5 minutes',true);return true;}
 /* ---- the Companion page of the Tab menu ---- */
-{const b=document.createElement('button');b.setAttribute('role','tab');b.dataset.p='comp';b.setAttribute('aria-selected','false');b.textContent='🐾 Companion';$('pinTabs').querySelector('[data-p=char]').after(b);b.onclick=()=>pinTab('comp');
+{const b=document.createElement('button');b.setAttribute('role','tab');b.dataset.p='comp';b.setAttribute('aria-selected','false');b.textContent='Companion';$('pinTabs').querySelector('[data-p=char]').after(b);b.onclick=()=>pinTab('comp');
  const f0=pinTab;pinTab=function(p){const r=f0.apply(this,arguments);let el=$('coBox');if(p==='comp'){if(!el){el=document.createElement('div');el.id='coBox';$('pinMain').before(el);el.addEventListener('click',e=>{const k=e.target.closest('[data-c]')?.dataset.c;if(k){compSet(k);coRender();}});}coRender();}if(el)el.hidden=p!=='comp';return r;};}
 function coRender(){const C=[['marmot','Marmot','20% more stamina',()=>marmotModel()],['alien','Alien helper','Blocks one hit completely · 5 minutes to recharge',()=>alien],['cam','Cool Ass Monkey','He won\'t follow you',()=>MONKEY.m]],el=$('coBox');
   el.innerHTML=C.map(([k,n,d])=>{const has=k!=='cam'&&compHave(k),on=profile.comp===k&&has,wt=on&&compWaits(k);return`<article class="${on?'on':''}${!has&&k!=='cam'?' no':''}" data-k="${k}"><canvas width="256" height="256" aria-hidden="true"></canvas><b>${n}</b><span>${d}</span><button ${k==='cam'||!has?'disabled':`data-c="${k}"`}>${k==='cam'?'Too cool':!has?'Not met yet':wt?'Waiting · call him back':on?'With you · let him go':'Choose'}</button></article>`;}).join('');
@@ -10847,11 +10847,11 @@ function questTick(dt){QST.t-=dt;if(QST.t>0||!profile||!state)return;QST.t=.5;le
   const h=PW.chipHTML()/* your job and rank here (12zw) */+(T.length||L.length?`<ul>${T.map(q=>row(q,true)).join('')}${L.slice(0,Math.max(1,(L.m||2)-T.length)).map(q=>row(q)).join('')}</ul>`:'')+(pts>0&&!profile.qOff?._sk&&!ids.includes('sk')/* the quest says it already */?`<p class="qsk"><b>${pts}</b> skill point${pts>1?'s':''} to spend <kbd>K</kbd></p>`:'');
   if(h!==QST.sig){QST.sig=h;el.innerHTML=h;}el.hidden=!h||mapBig;/* the letter chip (13zx-party-0-mail) stands under a long list, not on it */{const m=$('mailChip');if(m&&!m.hidden){const b=el.hidden?0:el.getBoundingClientRect().bottom+12,y=b>innerHeight/2?Math.round(b)+'px':'';if(m.style.top!==y)m.style.top=y;}}}
 /* ---- the Quests page of the Tab menu: every quest you've come to, each with a switch (off: it isn't shown under the map) ---- */
-{const b=document.createElement('button');b.setAttribute('role','tab');b.dataset.p='quest';b.setAttribute('aria-selected','false');b.textContent='📜 Quests';$('pinTabs').querySelector('[data-p=char]').before(b);const f0=pinTab;
+{const b=document.createElement('button');b.setAttribute('role','tab');b.dataset.p='quest';b.setAttribute('aria-selected','false');b.textContent='Quests';$('pinTabs').querySelector('[data-p=char]').before(b);const f0=pinTab;
  pinTab=function(p){const r=f0.apply(this,arguments);let el=$('qBox');if(p==='quest'){if(!el){el=document.createElement('div');el.id='qBox';$('pinMain').before(el);el.addEventListener('click',qBoxClick);}qBoxRender();}if(el)el.hidden=p!=='quest';return r;};}
 function qBoxRender(){const off=profile.qOff||{},sw=(id,t)=>`<button role="switch" aria-checked="${!off[id]}" aria-label="${esc(t)}" data-q="${id}"><i></i></button>`,O=[],D=[];for(const q of QUESTS){let on=false,done=false;try{on=qOn(q);done=(on||!CREATIVE)&&q.done();}catch(e){}if(done)D.push(q);else if(on)O.push(q);}
   const row=q=>{const n=q.n?q.n():null;return`<li class="${off[q.id]?'off':''}"><div><b>${esc(q.t)}</b><span>${esc(BMN.road(q.s))}</span>${n?`<em><u style="width:${Math.min(100,100*n[0]/n[1])}%"></u><small>${fmt(Math.min(n[0],n[1]))} / ${n[1]}</small></em>`:''}</div>${sw(q.id,'Show '+q.t)}</li>`;};
-  $('qBox').innerHTML=`<p class="qHead"><span>Quests you switch off don't show under the map.</span><button data-q="all">${O.every(q=>off[q.id])&&O.length?'Switch all on':'Switch all off'}</button></p><ul>${O.map(row).join('')||'<li><div><b>No open quests right now</b></div></li>'}<li class="${off._sk?'off':''}"><div><b>Skill points to spend</b><span>The yellow reminder under the quests</span></div>${sw('_sk','Show the skill point reminder')}</li></ul>${D.length?`<h3>Finished</h3><ul class="qDone">${D.map(q=>`<li>✓ ${esc(q.t)}</li>`).join('')}</ul>`:''}`;}
+  $('qBox').innerHTML=`<p class="qHead"><span>Quests you switch off don't show under the map.</span><button data-q="all">${O.every(q=>off[q.id])&&O.length?'Switch all on':'Switch all off'}</button></p><ul>${O.map(row).join('')||'<li><div><b>No open quests right now</b></div></li>'}<li class="${off._sk?'off':''}"><div><b>Skill points to spend</b><span>The yellow reminder under the quests</span></div>${sw('_sk','Show the skill point reminder')}</li></ul>${D.length?`<h3>Finished</h3><ul class="qDone">${D.map(q=>`<li><i class="tmOk"></i>${esc(q.t)}</li>`).join('')}</ul>`:''}`;}
 function qBoxClick(e){const b=e.target.closest('[data-q]');if(!b)return;const off=profile.qOff||(profile.qOff={}),id=b.dataset.q;if(id==='all'){const O=QUESTS.filter(q=>{try{return qOn(q)&&!q.done();}catch(x){return false;}}),all=O.every(q=>off[q.id]);for(const q of O)if(all)delete off[q.id];else off[q.id]=1;}else if(off[id])delete off[id];else off[id]=1;saveProfile();QST.t=0;const f=`#qBox [data-q="${id}"]`;qBoxRender();document.querySelector(f)?.focus();}
 /* a boss beaten: remembered for the quests */
 function bossBeaten(id){profile.beat=profile.beat||{};profile.beat[id]=(profile.beat[id]||0)+1;saveProfile();}
@@ -22905,7 +22905,7 @@ PW.float=(p,s,cl)=>{if(!fp||!p)return;_v.copy(p).project(camera);if(_v.z>1)retur
 /* ================= the strip at the top ================= */
 let hudS='';PW.hud=o=>{let el=$('pwHud');if(!o){if(el&&!el.hidden){el.hidden=true;hudS='';}return;}if(!el){el=document.createElement('div');el.id='pwHud';document.body.appendChild(el);}const h=`<b>${esc(o.t)}</b>${o.s?`<span>${esc(o.s)}</span>`:''}${o.secs!=null?`<time class="${o.secs<=10?'no':''}">${PW.time(o.secs)}</time>`:''}${o.pr!=null?`<em><u style="width:${Math.max(0,Math.min(100,o.pr*100)).toFixed(0)}%"></u></em>`:''}`;if(h!==hudS){hudS=h;el.innerHTML=h;}el.style.setProperty('--acc',o.acc||(W[here()]||{}).acc||'#ffd84a');if(el.hidden)el.hidden=false;};
 /* ================= the page in the Tab menu ================= */
-{const b=document.createElement('button');b.setAttribute('role','tab');b.dataset.p='career';b.setAttribute('aria-selected','false');b.textContent='🧰 Careers';$('pinTabs').querySelector('[data-p=quest]').after(b);const f0=pinTab;
+{const b=document.createElement('button');b.setAttribute('role','tab');b.dataset.p='career';b.setAttribute('aria-selected','false');b.textContent='Careers';$('pinTabs').querySelector('[data-p=quest]').after(b);const f0=pinTab;
  pinTab=function(p){const r=f0.apply(this,arguments);let el=$('pwCar');b.hidden=!Object.values(W).some(D=>D.job);if(p==='career'){if(!el){el=document.createElement('div');el.id='pwCar';$('pinMain').before(el);el.addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;togglePins();PW.open(b.dataset.w,null,{far:1});});}
      const L=Object.values(W).filter(D=>D.job&&WORLDS[D.w]);L.sort((a,b)=>(b.w===here())-(a.w===here())||PW.rank(b.w)-PW.rank(a.w));el.innerHTML=`<ul>${L.map(D=>{const w=D.w,v=CREATIVE||been(w)||here()===w,r=PW.rank(w);return`<li class="${v?'':'lk'} ${here()===w?'now':''}" style="--acc:${D.acc}"><i>${v?r:IC.lock}</i><div><b>${esc(D.job)}</b><span>${esc(worldName(w))}${v?' · '+esc(D.ranks[r-1].n):''}${PW.star(w)?` · ${PW.star(w)} stars`:''}</span>${v&&!CREATIVE?bar(...far(w)):''}</div>${here()===w?`<button data-w="${w}">Open</button>`:''}</li>`;}).join('')}</ul>`;}if(el)el.hidden=p!=='career';return r;};}
 /* ================= every frame ================= */
@@ -35751,7 +35751,7 @@ function profClean(d,id){if(!d||typeof d!=='object')return null;const hex=v=>typ
   return{id:String(id||''),lv:Math.round(num(d.lv,1,999,1)),rkl:Math.round(num(d.rkl,0,99,0)),styles:(Array.isArray(d.styles)?d.styles:[]).filter(s=>PS_BY[s]).slice(0,2),look,rk,kind:kinds.includes(d.kind)?d.kind:'intact',
     bg:profBgId(d.bg),tool:PROF_TOOLS.includes(d.tool)?d.tool:null,pin:ACH_BY[d.pin]&&ach[d.pin]?d.pin:null,ach,t:num(d.t,0,1e13,0)};}
 /* Pip, the farmer next door (14), has a page too */
-function profPip(){return{id:'pip',npc:1,name:FRIEND.name,lv:9,rkl:2,styles:['manager','miner'],look:{model:'classic',shirt:'#3f7fd8',shorts:'#2f5a2a',skin:'#c8946a',hair:'#d9822b',eyeSize:.9,pupil:'dot'},
+function profPip(){return{id:'pip',npc:1,name:FRIEND.name,lv:9,rkl:2,styles:['manager','miner'],look:{model:'classic',shirt:'#3f7fd8',shorts:'#2f5a2a',skin:'#c8946a',hair:'#d9822b',eyeSize:.9,pupil:'dot',hat:'straw'},
   rk:{model:'intact',body:null,paint:'#3f9a4a',fin:'matte',wings:'classic',win:'classic',ant:'classic',st:[{k:'🍀',a:.5,y:1.2,s:.18}]},kind:'intact',bg:'home',tool:null,pin:'outerwild',
   ach:{moon:Date.UTC(2026,8,14),outerwild:Date.UTC(2026,10,2)}};}
 async function profLoadList(){if(!cloud){PROF.list=[];return PROF.list;}
@@ -35791,22 +35791,22 @@ function profStyleChips(P){if(!P.styles.length)return P.me?'<span class="pfNone"
   return P.styles.map(id=>`<span class="pfStyle" style="--ac:${psCol(id)}"><i>${psBadge(id)}</i>${PS_BY[id].name}</span>`).join('');}
 function profDate(t){try{return new Date(t).toLocaleDateString();}catch(e){return'';}}
 function profAchHTML(P){const me=profile.ach||{},them=P.ach||{},mine=!!P.me,n=o=>ACH.filter(a=>o[a.id]).length,nm=esc(profName(P)),pin=profCard().pin;
-  const cell=(o,a)=>o[a.id]?`<span class="pfC got" title="Unlocked ${profDate(o[a.id])}">✓<small>${profDate(o[a.id])}</small></span>`:'<span class="pfC no" title="Not yet">🔒</span>';
+  const cell=(o,a)=>o[a.id]?`<span class="pfC got" title="Unlocked ${profDate(o[a.id])}"><i class="tmOk"></i><small>${profDate(o[a.id])}</small></span>`:'<span class="pfC no" title="Not yet"><i class="tmLock"></i></span>';
   let h=mine?`<p class="pfSum">${n(me)} of ${ACH.length} unlocked · pin one to show it on your profile</p>`
     :`<p class="pfSum"><b>${nm}</b> ${n(them)} of ${ACH.length} · <b>You</b> ${n(me)} of ${ACH.length}</p>`;
   h+=`<div class="pfAr pfHd"><span></span><span></span>${mine?'<b>You</b><span></span>':`<b>${nm}</b><b>You</b>`}</div>`;
   for(const a of achList()){const got=mine?me[a.id]:them[a.id]||me[a.id];
-    h+=`<div class="pfAr${got?' got':''}"><i>${got?a.icon:'🔒'}</i><div class="pfAt"><b>${esc(a.name)}</b>${a.desc?`<span>${esc(a.desc)}</span>`:''}</div>${mine?cell(me,a):cell(them,a)+cell(me,a)}`
-      +(mine?(me[a.id]?`<button class="pfPinB${pin===a.id?' on':''}" data-ppin="${a.id}" aria-pressed="${pin===a.id}">${pin===a.id?'📌 Pinned':'📌 Pin'}</button>`:'<span></span>'):'')+'</div>';}
+    h+=`<div class="pfAr${got?' got':''}"><i>${got?a.icon:'<u class="tmLock"></u>'}</i><div class="pfAt"><b>${esc(a.name)}</b>${a.desc?`<span>${esc(a.desc)}</span>`:''}</div>${mine?cell(me,a):cell(them,a)+cell(me,a)}`
+      +(mine?(me[a.id]?`<button class="pfPinB${pin===a.id?' on':''}" data-ppin="${a.id}" aria-pressed="${pin===a.id}">${pin===a.id?'Pinned':'Pin'}</button>`:'<span></span>'):'')+'</div>';}
   return h;}
-function profRender(el,P){el.classList.add('pf');const mine=!!P.me,c=profCard(),pin=P.pin&&ACH_BY[P.pin],lvR=roman(P.lv),tool=P.tool;
-  el.innerHTML=`<div class="pfTabs" role="tablist"><button role="tab" data-pft="main" aria-selected="${PROF.tab==='main'}">👤 Profile</button><button role="tab" data-pft="ach" aria-selected="${PROF.tab==='ach'}">🏆 Achievements</button></div>
+function profRender(el,P){el.classList.add('pf');const mine=!!P.me,c=profCard(),pin=P.pin&&ACH_BY[P.pin],tool=P.tool;
+  el.innerHTML=`<div class="pfTabs" role="tablist"><button role="tab" data-pft="main" aria-selected="${PROF.tab==='main'}">Profile</button><button role="tab" data-pft="ach" aria-selected="${PROF.tab==='ach'}">Achievements</button></div>
     <div class="pfMain"${PROF.tab==='main'?'':' hidden'}>
       <div class="pfCard" style="background-image:url(${profBgUrl(P.bg)})"><div class="pf3dHost"></div>
-        <div class="pfInfo"><div class="pfHead"><span class="pfLv" title="Level ${P.lv}">${lvR}</span><div><b class="pfName"></b><small>Level ${P.lv}${P.rkl?` · 🚀 rocket level ${P.rkl}`:''}</small></div></div>
+        <div class="pfInfo"><div class="pfHead"><span class="pfLv" title="Level ${P.lv}">${P.lv}</span><div><b class="pfName"></b><small>Level ${P.lv}${P.rkl?` · rocket level ${P.rkl}`:''}</small></div></div>
           <div class="pfStyles">${profStyleChips(P)}</div>
           ${tool?`<div class="pfHold">${profToolIcon(tool,P.tl)} Holding: ${PROF_TOOL_NAME[tool]}</div>`:''}
-          ${pin?`<div class="pfPin"><i>${pin.icon}</i><div><small>Pinned achievement</small><b>${esc(pin.name)}</b>${pin.desc?`<span>${esc(pin.desc)}</span>`:''}</div></div>`:mine?'<div class="pfPin empty">📌 Pin an achievement in the Achievements tab to show it here</div>':''}</div></div>
+          ${pin?`<div class="pfPin"><i>${pin.icon}</i><div><small>Pinned achievement</small><b>${esc(pin.name)}</b>${pin.desc?`<span>${esc(pin.desc)}</span>`:''}</div></div>`:mine?'<div class="pfPin empty">Pin an achievement in the Achievements tab to show it here</div>':''}</div></div>
       ${mine?`<div class="pfEdit"><div class="pfRow"><span>Background</span><div class="pfBgs">${PROF_BGS.map(([id,nm])=>`<button data-pbg="${id}" aria-pressed="${profBgId(c.bg)===id}" title="${nm}"><img src="${profBgThumb(id)}" alt=""><small>${nm}</small></button>`).join('')}</div></div>
         <div class="pfRow"><span>Holding</span><div class="pfTools"><button data-ptool="" aria-pressed="${!profTool()}">Nothing</button>${PROF_TOOLS.filter(profOwns).map(k=>`<button data-ptool="${k}" aria-pressed="${profTool()===k}">${profToolIcon(k)} ${PROF_TOOL_NAME[k]}</button>`).join('')}${PROF_TOOLS.some(profOwns)?'':'<span class="pfNone">Craft or find a tool to hold one here</span>'}</div></div>
         <p class="pfNote">${cloud?'Friends who play Little Orbit can see this page.':'Saved in this browser only: friends will see this page once you play signed in to your Claude account.'}</p></div>`:''}
@@ -35826,24 +35826,26 @@ function profBox(){let el=$('profBox');if(el)return el;el=document.createElement
 async function profOpenMine(){const el=profBox();$('pinExtra').appendChild(el);el.hidden=false;profRender(el,profMine());if(uid){await profNames([uid]);if(el.isConnected&&!el.hidden)el.querySelector('.pfName').textContent=profName(profMine());}}
 {const f0=pinTab;pinTab=function(p){const r=f0.apply(this,arguments);const on=p==='prof';$('pins').classList.toggle('wide',p==='char'||on);const el=$('profBox');if(on)profOpenMine();else if(el)el.hidden=true;return r;};}
 /* someone else's page, from Friends */
-function profViewEl(){let el=$('profView');if(el)return el;el=document.createElement('section');el.id='profView';el.className='panel';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Profile');
-  el.innerHTML='<header><h2 class="pvT"></h2><button class="pvX">Close</button></header><div class="pvBody"></div>';document.body.appendChild(el);
+function profViewEl(){let el=$('profView');if(el)return el;el=document.createElement('section');el.id='profView';el.className='emPage';el.hidden=true;el.setAttribute('role','region');el.setAttribute('aria-label','Profile');
+  el.innerHTML='<header><button class="pvX" aria-label="Back"><i></i></button><h3 class="pvT"></h3></header><div class="pvBody"></div>';$('frPage').after(el);/* in the Friends window, in place of its list */
   el.querySelector('.pvX').onclick=profViewClose;el.querySelector('.pvBody').addEventListener('click',profClick);return el;}
 async function profView(P){const el=profViewEl(),b=el.querySelector('.pvBody');PROF.view=P;el.hidden=false;try{document.exitPointerLock();}catch(e){}
-  const title=()=>{el.querySelector('.pvT').textContent=P.me?'👤 Your profile':`👤 ${profName(P)}'s profile`;};title();profRender(b,P);
+  const title=()=>{el.querySelector('.pvT').textContent=P.me?'Your profile':`${profName(P)}'s profile`;};title();profRender(b,P);TMN.view();
   await profNames([P.id,uid]);if(PROF.view===P&&!el.hidden){title();b.querySelector('.pfName')&&(b.querySelector('.pfName').textContent=profName(P));}}
 function profViewClose(){const el=$('profView');if(el)el.hidden=true;PROF.view=null;try{canvas.focus();}catch(e){}}
 addEventListener('keydown',e=>{const el=$('profView');if(e.code==='Escape'&&el&&!el.hidden){e.preventDefault();e.stopImmediatePropagation();profViewClose();}},true);
 /* Friends (F): your page, Pip's, and the other players' */
 {const f0=renderFriends;renderFriends=function(){const r=f0.apply(this,arguments);const host=$('frBody');if(!host)return r;
-  const d=document.createElement('div');d.className='frProf';d.innerHTML=`<h3>👤 Profiles</h3><div class="frPr"><span>Your own page, as your friends see it</span><button data-pv="me">View your profile</button></div>
-    <div class="frPr"><span>${FRIEND.emoji} <b>${FRIEND.name}</b> · level 9</span><button data-pv="pip">View profile</button></div><div class="frPlayers"><p class="mnote">${cloud?'Looking for other players…':'Other players show up here when you play signed in to your Claude account.'}</p></div>`;
+  const d=document.createElement('div'),C=document.createElement('div');d.className='frProf';C.className='frPeople';C.append(profFace(profMine()),profFace(profPip()));d.append(C);
+  d.insertAdjacentHTML('beforeend',`<div class="frPlayers"><p class="mnote">${cloud?'Looking for other players…':'Other players show up here when you play signed in to your Claude account.'}</p></div>`);
   host.prepend(d);d.addEventListener('click',e=>{const b=e.target.closest('[data-pv]');if(!b)return;const k=b.dataset.pv;if(k==='me')profView(profMine());else if(k==='pip')profView(profPip());else{const P=(PROF.list||[]).find(q=>q.id===k);if(P)profView(P);}});
   if(cloud)profFriendsList(d.querySelector('.frPlayers'));return r;};}
 async function profFriendsList(box){const L=await profLoadList();await profNames(L.map(P=>P.id));if(!box.isConnected)return;
   if(!L.length){box.innerHTML='<p class="mnote">No other players yet. When friends play your Little Orbit, their profiles appear here.</p>';return;}
-  box.innerHTML='';for(const P of L){const row=document.createElement('div');row.className='frPr';const s=document.createElement('span'),n=document.createElement('b');n.textContent=profName(P);
-    s.append(n,` · level ${P.lv}${P.styles.length?' · '+P.styles.map(id=>PS_BY[id].name).join(' + '):''}`);const b=document.createElement('button');b.dataset.pv=P.id;b.textContent='View profile';row.append(s,b);box.appendChild(row);}}
+  box.innerHTML='';for(const P of L)box.previousElementSibling.append(profFace(P));}
+/* one of them: his portrait (drawn by 13zy-tabmenu, TMN.step), name, level, professions */
+function profFace(P){const e=document.createElement('div'),f=document.createElement('span'),n=document.createElement('b'),s=document.createElement('small'),b=document.createElement('button');e.className='frPr';f.className='frFace';f._p=P;n.textContent=profName(P);s.textContent='level '+P.lv+(P.npc||P.me?'':P.styles.map(id=>' · '+PS_BY[id].name).join(''));
+  b.dataset.pv=P.me?'me':P.id;b.textContent=P.me?'View your profile':'View profile';e.append(f,n,s,b);return e;}
 /* ---------- The boss song's score (13k9): WRITTEN BY tools/music/boss_rock.py, never by hand ----------
    Every slap of his hands in sounds/music-boss.mp3 (s) and music-boss-end.mp3 (end): seconds in the file, which hand (L, R, B both), how strong
    (3 accent, 2 normal, 1 a small one in a roll). beat: seconds a beat, b0: the first one, bar: beats a bar, loop: the part that repeats, on: where the first slap reaches 30 % of its peak,
@@ -98858,7 +98860,7 @@ if(fn(globalThis.LINE_WIRE))globalThis.LINE_WIRE(LINE);
    CO.tick = functions(dt) for every frame while a line is open, CO.pulse = functions for four times a second, also in a covered window (a worker's clock: a hidden window draws nothing). CO.when(event, fn): 'start' (role) 'join' (id) 'leave' (id, why) 'look' (id, look) 'rk' (id, rocket) 'say' (id, text) 'there' (he has landed) 'end' (why, role).
    CO.see() = what the screens show (13zy-co-7screen), CO.watch(fn) is told when it changed. CO.now() = the host's clock. CO.C = cleaners. CO.V = this version of the game (build.py writes it): only equal ones play together.
    Kept (CO.S): the code of one's own planet (the same every day, so friends can come back), one's name, the planets visited. Only in the Windows app; elsewhere nothing of this shows (CO.test = 1 before the start: everywhere, for tests). */
-var CO={role:null,id:'h',st:null,why:null,k:0,V:'e6d056854537',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
+var CO={role:null,id:'h',st:null,why:null,k:0,V:'d099615101b0',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
 {
 const KEY='neon-orbit-friends-settings',MAX=8;
 /* ================= cleaners ================= */
@@ -100250,8 +100252,8 @@ const num=el('sup');const count=s=>{const n=s&&(s.role==='host'||s.role==='guest
 const ti=btn('','',()=>{$('title').hidden=true;openMenu('co');$('menuX').textContent='Back';$('unstuck').hidden=true;$('mainMenu').hidden=true;title(true);});ti.id='tiCo';ti.hidden=true;ti.innerHTML=`<i class="tbShine"></i><span class="tbIco"><svg viewBox="-24 -24 48 48" aria-hidden="true"><g stroke="${K}" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 14C3 5 7 1 11 1C16 1 19 6 19 14C14 16 8 16 3 14Z" fill="#fff"/><circle cx="11" cy="-7" r="6" fill="#fff"/><path d="M-17 16C-17 5 -12 0 -5 0C2 0 7 5 7 16C0 18.500 -10 18.500 -17 16Z" fill="currentColor"/><circle cx="-5" cy="-9" r="7.500" fill="currentColor"/></g></svg></span><span class="tbTxt">Friends</span>`;$('tiSet').before(ti);
 const title=on=>{if(!(typeof intro!=='undefined'&&intro&&intro.menu))return;const c=$('emCard').firstElementChild;c.textContent=on?'Friends':'Settings';};
 /* ---- the two older places called "Friends" (F, and the big screen in the rocket) lead to the same page; Enter stands on the page Controls ---- */
-const door=x=>btn('coDoorB',x,()=>{$('friends').hidden=$('bigScr').hidden=true;openMenu('co');});
-{const f0=renderFriends;renderFriends=function(){const r=f0.apply(this,arguments),b=$('frBody');if(b&&can()){const s=see(),n=s.role?(s.who||[]).length:0,q=el('div','frPr');q.append(el('b','','Play together'+(n>1?` · ${n} of ${s.max||8}`:'')),door('Open'));b.prepend(q);}return r;};}
+const go_=()=>{$('friends').hidden=$('bigScr').hidden=true;openMenu('co');},door=x=>btn('coDoorB',x,go_);$('frCo').onclick=go_;
+{const f0=renderFriends;renderFriends=function(){const r=f0.apply(this,arguments),b=$('frCo');b.hidden=!can();if(!b.hidden){const s=see(),n=s.role?(s.who||[]).length:0;b.textContent='Play together';if(n>1)b.append(el('sup','',n));}return r;};}
 {const f0=renderFriendCards;renderFriendCards=function(){const r=f0.apply(this,arguments),b=$('bigFriends');b.parentNode.querySelector('.coDoorB')?.remove();if(can())b.before(door('Visit a friend'));return r;};}
 /* what he changes in this menu on a visit (settings, keys, his looks) can't be saved there (STORE.lock): it is as soon as he's home */
 if(typeof CO!=='undefined'){let a=0,b=0;const s0=saveSet,l0=saveLook,u0=CO.unlocked;saveSet=function(){if(STORE.lock)a=1;return s0.apply(this,arguments);};saveLook=function(){if(STORE.lock)b=1;return l0.apply(this,arguments);};CO.unlocked=()=>{u0();const x=a,y=b;a=b=0;if(x)saveSet();if(y)saveLook();};}
@@ -100277,9 +100279,9 @@ const said=s=>{const L=(Array.isArray(s.log)?s.log:[]).slice(-50);if(!L.length)r
 let plT=0;COS.place=()=>{if(hud.hidden)return;const W=innerWidth,H=innerHeight,u=Math.max(.72,Math.min(H/1080,2.2)),wide=300*u,need=(COS.typing?190:130)*u,B=[];plT=performance.now();
  for(const e of document.body.children){if(e===hud||e===wrap||e.hidden||/^(SCRIPT|STYLE|CANVAS|LINK|TEMPLATE)$/.test(e.tagName))continue;const r=e.getBoundingClientRect();if(r.width<8||r.height<8||r.left>W*.6||r.right<0||r.bottom<H*.42||r.top>H||r.width*r.height>W*H*.5)continue;const c=getComputedStyle(e);if(c.display==='none'||c.visibility==='hidden'||+c.opacity<.05)continue;B.push(r);}
  B.sort((a,b)=>b.bottom-a.bottom);let x=10*u,y=0,best=null;for(let n=0;n<4&&x<W*.5;n++){y=H-16*u;let side=0;for(const r of B)if(r.right>x+4&&r.left<x+wide&&r.bottom>y-need&&r.top<y){y=Math.min(y,r.top-10*u);if(y<H*.5){side=r.right+12*u;break;}}if(!side){best=[x,y];break;}x=side;}
- const[l,t]=best||[10*u,H*.55],P=$('pins'),room=P.hidden?W:P.getBoundingClientRect().left-l-6;/* beside the Tab menu there may be little room */hud.style.maxWidth=Math.round(room)+'px';hud.style.visibility=room<110*u?'hidden':'';hud.classList.toggle('slim',room<330*u);hud.style.left=Math.round(l)+'px';hud.style.bottom=Math.round(H-t)+'px';};
-/* who's here, while the Tab menu is open */
-let wid='';const whoUp=s=>{const on=!$('pins').hidden&&(s.who||[]).length>1;whoB.hidden=!on;hud.classList.toggle('tab',on);if(!on)return;const L=s.who.slice(0,s.max||8).sort((a,b)=>(b.host?1:0)-(a.host?1:0)),k=L.map(w=>w.id+(w.host?'!':'')).join('|');if(k!==wid){wid=k;whoB._L=[];whoB.replaceChildren();for(const w of L){const e=el('div','coW'),d=disc(),b=el('b'),v=svg('coWv','0 0 34 46',ART.waves);b.style.color=hue(w.id,w.host);/* a tall hat goes behind the row above */e.style.zIndex=9-whoB._L.length;if(w.host)d.appendChild(svg('coHm','0 0 44 44',ART.home));e.append(d,b,v);whoB._L.push({e,d,b,lv:0});whoB.appendChild(e);}}
+ const[l,t]=best||[10*u,H*.55],room=W-l-6;hud.style.maxWidth=Math.round(room)+'px';hud.style.visibility=room<110*u?'hidden':'';hud.classList.toggle('slim',room<330*u);hud.style.left=Math.round(l)+'px';hud.style.bottom=Math.round(H-t)+'px';};
+/* who's here and what was said last, while the Tab menu is open: on its page Map */
+let wid='';const whoUp=s=>{const on=!$('pins').hidden&&(s.who||[]).length>1;whoB.hidden=!on;if(on!==(whoB.parentNode!==hud))on?$('pinWho').append(whoB,logB):hud.prepend(whoB,logB);if(!on)return;const L=s.who.slice(0,s.max||8).sort((a,b)=>(b.host?1:0)-(a.host?1:0)),k=L.map(w=>w.id+(w.host?'!':'')).join('|');if(k!==wid){wid=k;whoB._L=[];whoB.replaceChildren();for(const w of L){const e=el('div','coW'),d=disc(),b=el('b'),v=svg('coWv','0 0 34 46',ART.waves);b.style.color=hue(w.id,w.host);/* a tall hat goes behind the row above */e.style.zIndex=9-whoB._L.length;if(w.host)d.appendChild(svg('coHm','0 0 44 44',ART.home));e.append(d,b,v);whoB._L.push({e,d,b,lv:0});whoB.appendChild(e);}}
  whoB._L.forEach((q,i)=>{const w=L[i];put(q.b,cut(w.n,14)||'?');face(q.d,w);q.e.classList.toggle('out',!w.here);q.e.dataset.v=w.me?0:q.lv=lvl(w.ms,q.lv);});};
 {const t0=togglePins;togglePins=function(){const r=t0.apply(this,arguments);if(COS.role)tick();return r;};}
 /* on the way with the menu closed, or the line broken: one line that says so */
@@ -102635,7 +102637,8 @@ EMN.art={glove:uri('0 0 136 92',glove),knob:uri('0 0 64 64',planet(0)),knobr:uri
    <path d="M34 338C6 350 -4 366 14 372C30 377 60 372 84 366" fill="none" stroke="${C}" stroke-width="3.400" stroke-linecap="round" stroke-opacity=".75"/>
    <path d="M150 276C193 274 229 308 230 351C231 395 196 430 151 431C106 432 71 396 70 353C69 309 106 277 150 276Z" fill="#2c2347" stroke="${C}" stroke-width="4.500"/><g fill="none" stroke="${C}" stroke-width="3.400" stroke-linecap="round" stroke-opacity=".8"><path d="M204 318C216 334 219 358 211 378M190 322C201 336 204 354 198 371M177 328C185 338 188 350 185 361"/><path d="M96 330C101 323 115 323 119 331C115 339 100 340 96 330Z M118 396C122 389 137 390 141 398C137 405 122 405 118 396Z M146 303C149 299 157 299 160 304C157 309 149 309 146 303Z"/></g>
    <path d="M216 338C262 322 304 304 294 292C290 287 276 288 262 291" fill="none" stroke="${C}" stroke-width="3.400" stroke-linecap="round" stroke-opacity=".75"/><path d="M84 366C130 362 178 352 216 338" fill="none" stroke="${C}" stroke-width="3.400" stroke-linecap="round" stroke-opacity=".9"/><circle cx="262" cy="291" r="8" fill="${Y}" stroke="${K}" stroke-width="3"/>`)};
-function dress(){const s=$('menu').style;for(const k in EMN.art)s.setProperty('--em-'+k,EMN.art[k]);}
+function dress(){for(const e of[$('menu'),...document.querySelectorAll('.emBox')])put(e.style);}
+function put(s){for(const k in EMN.art)s.setProperty('--em-'+k,EMN.art[k]);}
 /* ---- the ink wash: broad strokes of a dry brush one under the other, the game showing through. Thicker under the words, thin at the ends ---- */
 let grain=null;function grainTile(){if(grain)return grain;const c=grain=document.createElement('canvas');c.width=c.height=192;const x=c.getContext('2d'),d=x.createImageData(192,192),r=rnd(5);for(let i=0;i<d.data.length;i+=4){const v=r();d.data[i]=246;d.data[i+1]=236;d.data[i+2]=210;d.data[i+3]=v>.965?34:v*13;}x.putImageData(d,0,0);return c;}
 EMN.paint=function(cv=$('emWash')){const w=Math.round(innerWidth*.98),h=Math.round(innerHeight*.98);if(cv.width===w&&cv.height===h&&cv.done)return;cv.width=w;cv.height=h;cv.done=1;const x=cv.getContext('2d'),r=rnd(41),n=Math.max(5,Math.min(9,Math.round(h/175))),z=Math.min(1.6,h/1080),ed=w*.055,top=h*.035,st=(h-top*2)/n;
@@ -102664,24 +102667,25 @@ function selStep(s,d,round){if(s.disabled)return;const n=s.options.length;let i=
 function selDue(s){if(!s._due)return;clearTimeout(s._t);s._due=0;s.dispatchEvent(new Event('change',{bubbles:true}));}
 /* ---- the glove: slides to the word under the mouse or with the keys, and goes back to the chosen one ---- */
 const words=()=>[...document.querySelectorAll('#emNav button')].filter(b=>!b.hidden&&!b.disabled),chosen=()=>document.querySelector('#menuTabs [aria-selected=true]')||$('menuX');
-function point(b,now){const g=$('emGlove');if(!b||b.hidden)return;let y=b.offsetTop+b.offsetHeight/2,x=b.offsetLeft;if(EMN.at===b&&EMN.gy===y)return;const d=y-(EMN.gy??y);EMN.at=b;EMN.gy=y;for(const q of document.querySelectorAll('#emNav .at'))q.classList.remove('at');b.classList.add('at');
+function point(b,now){const g=$('emGlove');if(!b||b.hidden)return;let y=b.offsetTop+b.offsetHeight/2,x=b.offsetLeft;if(EMN.at===b&&EMN.gy===y)return;const d=y-(EMN.gy??y);EMN.at=b;EMN.gy=y;for(const q of document.querySelectorAll(':is(#emNav,.emNav) .at'))q.classList.remove('at');b.classList.add('at');
   if(now)g.style.transition='none';g.style.transform=`translate(${x}px,${y}px)`;if(now){void g.offsetWidth;g.style.transition='';}look(b);if(now||calm.matches||!d)return;const q=Math.min(.3,Math.abs(d)/500);g.firstElementChild.animate([{transform:'none'},{transform:`scale(${1-q*.6},${1+q}) rotate(${d>0?7:-7}deg)`,offset:.35},{transform:`scale(${1+q*.5},${1-q*.5})`,offset:.75},{transform:'none'}],{duration:230,easing:'ease-out'});}
 /* ---- Little: his own model in its own small picture; his head follows what you point at, one foot taps ---- */
 function look(el){EMN.look=el;}
 let tm=0,tl=0,cx=null,rim=null;/* a second lamp from behind, for this picture only: he is black on a dark page */
-function little(){const cv=$('emLittle');if(!EMN.open||!cv.offsetParent||!charR||!TOON.tpl)return;if(!TOON.inv){TOON.inv=newToon();charScene.add(TOON.inv.root);}
+function little(){const cv=$('emLittle');if(!(EMN.open||EMN.host)||!cv.offsetParent||!charR||!TOON.tpl)return;if(!TOON.inv){TOON.inv=newToon();charScene.add(TOON.inv.root);}
   if(!rim){rim=new THREE.DirectionalLight(0xfff0d0,3.2);rim.position.set(-3,2.5,-1.5);charScene.add(rim);}const T=TOON.inv,now=performance.now(),dt=Math.min(.1,(now-tl)/1000);tl=now;charFig.visible=false;const r=cv.getBoundingClientRect(),dpr=Math.min(2,devicePixelRatio||1),w=Math.round(r.width*dpr),h=Math.round(r.height*dpr);if(!w||!h)return;
-  let yw=.25,pt=0;const e=EMN.look;if(e&&e.isConnected&&e.offsetParent){const q=e.getBoundingClientRect(),nav=e.closest('#emNav');yw=Math.max(-1.05,Math.min(1.05,((nav?q.left+q.width*.6:Math.min(q.right,q.left+q.width*.5))-(r.left+r.width/2))/(innerWidth*.16)));pt=Math.max(-.5,Math.min(.5,(q.top+q.height/2-(r.top+r.height*.36))/(innerHeight*.75)));}
+  let yw=.25,pt=0;const e=EMN.look;if(e&&e.isConnected&&e.offsetParent){const q=e.getBoundingClientRect(),nav=e.closest('#emNav,.emNav');yw=Math.max(-1.05,Math.min(1.05,((nav?q.left+q.width*.6:Math.min(q.right,q.left+q.width*.5))-(r.left+r.width/2))/(innerWidth*.16)));pt=Math.max(-.5,Math.min(.5,(q.top+q.height/2-(r.top+r.height*.36))/(innerHeight*.75)));}
   const k=1-Math.exp(-dt*9);EMN.hd[0]+=(yw-EMN.hd[0])*k;EMN.hd[1]+=(pt-EMN.hd[1])*k;const t=now/1000;
   T.root.position.y=0;T.root.rotation.y=EMN.hd[0]*.35;for(let n=dt>.05?2:1,i=0;i<n;i++)toonAnim(T,dt/n,{speed:0,air:false,vy:0,swim:false,headYaw:EMN.hd[0]*.75,headPitch:EMN.hd[1]});
   if(!calm.matches&&T.U&&T.U.uFlut){/* tap, tap, tap, and a rest */const c=t%3.4,p=c<2?Math.max(0,Math.sin(c*Math.PI*2)):0;EMN.tap(T,p);}
   if(charR.domElement.width!==w||charR.domElement.height!==h){charR.setPixelRatio(1);charR.setSize(w,h,false);}
   charCam.aspect=w/h;charCam.position.set(0,.86,3.15);charCam.lookAt(0,.82,0);charCam.updateProjectionMatrix();const ex=charR.toneMappingExposure;rim.visible=true;charR.toneMappingExposure=ex*1.12;charR.render(charScene,charCam);charR.toneMappingExposure=ex;rim.visible=false;
   if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;cx=null;}cx=cx||cv.getContext('2d');cx.clearRect(0,0,w,h);cx.drawImage(charR.domElement,0,0);if(EMN.tap.after)EMN.tap.after(T);}
-EMN.little=little;EMN.tap=(T,p)=>{T.U.uKick.value=T.U.uFlut.value=p*.13;/* the two add up on one leg and cancel out on the other */};EMN.tap.after=T=>{T.U.uKick.value=0;T.U.uFlut.value=0;};
+EMN.little=little;EMN.point=point;/* for the Tab menu and the Friends window (13zy-tabmenu): wash, glove and Little are the same ones, lent */EMN.tap=(T,p)=>{T.U.uKick.value=T.U.uFlut.value=p*.13;/* the two add up on one leg and cancel out on the other */};EMN.tap.after=T=>{T.U.uKick.value=0;T.U.uFlut.value=0;};
 function loop(){clearTimeout(tm);if(!EMN.open||$('menuWrap').hidden){stop();return;}try{little();}catch(e){console.warn('menu',e);return;}tm=setTimeout(loop,66);}
 /* the inventory's picture of him gets its own size back */
-function stop(){clearTimeout(tm);if(!EMN.open)return;EMN.open=false;document.body.classList.remove('escOn');if(charR){charR.setPixelRatio(Math.min(devicePixelRatio,2));charR.setSize(300,420,false);charCam.aspect=200/280;charCam.updateProjectionMatrix();if(TOON.inv)TOON.inv.root.rotation.y=0;}}
+function stop(){clearTimeout(tm);if(!EMN.open)return;EMN.open=false;document.body.classList.remove('escOn');EMN.rest();}
+EMN.rest=()=>{if(charR){charR.setPixelRatio(Math.min(devicePixelRatio,2));charR.setSize(300,420,false);charCam.aspect=200/280;charCam.updateProjectionMatrix();if(TOON.inv)TOON.inv.root.rotation.y=0;}}
 /* ---- opening, pages, closing ---- */
 const page=()=>[...$('emPage').children].find(e=>!e.hidden),parts=()=>[...(page()?.querySelectorAll('select,input,button,textarea')||[])].filter(e=>!e.disabled&&e.offsetParent);
 {const s0=showSet;showSet=function(){s0.apply(this,arguments);selShow();};}
@@ -102692,7 +102696,7 @@ const page=()=>[...$('emPage').children].find(e=>!e.hidden),parts=()=>[...(page(
   w.classList.remove('in');void w.offsetWidth;w.classList.add('in');setTimeout(()=>w.classList.remove('in'),700);
   /* the first picture of him a moment later: opening itself stays light */tl=performance.now();clearTimeout(tm);tm=setTimeout(()=>{if(!charR)showChar();loop();},60);return r;};}
 {const c0=closeMenu;closeMenu=function(){for(const s of document.querySelectorAll('#emPage select'))selDue(s);stop();return c0.apply(this,arguments);};}
-/* the small map is drawn over the world by the graphics card, no style hides it: it rests meanwhile */{const r0=renderMap;renderMap=function(){if(!EMN.open)r0.apply(this,arguments);};}
+/* the small map is drawn over the world by the graphics card, no style hides it: it rests meanwhile */{const r0=renderMap;renderMap=function(){if(!EMN.open&&!EMN.host)r0.apply(this,arguments);};}
 /* ---- mouse ---- */
 $('emNav').addEventListener('pointerover',e=>{const b=e.target.closest('button');if(b&&!b.disabled)point(b);});$('emNav').addEventListener('pointerleave',()=>{const a=document.activeElement;point(a&&a.closest('#emNav')&&!a.disabled&&a.matches(':focus-visible')?a:chosen());});
 $('emNav').addEventListener('focusin',e=>{if(e.target.closest('button'))point(e.target.closest('button'));});
@@ -107565,6 +107569,55 @@ SWC.eyeU={value:new THREE.Vector4(0,0,0,0)};
  atlFloraMat=function(){const n=!ATLF.mat,m=f0();if(n)see(m);return m;};if(ATLF.mat)see(ATLF.mat);}
 {const u0=updateCamera,E=SWC.eyeU.value;updateCamera=function(dt){u0(dt);const on=!!fp&&fp.tp&&!fp.inRocket&&!flight&&fp.y<-.6;E.w+=((on?1:0)-E.w)*Math.min(1,dt*6);if(on)E.set(tpEye.x,tpEye.y,tpEye.z,E.w).addScaledVector(V4_.set(fp.p.x,fp.p.y,fp.p.z,0),-.5);};}
 }
+/* ---------- the Tab menu (#pins) and the Friends window (#friends, F) in the look of the Esc menu ----------
+   The frame is the Esc menu's (z-escmenu.css, classes .emWrap .emBox .emIn .emNav .emPage), what stands on the pages is dressed in z-tabmenu.css. The pages' own code stays where it was:
+   08 (pins, tabs), 12q5b companion, 12q8 quests, 12zw careers, 12i achievements, 13k profile and the Friends window's list, 14 Pip.
+   There is one ink wash, one glove and one Little on his planet: they are lent to whichever of the menus is open and go back to the Esc menu when it closes (lend, back).
+   However a menu opens or closes (many places write .hidden), sync sees it. body.tmOn hides what lies over the game (the list in z-escmenu.css).
+   A new page: a button in #pinTabs, its box before #pinMain; rows are dressed by z-tabmenu.css (.emPage gives buttons, h3 and the scrolling). */
+var TMN={cur:null};
+{const P=$('pins'),F=$('friends'),K='#14112b',C='#f6ecd2',Y='#ffd24a',calm=matchMedia('(prefers-reduced-motion:reduce)'),nav=w=>w.querySelector('.emNav'),chosen=w=>w.querySelector('.emTabs [aria-selected=true]');
+const uri=(vb,s)=>`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}"><g stroke="${K}" stroke-linejoin="round" stroke-linecap="round">${s}</g></svg>`)}")`;
+const ART={lock:uri('0 0 40 44',`<path d="M12 21C10 8 15 4 20.500 4C27 4 31 9 28.500 21" fill="none" stroke-width="11"/><path d="M12 21C10 8 15 4 20.500 4C27 4 31 9 28.500 21" fill="none" stroke="#c9bda3" stroke-width="4.500"/><path d="M6 20C14 18 27 18 35 20C37 27 36 35 34 40C26 42 14 42 7 40C4 34 4 26 6 20Z" fill="#c9bda3" stroke-width="3.600"/><path d="M20.500 27L20.500 34" fill="none" stroke-width="5"/>`),
+  ok:uri('0 0 44 36',`<path d="M4 19C8 20 13 25 16 30C21 19 30 9 41 4C32 13 24 23 18 34C15 35 13 34 12 32C10 27 7 23 4 19Z" fill="${Y}" stroke="${Y}" stroke-width="2.500"/>`),
+  /* a worn ring of ink for a picture or a number to stand in */
+  ring:uri('0 0 60 60',`<path d="M29 5C45 3 56 15 55 30C55 46 44 56 30 55C14 55 4 45 5 29C5 15 15 5 29 5Z" fill="#2c2347" stroke="${C}" stroke-width="3.600"/>`),
+  moon:uri('0 0 240 240',`<path d="M120 7C180 5 232 54 233 118C235 182 184 232 121 233C58 234 8 184 7 121C6 58 57 8 120 7Z" fill="#ead9a8" stroke="none"/><g fill="none" stroke="#c9b173" stroke-width="4"><path d="M190 60C199 56 211 62 211 73C211 84 198 88 190 82M26 92C34 86 46 92 44 103C42 111 30 112 24 106M186 176C196 170 209 176 208 188M40 176C46 184 56 184 62 178"/></g>`)};
+for(const w of[P,F])for(const k in ART)w.querySelector('.emBox').style.setProperty('--tm-'+k,ART[k]);
+/* a pin without a picture of its own (08) */
+TMN.pin='<svg viewBox="0 0 32 40" aria-hidden="true"><path d="M16 38C12 29 4 23 4.500 14.500C5 7 10 3 16.500 3C23 3 28 8 27.500 15C27 23 20 29 16 38Z" fill="#fffaf0" stroke="#14112b" stroke-width="3.200" stroke-linejoin="round"/><circle cx="16" cy="15" r="4.600" fill="#14112b"/></svg>';
+/* Pip on his paper moon, like the others' portraits (13zy-co-7screen) */
+const PIP=`<g stroke="${K}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="M48 256C50 226 76 212 130 211C184 212 210 226 212 256C192 278 164 289 130 289C96 289 68 278 48 256Z" fill="#3f7fd8"/><path d="M92 214L92 250M168 214L168 250" stroke="${K}" stroke-width="17"/><path d="M92 213L92 250M168 213L168 250" stroke="#2f5a2a" stroke-width="8"/><path d="M84 252C112 247 148 247 176 252L178 282C150 291 110 291 82 282Z" fill="#2f5a2a"/>
+ <path d="M113 196L113 216C122 226 138 226 147 216L147 196Z" fill="#b87f5a"/><path d="M78 120C66 138 68 162 80 168M182 120C194 138 192 162 180 168" fill="none" stroke="${K}" stroke-width="25"/><path d="M78 120C66 138 68 162 80 168M182 120C194 138 192 162 180 168" fill="none" stroke="#d9822b" stroke-width="15"/>
+ <path d="M78 112C78 92 182 92 182 112C187 152 178 208 130 210C82 208 73 152 78 112Z" fill="#e0aa80"/><g stroke="none" fill="${K}"><ellipse cx="108" cy="146" rx="7" ry="11"/><ellipse cx="152" cy="146" rx="7" ry="11"/></g><path d="M100 126C105 121 112 121 117 125M143 125C148 121 155 121 160 126M126 152C120 162 124 168 133 166" fill="none" stroke-width="4"/><path d="M102 176C116 188 144 188 158 176C154 198 106 198 102 176Z" fill="#fffaf0" stroke-width="4"/><g fill="#c98058" stroke="none"><circle cx="92" cy="166" r="3"/><circle cx="100" cy="163" r="2.600"/><circle cx="168" cy="166" r="3"/><circle cx="160" cy="163" r="2.600"/></g>
+ <path d="M82 98C80 52 96 34 130 34C164 34 180 52 178 98Z" fill="#f0c65a"/><path d="M82 82C110 92 150 92 178 82L178 98L82 98Z" fill="#d8382e" stroke-width="4"/><path d="M30 104C52 88 96 90 130 90C164 90 208 88 230 104C214 124 170 122 130 122C90 122 46 124 30 104Z" fill="#f0c65a"/><path d="M52 106C74 111 102 112 124 112M150 112C174 112 192 110 208 105M100 60C104 52 110 48 118 46" fill="none" stroke="#b98a2c" stroke-width="3.400"/></g>`;
+/* ---- lent and given back ---- */
+const lend=w=>{w.querySelector('.emBox').prepend($('emWash'));nav(w).append($('emStage'),$('emGlove'));},back=()=>{$('menu').prepend($('emWash'));$('emNav').append($('emStage'),$('emGlove'));};
+let tm=0;
+function show(w){TMN.cur=EMN.host=w;document.body.classList.add('tmOn');lend(w);EMN.paint();EMN.gy=null;EMN.at=null;EMN.point(chosen(w),1);w.querySelector('.emPage').scrollTop=0;
+  w.classList.remove('in');void w.offsetWidth;w.classList.add('in');setTimeout(()=>w.classList.remove('in'),700);clearTimeout(tm);tm=setTimeout(()=>{if(!charR)showChar();step();},60);}
+function hide(){const w=TMN.cur;clearTimeout(tm);TMN.cur=EMN.host=null;document.body.classList.remove('tmOn');w.classList.remove('in');back();EMN.at=null;if(!EMN.open)EMN.rest();if(w===F&&$('profView')&&!$('profView').hidden)profViewClose();}
+function sync(){/* one at a time: the newer one stays */if(!P.hidden&&!F.hidden){if(TMN.cur===P){pinTab('map');P.hidden=true;}else F.hidden=true;}
+  const w=!P.hidden?P:!F.hidden?F:null;if(w===TMN.cur)return;if(TMN.cur)hide();if(w)show(w);}
+new MutationObserver(sync).observe(P,{attributes:true,attributeFilter:['hidden']});new MutationObserver(sync).observe(F,{attributes:true,attributeFilter:['hidden']});
+/* 15 times a second while one is open: Little, and a portrait that isn't drawn yet */
+function step(){clearTimeout(tm);if(!TMN.cur)return;try{if($('emStage').offsetParent)EMN.little();if(TMN.cur===F)faces();}catch(e){console.warn('tab menu',e);}tm=setTimeout(step,66);}
+function faces(){const Q=COS.part;for(const f of F.querySelectorAll('.frFace')){const p=f._p;if(!p)continue;if(!f.firstChild){f.append(Q.disc());if(p.npc)f.firstChild.append(Q.svg('frPip','0 0 260 300',PIP));}if(!p.npc)Q.face(f.firstChild,{id:p.id,me:p.me,l:p.look});}
+  if(COS.face.J||COS.face.q.length)COS.face.step();}
+/* ---- pages ---- */
+const slide=e=>{if(!calm.matches&&e)e.animate([{transform:'translateX(5%) skewX(-2deg)',opacity:0},{transform:'none',opacity:1}],{duration:170,easing:'cubic-bezier(.2,.8,.3,1)'});};
+{const t0=pinTab;pinTab=function(p){const was=P.dataset.p;/* the page's own picture of him needs the small renderer at its own size */if(p==='char'&&!P.hidden)EMN.rest();const r=t0.apply(this,arguments);P.dataset.p=p;if(TMN.cur===P&&!P.hidden){EMN.point(chosen(P));if(p!==was){const g=P.querySelector('.emPage');g.scrollTop=0;slide([...g.querySelectorAll('#pinExtra>*,.emPage>*')].find(e=>e.id!=='pinExtra'&&e.offsetParent));}}return r;};P.dataset.p='map';}
+/* somebody's profile stands in the place of the list: the word leads back to it */
+TMN.view=()=>{const v=$('profView');v.scrollTop=0;if(!v._on){v._on=1;v.addEventListener('pointerover',eye);}slide(v.querySelector('.pvBody'));};
+$('frAll').onclick=()=>{if($('profView')&&!$('profView').hidden)profViewClose();};
+/* Esc: from a profile to the list, from the list back to the game (not on to the Esc menu) */
+addEventListener('keydown',e=>{if(e.code!=='Escape'||F.hidden||!$('menuWrap').hidden||!$('inv').hidden)return;e.preventDefault();e.stopPropagation();if($('profView')&&!$('profView').hidden)profViewClose();else $('frX').click();},true);
+/* ---- mouse ---- */
+const eye=e=>{const l=e.target.closest('button,input,li,article,.pinRow,.ach,.pfAr,.frPr,#pinMail,.fr');if(l)EMN.look=l;};
+for(const w of[P,F]){const n=nav(w);n.addEventListener('pointerover',e=>{const b=e.target.closest('button');if(b&&TMN.cur===w)EMN.point(b);});n.addEventListener('pointerleave',()=>{if(TMN.cur===w)EMN.point(chosen(w));});n.addEventListener('focusin',e=>{const b=e.target.closest('button');if(b&&TMN.cur===w)EMN.point(b);});
+  w.querySelector('.emPage').addEventListener('pointerover',eye);
+  /* a click beside it closes it, not while it opens */w.addEventListener('pointerdown',e=>{if(e.target===w&&!w.classList.contains('in'))$(w===P?'pinsX':'frX').click();});}
+let rs=0;addEventListener('resize',()=>{if(!TMN.cur)return;clearTimeout(rs);rs=setTimeout(()=>{if(!TMN.cur)return;EMN.paint();EMN.at=null;EMN.point(chosen(TMN.cur),1);},60);});}
 /* ---------- the training dummy (13zy-training) ---------- House → Decorations 'tdummy': every stroke, guard and parry can be tried at home, with the numbers over its head.
    Styles: 'straw' only takes it. 'arm' and 'bronze' strike back (TS[style].arm): stand within TRN.REACH m with a melee weapon in hand and its arm draws back (.75 s, creaking), then swings at where you stood .2 s before. A guard blocks it, a guard just in time parries it: the arm flies round the other way.
    It never hurts: a blow only pushes you a step. It pays nothing. No right click of its own: that would take the right button away from the guard.
@@ -109755,10 +109808,10 @@ function miniWhole(m){if(!m.g.userData.culled)return;const old=m.g,g=buildMini(m
 /* ---- friend list ---- */
 function toggleFriends(){const el=$('friends');if(!el.hidden){el.hidden=true;canvas.focus();return;}renderFriends();el.hidden=false;if(fp)try{document.exitPointerLock();}catch(e){}}
 function renderFriends(){const P=npcPose(12),lv=profile.level,cur=here();
-  $('frBody').innerHTML=`<div class="fr"><div class="av">${FRIEND.emoji}</div><div><b>${FRIEND.name}</b> · ${FRIEND.planet}<div class="on">● online · ${P.act||'out and about'}</div>
-   <p>${cur==='pip'?`You're on ${FRIEND.name}'s planet. Haul your rocket ashore with a rope, then climb in to fly on.`:`${FRIEND.name}'s planet hangs in your sky. Place a 🔭 Telescope (Home tab) and click it to watch it live.`}</p>
-   ${cur==='pip'?'':`<p>🚀 To visit: rocket level 1 (${lv>=1?'✓':'not yet'}). Climb into your rocket, choose ${FRIEND.planet} and sit down in the pilot\'s chair.</p>`}</div></div>
-   <p style="margin-top:12px">Further out there's a black-and-white world called Inkwell (unlock it on the rocket screen).</p>`;}
+  $('frBody').innerHTML=`<div class="fr"><div><b>${FRIEND.name}</b> · ${FRIEND.planet}<div class="on">online · ${P.act||'out and about'}</div>
+   <p>${cur==='pip'?`You're on ${FRIEND.name}'s planet. Haul your rocket ashore with a rope, then climb in to fly on.`:`${FRIEND.name}'s planet hangs in your sky. Place a Telescope (Home tab) and click it to watch it live.`}</p>
+   ${cur==='pip'?'':`<p>To visit: rocket level 1 (${lv>=1?'done':'not yet'}). Climb into your rocket, choose ${FRIEND.planet} and sit down in the pilot\'s chair.</p>`}</div></div>
+   <p class="frFar">Further out there's a black-and-white world called Inkwell (unlock it on the rocket screen).</p>`;}
 $('frX').onclick=()=>{$('friends').hidden=true;canvas.focus();};$('bFriends').onclick=toggleFriends;
 /* ---- the telescope ---- */
 let scope=null;
