@@ -6,5 +6,6 @@ Basketball (13zy-ball-*) in the test browser of `tools/items` (`up.sh reload`, t
 After many pictures the browser gets slow: `r.sh reload 1280,720`.
 - `moves.sh "cross spin"`, `dunks.sh "two rev" "x,z" camera-x`: strips of the moves and dunks into /tmp/mv_*.jpg, /tmp/dk_*.jpg (after strip.js).
 - `flow.js`: what the user asked for, in figures: R pressed all the time, every move key at every moment, where he looks, changing hands, all dunks with their replay. bad must be empty.
+- `match.js`: a whole match through the game's own loop, with its replays.
 - `sim.js`: whole games of the computer players without drawing. Needs strip.js first (`FAST(n,dt)`); `STEP` draws.
 - `net.py PORT join|both|match N|look|leave|bad|good|pic`: two players, in this order (`look` needs the match, `leave` needs `look`); see notes/friends.md, "13zy-co-ball".

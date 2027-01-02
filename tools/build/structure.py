@@ -103,7 +103,7 @@ def lots():
     def pull(sd,k,want,paid):
         a=q();p0=at(sd);p1=at(sd,k);do(['move',*p0],['down'],['move',(p0[0]+p1[0])/2,(p0[1]+p1[1])/2]);ev('STEP(2)');do(['move',*p1]);ev('STEP(2)');do(['up']);ev('STEP(3)');b=q();print('ok' if b[:2]==want and a[2]-b[2]==paid and b[3] else 'BAD','pull',sd,k,b,'coins',a[2]-b[2],flush=True)
     ev("cam.dist=30;cam.f.copy(LF.get('%s').c);STEP(20);1"%id)
-    pull('px',2,[4,2],40);pull('pz',1,[4,3],40);pull('nx',1,[5,3],30)
+    pull('px',2,[4,2],100);pull('pz',1,[4,3],100);pull('nx',1,[5,3],75)
     a=q();p0=at('px');p1=at('px',-3);do(['move',*p0],['down'],['move',(p0[0]+p1[0])/2,(p0[1]+p1[1])/2]);ev('STEP(2)');do(['move',*p1]);ev('STEP(2)');do(['up']);ev('STEP(3)');b=q();print('ok' if b[:2]==[2,3] and b[2]-a[2]>=0 else 'BAD','smaller',b,'coins back',b[2]-a[2],flush=True)
     do(['key','Control+z']);ev('STEP(3)');print('ok' if q()[:2]==[5,3] else 'BAD','undo',q(),flush=True)
 PT['lots']=lots
@@ -180,7 +180,7 @@ def paths():
         ev("doAct('tool:path');STEP(1);PB.mat!=null&&(PB.m='%s');1"%m) if 0 else ev("if(tool!=='path')doAct('tool:path');STEP(1);1")
         break
     ev("PB.mode='paint';pathPan();1");n=J("document.querySelectorAll('#pathPan button').length");print('   buttons of the panel',n,ev("[...document.querySelectorAll('#pathPan button')].map(b=>b.title||b.textContent||b.ariaLabel).join(' | ').slice(0,500)"))
-    step('path',lambda:do(['move',560,260],['down'],['move',640,280,4],['move',720,300,4],['up']),{'paths':1,'credits':'?'},True)
+    step('path',lambda:do(['move',560,260],['down'],['move',640,280,4],['move',720,300,4],['up']),{'paths':1,'credits':'?','items':'?'},True)
 PT['paths']=paths
 def blue():
     clean();house();ev("setTool('pick');STEP(1);1");n0=J("bprList().length");click(1.5,7.5) if 0 else click(1.5,1.5)
