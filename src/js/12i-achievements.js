@@ -30,4 +30,4 @@ function achNext(){if(!ACHQ.length&&!ACH_ON){clearInterval(ACH_IV);ACH_IV=0;retu
 function heroCheck(){try{if(!achGot('hero')&&here()==='nhome'&&alienHere())achieve('hero');}catch(e){}}
 function renderAch(){const all=achList(),n=all.filter(a=>achGot(a.id)).length;
   $('achList').innerHTML=`<p class="mnote">${n} of ${all.length} unlocked</p>`+all.map(a=>{const got=achGot(a.id),when=got?new Date(profile.ach[a.id]).toLocaleDateString():'';
-    return`<div class="ach${got?' got':''}"><i>${got?a.icon:'🔒'}</i><div><b>${esc(a.name)}</b>${a.desc?`<span>${esc(a.desc)}</span>`:''}${got?`<small>Unlocked ${when}</small>`:''}</div></div>`;}).join('');}
+    return`<div class="ach${got?' got':''}"><i>${got?a.icon:'<u class="tmLock"></u>'}</i><div><b>${esc(a.name)}</b>${a.desc?`<span>${esc(a.desc)}</span>`:''}${got?`<small>Unlocked ${when}</small>`:''}</div></div>`;}).join('');}

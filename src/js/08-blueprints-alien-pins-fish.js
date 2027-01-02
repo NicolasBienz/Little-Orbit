@@ -261,10 +261,10 @@ $('pinTabs').onclick=e=>{const b=e.target.closest('[data-p]');if(b)pinTab(b.data
 let pinOpen='';
 function renderPins(){if($('pins').hidden)return;const L=allPins();
   $('pinsList').innerHTML=L.length?L.map(q=>{const d=fp?distTxt(R*fp.p.angleTo(new V3(...q.p))):'';
-    return`<div class="pinRow${pinOpen===q.id?' open':''}" data-id="${q.id}"><button class="pinIco" data-a="edit" title="Change icon and colour" aria-label="Change icon and colour" style="background:${pinCol(q)}">${q.icon||'📍'}</button>
+    return`<div class="pinRow${pinOpen===q.id?' open':''}" data-id="${q.id}"><button class="pinIco" data-a="edit" title="Change icon and colour" aria-label="Change icon and colour" style="--c:${pinCol(q)}">${q.icon||TMN.pin}</button>
       <input data-a="name" maxlength="24" value="${esc(q.name)}" aria-label="Pin name"><span class="pinDist">${d}</span>${q.fixed?`<button data-a="vis" aria-pressed="${!q.hidden}" aria-label="${q.hidden?'Show':'Hide'} ${esc(q.name)}">${q.hidden?'Show':'Hide'}</button>`:`<button data-a="rm" class="warnb" aria-label="Remove ${esc(q.name)}">Remove</button>`}
-      <div class="pinEdit"><div class="row"><span>Icon</span>${PIN_ICONS.map(([ic,n])=>`<button class="ic${(q.icon||'')===ic?' on':''}" data-a="icon" data-v="${ic}" title="${n}" aria-label="${n}">${ic||'📍'}</button>`).join('')}</div>
-      <div class="row"><span>Colour</span>${PIN_COLS.map(c=>`<button class="cl${pinCol(q)===c?' on':''}" data-a="col" data-v="${c}" style="background:${c}" aria-label="Colour ${c}"></button>`).join('')}</div></div></div>`;}).join('')
+      <div class="pinEdit"><div class="row"><span>Icon</span>${PIN_ICONS.map(([ic,n])=>`<button class="ic${(q.icon||'')===ic?' on':''}" data-a="icon" data-v="${ic}" title="${n}" aria-label="${n}">${ic||TMN.pin}</button>`).join('')}</div>
+      <div class="row"><span>Colour</span>${PIN_COLS.map(c=>`<button class="cl${pinCol(q)===c?' on':''}" data-a="col" data-v="${c}" style="--c:${c}" aria-label="Colour ${c}"></button>`).join('')}</div></div></div>`;}).join('')
     :'<div id="pinsEmpty">No pins yet. Use the Pin tool in the editor, or Mark on map in any thing\'s menu'+(fp?', or pin where you stand':'')+'.</div>';}
 $('pinsX').onclick=()=>{pinTab('map');$('pins').hidden=true;canvas.focus();};
 $('pinHere').onclick=()=>{if(fp){addPin(fp.p.clone());renderPins();}};
