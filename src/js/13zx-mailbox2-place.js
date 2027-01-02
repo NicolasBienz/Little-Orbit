@@ -55,7 +55,7 @@ MBX.settle=()=>{if(!MBX.own()||busy())return false;const K=find();for(const k of
   const y=why(F,s,u,doorsOut(m.l),k),far=at(F,s,u).distanceTo(_q.fromArray(rec.p).normalize())*R>.004;
   /* a path painted under it or a door in front of it by hand is his own choice */if(y&&(m.a||y!=='path'&&y!=='door')){const S=best(m.l,{s,u},k);if(S&&(S.s!==s||Math.abs(S.u-u)>.05||far))return go({...S,a:m.a,d:m.d});}
   if(far||F.w!==m.w||F.h!==m.h)return go({l:m.l,s,u,a:m.a,d:m.d});return ch;};
-{const c0=commit;commit=function(){try{MBX.settle();}catch(e){console.error('mailbox',e);}return c0.apply(this,arguments);};}
+{const c0=commit;commit=function(){try{if(MBX.settle())natAside();/* what it stood on, or stands on now */}catch(e){console.error('mailbox',e);}return c0.apply(this,arguments);};}
 /* old saves: a moment after he is there */
 let t=0,seen=null;MBX.placeTick=dt=>{if(state===seen&&(t-=dt)>0)return;seen=state;t=2;if(!intro&&!flight&&MBX.own()&&!MBX.key()&&!busy()&&Object.keys(state.lots||{}).length)commit();};
 /* ---- moved by hand ---- */

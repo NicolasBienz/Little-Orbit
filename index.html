@@ -95,10 +95,6 @@ body.fp #bHelp,body.intro #bHelp{display:none}
 #fpbar{position:fixed;top:12px;left:50%;transform:translateX(-50%);display:none;gap:12px;align-items:center;padding:6px 8px 6px 14px;z-index:3;font-size:14px;color:var(--mut);width:max-content;max-width:calc(100% - 24px)}
 body.fp #fpbar{display:flex}
 #fpbar button{min-height:38px;padding:4px 14px;border-radius:6px;border:1px solid var(--line);color:#fff;flex:none}
-#aBub{position:fixed;left:0;top:0;display:none;pointer-events:none;z-index:3;background:#fff;color:#222;border-radius:16px;padding:6px 12px;font-size:24px;line-height:1.2;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,.25);transform:translate(-50%,-100%)}
-#aBub::after{content:"";position:absolute;left:50%;bottom:-9px;margin-left:-8px;border:8px solid transparent;border-top-color:#fff;border-bottom:0}
-#aBub small{font-size:14px;color:#555;margin:0 6px 0 1px}
-body.fp #aBub.on{display:block}
 #bpTip{position:fixed;left:50%;top:calc(50% + 22px);transform:translateX(-50%);display:none;pointer-events:none;z-index:3;background:rgba(10,20,40,.82);border:1px solid #5ab8ff;color:#dbeeff;font-size:14px;padding:6px 12px;border-radius:6px;text-align:center;max-width:80vw}
 body.fp #bpTip.on{display:block}#bpTip b{color:#8fd0ff}#bpTip .keys{display:flex;gap:14px;justify-content:center;margin-top:5px}#bpTip .keys span{display:flex;align-items:center;gap:6px}#bpTip kbd{display:inline-grid;place-items:center;min-width:20px;height:22px;border:1.5px solid #dbeeff;border-radius:5px;font:700 12px system-ui;padding:0 4px}#bpTip svg{width:16px;height:22px}body.inrocket #bpTip,body.scoping #bpTip,body.flying #bpTip{display:none!important}
 #cross{position:fixed;left:50%;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;display:none;pointer-events:none;z-index:3}
@@ -428,7 +424,7 @@ body.fp #alienWarn,body.intro #alienWarn{display:none}
 
 /* the alien's speech bubble, pinned over its head */
 #alsB{position:fixed;z-index:14;transform:translate(-50%,-100%) scale(.6);pointer-events:none;background:#fff;color:#111;font-size:38px;line-height:1;padding:10px 16px 12px;border-radius:22px;border:3px solid #111;box-shadow:4px 4px 0 #111;opacity:0;transition:transform .18s cubic-bezier(.3,1.6,.5,1),opacity .15s}
-body.alscene #bpTip,body.alscene #aBub,body.alscene #cross{display:none}
+body.alscene #bpTip,body.alscene #cross{display:none}
 #alsB.on{opacity:1;transform:translate(-50%,-100%) scale(1)}
 #alsB:after{content:'';position:absolute;left:50%;bottom:-14px;margin-left:-10px;border:10px solid transparent;border-top:14px solid #111}
 /* answer choices in the dialogue box */
@@ -793,7 +789,6 @@ body.craftonly .ivR{gap:0;padding:0;background:none!important}body.craftonly .iv
 /* no blur behind the inventory: over the moving picture of the game the browser would blur it again every frame. They are a little darker instead */
 #inv .panel,#inv #invBag{backdrop-filter:none;-webkit-backdrop-filter:none}#inv #invBag{background:rgba(8,10,20,.88)}#inv .panel{background:rgba(9,9,22,.9)}
 /* the alien's thought bubble doesn't float over the inventory */
-body.invopen #aBub{display:none!important}
 /* the Tab menu lies over the hotbar and the XP bar, which covered the end of its longer pages */
 #pins{z-index:10}
 /* the planet scanner (13z2): a cartoon instrument, cream bezel and red rim like the rocket's own screen */
@@ -898,7 +893,7 @@ body.ballOn #hotbar,body.ballOn #fpbar{display:none!important}
 #ballH .bhP{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(430px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;box-sizing:border-box;padding:18px 20px 20px;border:4px solid #14112b;border-radius:24px;background:#fff7e4;box-shadow:0 8px 0 #14112b;pointer-events:auto;display:grid;gap:8px}
 #ballH .bhP h3{margin:0 0 4px;font-size:26px;text-align:center}#ballH .bhP label{font-size:14px;color:#5a5670}#ballH .bhP small{font-size:13px;color:#5a5670;text-align:center}#ballH .bhP .sg{display:flex;gap:6px}#ballH .bhP button{flex:1;padding:9px 8px;border:3px solid #14112b;border-radius:13px;background:#fff;color:#14112b;font:700 15px/1.1 Fredoka,system-ui,sans-serif;cursor:pointer}#ballH .bhP button:hover{background:#ffe9b0}#ballH .bhP button.on{background:#ffd23f}#ballH .bhP button:focus-visible{outline:3px solid #2f6fd8;outline-offset:2px}
 #ballH .bhP .bt{display:flex;gap:8px;margin-top:6px}#ballH .bhP .go{background:#49c64f}#ballH .bhP .go:hover{background:#6fdd74}#ballH .bhP table{border-collapse:collapse;font-size:13px;width:100%}#ballH .bhP th{font-size:11px;color:#5a5670;padding:3px}#ballH .bhP td{text-align:center;padding:4px 3px;border-top:2px solid rgba(20,17,43,.14)}#ballH .bhP td:first-child{text-align:left;max-width:120px;overflow:hidden;text-overflow:ellipsis}#ballH .bhP .t0 td:first-child{color:#2459b4}#ballH .bhP .t1 td:first-child{color:#b43f12}
-#ballH.rep .bhD,#ballH.rep .bhG{display:none}#ballH.rep::after{content:"Replay";position:absolute;right:26px;bottom:22px;font-size:30px;color:#fff7e4;-webkit-text-stroke:7px #14112b;paint-order:stroke fill}
+#ballH.rep .bhD,#ballH.rep .bhG{display:none}#ballH.rep::after{content:"Replay · any key skips";position:absolute;right:26px;bottom:22px;font-size:26px;color:#fff7e4;-webkit-text-stroke:7px #14112b;paint-order:stroke fill}
 /* laying belts (12zt1c): its panel, and the same buttons in the menu over a placed one */
 #beltPan{position:absolute;left:8px;top:62px;width:226px;box-sizing:border-box;padding:11px;border-radius:16px;background:rgba(20,16,34,.84);border:2px solid #0c0914;box-shadow:0 0 0 1px rgba(190,160,255,.45) inset,3px 5px 0 rgba(8,5,16,.55);color:#fff;z-index:6;display:none;font-size:13px;max-height:calc(100vh - 110px);overflow-y:auto;scrollbar-width:thin}
 #beltPan.on{display:block}
@@ -1107,6 +1102,9 @@ body[data-bm=desk]:not(.fp) #quests{right:calc(var(--bp) + 24px)}
 body[data-bm=desk]:not(.fp) #ncbReq{right:calc(var(--bp) + 24px)!important}
 @media (max-width:1100px){#dock[data-bm=desk]{left:auto;right:calc(var(--bp) + 14px)}#bmDesk{gap:4px}#bmDesk button{width:38px}}
 @media (max-width:1450px){.bmL nav>button{padding-left:8px;padding-right:8px;font-size:13px}.bmT{gap:2px}.bmT button{width:26px}}
+/* types and styles of a thing (-3kin) */
+.bmG .bmK{grid-column:1/-1;display:flex;align-items:baseline;gap:9px;margin:5px 2px -1px;font:600 14.5px Fredoka,system-ui,sans-serif;color:#fff}.bmG .bmK:first-child{margin-top:0}.bmK span{font-weight:500;font-size:12.5px;color:#ffd66b}.bmK b:empty{flex:1;border-top:1.5px solid rgba(255,255,255,.18)}
+.bmC.lock canvas{opacity:.4;filter:grayscale(1)}
 /* working at Bolon's zoo and park (13n6f) */
 #bzHud{position:fixed;left:0;right:0;top:112px;bottom:0;z-index:4;pointer-events:none;font:600 17px/1.2 Fredoka,system-ui,sans-serif;color:#14112b;text-align:center}
 #bzHud[hidden]{display:none}
@@ -1610,7 +1608,7 @@ body.seacraft #invCraft .cIcon.worn{border-color:#ffd23f}body.seacraft #invCraft
 #seaOwn .u{margin-left:auto;padding:4px 10px;border-radius:8px;border:1.5px solid rgba(255,255,255,.28);background:none;color:#bfd8ea;font:600 12.500px system-ui;cursor:pointer}#seaOwn .u:hover{color:#fff;border-color:#fff}#seaOwn .n{color:#cfe6f5;font:600 14px Fredoka,system-ui}
 /* while a thing is being made the panel steps aside */
 body.seashow #inv .ivL{transform:translateX(calc(-100% - 40px));opacity:0}body.seashow #inv .ivR{transform:translateX(calc(100% + 40px));opacity:0}body.seashow #inv,body.seashow .ivSide{pointer-events:none!important}
-body.seacraft :is(#oxB,#hotbar,#fpbar,#cross,#needs,#quests,#stam,#bossBar,#hpB,#buffs,#xpBar,#bpTip,#lotB,#aBub){display:none!important}
+body.seacraft :is(#oxB,#hotbar,#fpbar,#cross,#needs,#quests,#stam,#bossBar,#hpB,#buffs,#xpBar,#bpTip,#lotB){display:none!important}
 @media(max-width:900px){body.seacraft #inv{left:6px;right:6px;top:auto!important;bottom:8px;transform:none!important;gap:6px}body.seacraft .ivSide{display:flex;flex-direction:column;width:calc(50vw - 9px);height:54vh}}
 @media (prefers-reduced-motion:reduce){body.seacraft .ivSide{transition:none}}
 /* ---- what he's wearing, over his portrait in the inventory ---- */
@@ -1676,7 +1674,7 @@ body:is(.inrocket,.flying,.scoping,.title,.intro,.invopen,.wetout,.seacraft,.inr
 #menuWrap[hidden],#menu [hidden]{display:none!important}
 #menu{position:relative;width:90vw;height:90vh;color:var(--cr);font:500 calc(21*var(--u))/1.25 var(--hand);letter-spacing:.012em}
 /* what lies over the game while you walk or build steps aside */
-body.escOn :is(#top,#dock,#styPan,#walPan,#pathPan,#beltPan,#hotbar,#hotbarName,#cross,#minimap,#pinHud,#needs,#stam,#quests,#hpB,#enB,#buffs,#xpBar,#skHud,#aBub,#fpbar,#credits,#oxB,#jetB,#rhint,#mailChip,#bpTip,#coHud){opacity:0!important}
+body.escOn :is(#top,#dock,#styPan,#walPan,#pathPan,#beltPan,#hotbar,#hotbarName,#cross,#minimap,#pinHud,#needs,#stam,#quests,#hpB,#enB,#buffs,#xpBar,#skHud,#fpbar,#credits,#oxB,#jetB,#rhint,#mailChip,#bpTip,#coHud){opacity:0!important}
 #emWash{position:absolute;left:-4.4445%;top:-4.4445%;width:108.889%;height:108.889%;pointer-events:none}
 #emIn{position:absolute;inset:0;margin:0 auto;max-width:calc(1800*var(--u));padding:calc(44*var(--u)) calc(76*var(--u)) calc(40*var(--u)) calc(46*var(--u));display:grid;grid-template-columns:minmax(0,38fr) minmax(0,62fr);grid-template-rows:minmax(0,1fr);gap:calc(30*var(--u))}
 /* ---- the big words ---- */
@@ -2776,7 +2774,7 @@ body.flying #pwMk,body.title #pwMk,body.intro #pwMk,body.alscene #pwMk{display:n
 :where(#rmcPan) .rcD{position:fixed;left:0;top:0;z-index:5;display:flex;align-items:center;gap:calc(6*var(--u));height:calc(62*var(--u));padding:0 calc(18*var(--u)) calc(3*var(--u)) calc(10*var(--u));background:var(--rc-sb1) center/100% 100% no-repeat;color:var(--ink);pointer-events:none;font-size:calc(23*var(--u));white-space:nowrap}:where(#rmcPan) .rcD i{width:calc(46*var(--u));height:calc(46*var(--u));display:grid;place-items:center}:where(#rmcPan) .rcD b{font-weight:500}:where(#rmcPan) .aw .rcD{opacity:.7}
 #rmcPan.dg,#rmcPan.dg *{cursor:grabbing!important}
 @media (prefers-reduced-motion:reduce){:where(#rmcPan) .rcC.no,:where(#rmcPan) .rcC.tn,:where(#rmcPan) .ln.nw,:where(#rmcPan) .rcC.no .rcB{animation:none}#rmcPan *{transition:none!important}}
-body.rmcOn #minimap{display:none}/* what lies over the game while you walk steps aside */body.rmcOn>:is(#top,#dock,#hotbar,#hotbarName,#cross,#minimap,#pinHud,#needs,#stam,#quests,#hpB,#enB,#buffs,#xpBar,#skHud,#aBub,#credits,#oxB,#jetB,#rhint,#bpTip,#rstMk,#mailChip,#achPop){opacity:0!important}
+body.rmcOn #minimap{display:none}/* what lies over the game while you walk steps aside */body.rmcOn>:is(#top,#dock,#hotbar,#hotbarName,#cross,#minimap,#pinHud,#needs,#stam,#quests,#hpB,#enB,#buffs,#xpBar,#skHud,#credits,#oxB,#jetB,#rhint,#bpTip,#rstMk,#mailChip,#achPop){opacity:0!important}
 /* ---------- the player's restaurant (13n5f3): marks over the jobs, and its screen ---------- */
 #rstMk{position:fixed;inset:0;pointer-events:none;z-index:2;overflow:hidden}
 #rstMk .mk{position:absolute;left:0;top:0;width:54px;height:60px;transform-origin:50% 100%}
@@ -3304,7 +3302,7 @@ body.luxslow canvas#c{filter:saturate(.55) hue-rotate(-14deg) contrast(1.06)}
 <div id="toast" role="status"></div>
 <div id="hotbar" aria-label="Hotbar"></div><div id="hotbarName"></div>
 <div id="fpbar" class="panel"><span>WASD walk · Space jump · C dive · Shift run · right click to pick up, open doors and get in · left click to use what you hold · E crafting · 1–6 or wheel hotbar · T telescope · Y emote · F friends · I inventory · M map · Tab pins · P view · Esc menu</span><button id="bFriends">👥 Friends</button><button id="bInv2">Inventory</button><button id="bEdit" style="color:var(--gr)">Planet editor (B)</button></div>
-<span id="credits" aria-label="Coins">₵ 4,000</span><section id="pins" class="panel" hidden aria-label="Menu"><header><h2>Menu</h2><button id="pinsX">Close</button></header><div id="pinTabs" role="tablist"><button role="tab" data-p="map" aria-selected="true">📍 Map</button><button role="tab" data-p="char" aria-selected="false">🎨 Character</button><button role="tab" data-p="prof" aria-selected="false">👤 Profile</button><button role="tab" data-p="ach" aria-selected="false">🏆 Achievements</button></div><div id="pinExtra"></div><div id="pinMain"><div class="pinTop"><button id="pFriends">👥 Friends <kbd>F</kbd></button><button id="pEdit">🛠 Planet editor <kbd>B</kbd></button></div><h3 class="pinH">Map pins</h3><div id="pinsList"></div><button id="pinHere" style="margin-top:8px">📍 Pin where I am</button></div></section><section id="rinv" class="panel" hidden aria-label="Storage"><header><h2>📦 Storage</h2><button id="rinvX">Close</button></header><p class="rnote">Left-click a stack to pick it all up · right-click to pick up one more each time · click the other side to put it down.</p><div class="stCols"><div><h3>Storage</h3><div id="rinvList" class="stGrid" data-w="S"></div></div><div><h3>Your bag</h3><div id="rinvBag" class="stGrid" data-w="B"></div></div></div></section><div id="fillPanel" class="panel" hidden role="dialog" aria-label="Connector"></div><div id="cross"></div><div id="minimap" aria-hidden="true"><div id="mapName"></div><div id="mmPins"></div><div id="mmArrow"></div><span id="mmKey">M</span></div><div id="pinHud" aria-hidden="true"></div><div id="bpTip"></div><div id="aBub" aria-hidden="true"></div>
+<span id="credits" aria-label="Coins">₵ 4,000</span><section id="pins" class="panel" hidden aria-label="Menu"><header><h2>Menu</h2><button id="pinsX">Close</button></header><div id="pinTabs" role="tablist"><button role="tab" data-p="map" aria-selected="true">📍 Map</button><button role="tab" data-p="char" aria-selected="false">🎨 Character</button><button role="tab" data-p="prof" aria-selected="false">👤 Profile</button><button role="tab" data-p="ach" aria-selected="false">🏆 Achievements</button></div><div id="pinExtra"></div><div id="pinMain"><div class="pinTop"><button id="pFriends">👥 Friends <kbd>F</kbd></button><button id="pEdit">🛠 Planet editor <kbd>B</kbd></button></div><h3 class="pinH">Map pins</h3><div id="pinsList"></div><button id="pinHere" style="margin-top:8px">📍 Pin where I am</button></div></section><section id="rinv" class="panel" hidden aria-label="Storage"><header><h2>📦 Storage</h2><button id="rinvX">Close</button></header><p class="rnote">Left-click a stack to pick it all up · right-click to pick up one more each time · click the other side to put it down.</p><div class="stCols"><div><h3>Storage</h3><div id="rinvList" class="stGrid" data-w="S"></div></div><div><h3>Your bag</h3><div id="rinvBag" class="stGrid" data-w="B"></div></div></div></section><div id="fillPanel" class="panel" hidden role="dialog" aria-label="Connector"></div><div id="cross"></div><div id="minimap" aria-hidden="true"><div id="mapName"></div><div id="mmPins"></div><div id="mmArrow"></div><span id="mmKey">M</span></div><div id="pinHud" aria-hidden="true"></div><div id="bpTip"></div>
 <div id="title" hidden><div class="tiLogo" role="img" aria-label="Little Orbit">
  <div class="tiLittle" aria-hidden="true"><span>l</span><span>i</span><span>t</span><span>t</span><span>l</span><span>e</span></div>
  <div class="tiOrbit" aria-hidden="true"><svg class="tiO" viewBox="-64 -64 128 128">

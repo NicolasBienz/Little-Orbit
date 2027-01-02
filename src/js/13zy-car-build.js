@@ -8,13 +8,13 @@ var weedsOut,roadSnap;
 {
 /* (some of them are defined in files after this one) */queueMicrotask(()=>{for(const id of['beetle','racestart','racegate','racecone','carramp','roadsign','roadlight','roadblock',/* fields and farm animals too: a new planet has a tuft every few steps, a first field fitted nowhere */...Object.keys(SEED_T),'apple','banana','cocoa','chicken','cow','bull','turkey','beehive'])if(ITEM_BY[id])ITEM_BY[id].weeds=1;});
 const v=new THREE.Vector3();
-weedsOut=rec=>{const d=new THREE.Vector3(...rec.p),r=styRad(rec)*(rec.sz||1);for(const[k,it]of Object.entries(state.items))if(!it.lot&&!it.y&&it!==rec&&WEEDS.has(it.type)&&v.set(...it.p).distanceTo(d)*R<r+radRec(it)-.05){delete state.items[k];removeObj('items',k);}};
+weedsOut=rec=>{const d=new THREE.Vector3(...rec.p),r=styRad(rec)*(rec.sz||1);for(const[k,it]of Object.entries(state.items))if(!it.lot&&!it.y&&it!==rec&&WEEDS.has(it.type)&&v.set(...it.p).distanceTo(d)*R<r+radRec(it)-.05&&NTA.put(k,it)/* they step aside (13zy-nature-aside) */)removeObj('items',k);};
 const NAME={pine:'A tree',boulder:'A rock',wreck:'Your rocket',wplant:'A plant',stick:'A stick',pebble:'A pebble'};
 const whyNot=()=>{const def=ITEM_BY[itemType],me=moving?.key;if(!def)return'';
  if(moving?moving.copy>0&&state.credits<moving.copy:stored(itemType)<=0&&state.credits<(def.price||0))return'Not enough credits';
  if(def.bridge)return hover.why==='short'?'Both ends must reach land':'Bridges go over water';if(def.wet||def.pipe||def.sbelt||def.fac||def.stairs||def.ceil||itemType==='rkpark'||storeHere())return'';
  const r=styRad({type:itemType,...(moving?.rec||{})})*(moving?.rec.sz||1);let b=null,bd=0;
- for(const k in state.items){const it=state.items[k];if(it.lot||it.y||k===me||ITEM_BY[it.type]?.over||def.weeds&&WEEDS.has(it.type))continue;const q=r+radRec(it)-.05-v.set(it.p[0],it.p[1],it.p[2]).distanceTo(hover.dir)*R;if(q>bd){bd=q;b=it;}}
+ for(const k in state.items){const it=state.items[k];if(it.lot||it.y||k===me||ITEM_BY[it.type]?.over||def.weeds&&WEEDS.has(it.type)||natGives(it))continue;const q=r+radRec(it)-.05-v.set(it.p[0],it.p[1],it.p[2]).distanceTo(hover.dir)*R;if(q>bd){bd=q;b=it;}}
  if(b){const N=NAME[b.type]||ITEM_BY[b.type]?.name||'Something';return`${N} ${/s$/.test(N)?'are':'is'} in the way`;}if(waterDist(hover.dir)<=r*.6)return'Too close to the water';return'A lot is in the way';};
 const u0=updateHover;let k0='',s0='';updateHover=function(){u0.apply(this,arguments);if(tool!=='item'||!hover||!hover.free||!hover.bad||fp){k0='';return;}if(k0!==hoverKey){k0=hoverKey;s0=whyNot();}if(s0){hover.tell=s0;walTag(s0,1);}};
 /* ---- the road itself where one looks for it ---- */

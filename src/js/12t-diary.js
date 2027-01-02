@@ -13,7 +13,7 @@ function diaryPlanets(){const nh=profile.newHome;return[
   ...STORY_WORLDS.map(w=>({id:w.id,name:w.name,desc:()=>w.blurb+(w.live?'':' Nobody has landed there yet.'),hint:'Unlock it from the rocket.'}))];}
 function diaryCreatures(){return[
   {id:'monkey',name:'Cool Ass Monkey',model:'monkey',desc:'CAM for short. Wanders the planet as if he owns it, a third of your height and twice as cool. Doesn\'t follow orders.',hint:'Something small and cool wanders around on New Home.'},
-  {id:'alien',name:'Green alien helper',model:'alien',desc:'A little green alien who floats about whistling a tune and nodding along to it. Bring him a hammer and he builds things for you.',hint:'Someone at home needs rescuing.'},
+  {id:'alien',name:'Green alien helper',model:'alien',desc:'A little green alien who floats about whistling a tune and nodding along to it. He builds things for you.',hint:'Someone at home needs rescuing.'},
   {id:'fish',name:'Winged alien fish',mk:()=>fishShow(0),yaw:.95,desc:'Swims in lakes and rivers and now and then leaps out to glide on little dragon wings. Comes in crimson, green, light blue and purple. Any tool or weapon catches one.',hint:'Something swims in the lakes.'},
   {id:'pip',name:FRIEND.name,draw:'pip',desc:`Your farmer friend on ${FRIEND.planet}. Always out and about, tending his crops.`,hint:'A friend lives on another planet.'},
   {id:'slim',name:'Slim',draw:'slim',desc:'Lanky, in a trench coat with his hat pulled low, leaning on a wall in Inkwell. He knows things, and he\'ll tell you, pal.',hint:'Somebody hangs around in the ink-drawn city.'},
@@ -25,7 +25,7 @@ const DIARY_ROCKETS=[
   {id:'patched',lv:1,name:'Patched-up rocket',desc:'Level 1. Pushed ashore and patched with wooden planks. It flies, just about: far enough to find yourself a new home.',hint:'Push the wreck ashore (rocket level 1).'},
   {id:'intact',lv:2,name:'Rocket, good as new',desc:'Level 2. Fully repaired and shining: riveted panels, red fins and a red star on its back. Every upgrade from here lets it fly farther.',hint:'Upgrade your rocket to level 2.'},
   {id:'big',lv:3,name:'Two-deck rocket',desc:'Level 3 and up. Taller, with a second deck: climb the ladder through the hatch (Space) to the passenger seat behind its own porthole. Room enough to fly to the wreck of Provisional Home and bring the alien back, and to take a friend along.',hint:'Upgrade your rocket to level 3.'}];
-function diaryTools(){return RECIPES.filter(r=>r.sec!=='food').map(r=>({id:r.id,name:r.name,desc:r.note+'. Made from '+Object.entries(r.need).map(([k,v])=>v+' '+(v===1?{sticks:'stick',pebbles:'small rock',leaves:'leaf'}[k]||(INV.find(x=>x[0]===k)||[k,k])[1].toLowerCase():(INV.find(x=>x[0]===k)||[k,k])[1].toLowerCase())).join(', ')+'.',hint:'Craft it in your inventory (I).'}));}
+function diaryTools(){return RECIPES.filter(r=>r.sec!=='food').map(r=>({id:r.id,name:r.name,desc:(r.note?r.note+'. ':'')+'Made from '+Object.entries(r.need).map(([k,v])=>v+' '+(v===1?{sticks:'stick',pebbles:'small rock',leaves:'leaf'}[k]||(INV.find(x=>x[0]===k)||[k,k])[1].toLowerCase():(INV.find(x=>x[0]===k)||[k,k])[1].toLowerCase())).join(', ')+'.',hint:'Craft it in your inventory (I).'}));}
 const DY={sec:'p',sel:{p:0,c:0,t:0,r:0},t:0,pics:{},R:null,first:true};
 function diaryData(){const d=profile.diary=profile.diary||{};d.p=d.p||{};d.c=d.c||{};d.t=d.t||{};d.r=d.r||{};return d;}
 function diaryList(s){return s==='p'?diaryPlanets():s==='c'?diaryCreatures():s==='r'?DIARY_ROCKETS:diaryTools();}

@@ -72,8 +72,7 @@
 | | Not on this storey |
 | *You copy an area* | Copied · choose Paste in any world |
 | *There is nothing in it* | Nothing in that area to copy |
-| *You paste it* | Pasted[ and what was cleared] |
-| *behind it* | · cleared [how many] natural thing[s] |
+| *You paste it* | Pasted |
 | *Something in it is locked* | Not unlocked yet: [what] |
 | *You can't pay it* | You need [how much] for this |
 | *No room* | Not enough open, dry ground here |
@@ -107,8 +106,6 @@
 
 | *When* | What the screen says |
 |---|---|
-| *You put it down* | Cleared [how many] natural thing[s] under the parking lot |
-| *You make it bigger* | Cleared [how many] plant[s], tree[s] and rock[s] under it |
 | *Water is in the way* | It can't grow over water |
 | *Something else is in the way* | No room to grow · [what] is in the way |
 
@@ -130,14 +127,12 @@
 |---|---|
 | *You click it* | Blueprint · still needs [what]. Walk up to it in the world and click it to add materials[, or pay the alien]. |
 | *The alien is at work* | The alien helper is building this. |
-| *He would do it, but he needs something* | The alien helper needs [what] before he can build. Give it to him in the world. |
 | *You take it away* | Blueprint removed · materials you added are back in your inventory |
 | *It has everything* | [thing] built! |
 | *You look at it from close by* | [thing] blueprint · needs [what] |
 | *you have some of it* | Click to add materials |
 | *you have none of it* | Gather the materials first |
 | *the alien could do it* | H: pay the alien ₵[how much] |
-| *he can't yet* | the alien needs [what] |
 | *he is at work* | [thing] · the alien helper is on it<br>[Building, or Queued] · ready in about [how long] |
 | *You bring something* | Added [what] · still needs [what] |
 | *You have nothing it needs* | [thing] needs [what] · you have none of that yet |

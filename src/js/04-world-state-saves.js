@@ -244,22 +244,21 @@ function tableAimOut(){const S=new THREE.Sphere(new V3(),R),q=new V3();let b=nul
   const d=q.distanceTo(ray.ray.origin),dir=q.clone().normalize();if(d<bd&&dir.distanceTo(new V3(...it.p).normalize())*R<radOf(it.type)*.75){bd=d;b={key:k,dir};}}return b;}
 function tableUnder(dir){for(const[k,it]of Object.entries(state.items)){if(it.lot||it.y||!styTopOf(it))continue;if(dir.distanceTo(new V3(...it.p))*R<radOf(it.type)*.75)return k;}return null;}
 var WEEDS=new Set(['wplant','stick','pebble']);
-function freeOk(dir,r,skip,weeds/* true: flowers, sticks and pebbles give way (13zx-road) */){for(const[k,it]of Object.entries(state.items)){if(it.lot||it.y||k===skip||ITEM_BY[it.type]?.over||weeds&&WEEDS.has(it.type)||natGive()&&ITEM_BY[it.type]?.cat==='wild'&&!it.bp/* 13zy-nature-aside */)continue;if(dir.distanceTo(new V3(...it.p))*R<r+radRec(it)-.05)return false;}
+function freeOk(dir,r,skip,weeds/* true: flowers, sticks and pebbles give way (13zx-road) */){for(const[k,it]of Object.entries(state.items)){if(it.lot||it.y||k===skip||ITEM_BY[it.type]?.over||weeds&&WEEDS.has(it.type)||natGives(it)/* 13zy-nature-aside */)continue;if(dir.distanceTo(new V3(...it.p))*R<r+radRec(it)-.05)return false;}
   for(const F of LF.values())if(insideLot(F,dir,r*.8))return false;return waterDist(dir)>r*.6;}
 /* bridges: the middle must be over a lake or river, clear of lots and other things */
 var bridgeWhy='';/* 'short' = a road bridge with an end in the water: a car has to get on and off */
 function bridgeEnds(dir,f,type){const B=BR[type];if(!B||!B[4]||!f)return true;const p=dir.clone().normalize(),z=(f.isVector3?f.clone():new V3(...f)).addScaledVector(p,0);z.addScaledVector(p,-z.dot(p)).normalize();const x=new V3().crossVectors(p,z),q=new V3();
   for(const s of[-1,1])for(const u of[-1,0,1]){const a=s*(B[0]/2+B[3]*.8)/R;q.copy(p).multiplyScalar(Math.cos(a)).addScaledVector(z,Math.sin(a)).addScaledVector(x,u*1.2/R).normalize();if(waterDist(q)<.05)return false;}return true;}
 function bridgeOk(dir,r,f,type){bridgeWhy='';if(waterDist(dir)>-.15)return false;if(!bridgeEnds(dir,f,type)){bridgeWhy='short';return false;}for(const F of LF.values())if(insideLot(F,dir,r))return false;
-  for(const it of Object.values(state.items))if(!it.lot&&!it.y&&dir.distanceTo(new V3(...it.p))*R<r+radRec(it)-.05)return false;return true;}
-/* natural things (trees, rocks, sticks, pebbles that grew there on their own) don't stop a lot: they're cleared away when it's laid */
+  for(const it of Object.values(state.items))if(!it.lot&&!it.y&&!natGives(it)&&dir.distanceTo(new V3(...it.p))*R<r+radRec(it)-.05)return false;return true;}
+/* natural things (trees, rocks, sticks, pebbles) don't stop a lot: they step aside (13zy-nature-aside) */
 const isWild=it=>ITEM_BY[it.type]?.cat==='wild'&&!it.placed&&!it.bp;
 const natR=it=>it.type==='wplant'&&it.v===4?1.02*(it.sc||1):radOf(it.type)*.8;/* a bush is wide: standing next to the lot its leaves came through the wall */
-function clearNature(rec){const F=prepLot(rec);let n=0;for(const[k,it]of Object.entries(state.items))if(!it.lot&&isWild(it)&&insideLot(F,new V3(...it.p),natR(it))){delete state.items[k];removeObj('items',k);n++;}return n;}
 /* what keeps a lot from lying there, in words ('' = nothing) */function lotWhy(rec,skip){
   if(Math.max(rec.w,rec.h)>maxSide())return'Too big for this planet';const F=prepLot(rec),pts=G=>[[0,0],[G.w,0],[0,G.h],[G.w,G.h],[G.w/2,G.h/2]].map(([a,b])=>lp(G,a,b,0).normalize());
   for(const[id,G]of LF){if(id===skip)continue;if(pts(F).some(d=>insideLot(G,d,.05))||pts(G).some(d=>insideLot(F,d,.05)))return'Another lot is in the way';}
-  for(const it of Object.values(state.items))if(!it.lot&&!isWild(it)&&insideLot(F,new V3(...it.p),radOf(it.type)*.8))return it.type==='wreck'?'Your rocket is in the way':`${ITEM_BY[it.type]?.name||'Something'} in the way`;
+  for(const it of Object.values(state.items))if(!it.lot&&!isWild(it)&&!natGives(it)&&insideLot(F,new V3(...it.p),radOf(it.type)*.8))return it.type==='wreck'?'Your rocket is in the way':`${ITEM_BY[it.type]?.name||'Something'} in the way`;
   /* check the whole footprint every 40 cm (plus a little margin) so even a thin river can't slip under a lot */
   const nx=Math.ceil(F.w*T/.4),nz=Math.ceil(F.h*T/.4),m=.25/T;
   for(let a=0;a<=nx;a++)for(let b=0;b<=nz;b++)if(waterDist(lp(F,-m+(F.w+2*m)*a/nx,-m+(F.h+2*m)*b/nz,0).normalize())<.2)return'Too close to the water';return'';}

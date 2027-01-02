@@ -1,6 +1,6 @@
 /* ---------- the rocket parking lot (build mode, Rockets room) ----------
    One per planet, on open ground (not on a lot). Its size is one of RKP_SIZES (1×1 … 6×6 spaces, rec.pk), picked with the
-   mouse wheel while placing it or the slider in its menu. It can go over trees, rocks, plants and bushes (they're cleared), never water. A rocket flying in to a planet that has one lands in the first free bay
+   mouse wheel while placing it or the slider in its menu. It can go over trees, rocks, plants and bushes (they step aside, 13zy-nature-aside), never water. A rocket flying in to a planet that has one lands in the first free bay
    (rkparkBay, used by startFlight in 14); with every bay taken it lands somewhere open as before. A bay counts as taken
    when a rocket other than yours stands in it (any item with a rocket model: 'wreck' items, or ones with rec.rocketOf,
    which other players' rockets will carry).
@@ -24,11 +24,10 @@ function rkpDeckPts(dir,f,rec){const{W,D}=rkpDims(rec),up=dir.clone().normalize(
 /* is a thing (direction d, its radius rr) on the deck? */
 function rkpOnDeck(dir,f,rec,d,rr){const{W,D}=rkpDims(rec),up=dir.clone().normalize(),Z=f.clone().addScaledVector(up,-f.dot(up)).normalize(),X=new V3().crossVectors(up,Z),v=d.clone().normalize();
   if(v.dot(up)<.5)return false;const x=v.dot(X)*R,z=v.dot(Z)*R;return Math.abs(x)<W/2+rr*.6&&Math.abs(z)<D/2+rr*.6;}
-/* placing: it may go over trees, rocks, plants and bushes (they're cleared), never over water or anything someone built */
+/* placing: it may go over trees, rocks, plants and bushes (they step aside, 13zy-nature-aside), never over water or anything someone built */
 function rkpFits(dir,f,rec,skip){if(rkpDeckPts(dir,f,rec).some(p=>waterDist(p)<.05))return'water';
-  for(const[k,it]of Object.entries(state.items)){if(it.lot||it.y||k===skip||ITEM_BY[it.type]?.over||isWild(it))continue;if(dir.distanceTo(new V3(...it.p))*R<rkparkRad(rec)+radRec(it)-.05&&(it.type==='wreck'||rkpOnDeck(dir,f,rec,new V3(...it.p),radRec(it))))return ITEM_BY[it.type]?.name||'something';}
+  for(const[k,it]of Object.entries(state.items)){if(it.lot||it.y||k===skip||ITEM_BY[it.type]?.over||isWild(it)||natGives(it))continue;if(dir.distanceTo(new V3(...it.p))*R<rkparkRad(rec)+radRec(it)-.05&&(it.type==='wreck'||rkpOnDeck(dir,f,rec,new V3(...it.p),radRec(it))))return ITEM_BY[it.type]?.name||'something';}
   return'';}
-function rkpClearNature(dir,f,rec){let n=0;for(const[k,it]of Object.entries(state.items))if(!it.lot&&isWild(it)&&rkpOnDeck(dir,f,rec,new V3(...it.p),radOf(it.type)||.6)){delete state.items[k];removeObj('items',k);n++;}return n;}
 /* the mouse wheel while placing one (or moving it) steps through the sizes */
 function rkpWheel(dy){const m=typeof moving!=='undefined'&&moving&&moving.rec.type==='rkpark'?moving.rec:null,cur=m?rkpPk(m):RKP.pk,nx=Math.max(0,Math.min(RKP_SIZES.length-1,cur+(dy>0?-1:1)));
   if(nx===cur)return;if(m){m.pk=nx;delete m.bays;}else RKP.pk=nx;hoverKey='';const sz={pk:nx};setHint(`Rocket parking lot ${rkpName(sz)} · ${rkpBays(sz)} space${rkpBays(sz)>1?'s':''} · scroll to resize`);cue('step');}
@@ -50,4 +49,4 @@ function rkparkPopWire(sel,rec){const sl=$('rkpS');if(!sl)return;sl.oninput=()=>
     /* growing over water or into something built stops at the biggest size that still fits */
     let why='';while(v>rkpPk(rec)&&(why=rkpFits(d,f,{pk:v},sel.key)))v--;if(v!==+sl.value){sl.value=v;if(!rec._fullT||Date.now()-rec._fullT>1500){rec._fullT=Date.now();toast(why==='water'?'It can\'t grow over water':`No room to grow · ${why} is in the way`);}}
     rec.pk=v;delete rec.bays;$('rkpN').textContent=`${rkpName(rec)} · ${rkpBays(rec)} spaces`;removeObj('items',sel.key);addObj('items',sel.key,rec);};
-  sl.onchange=()=>{delete rec._fullT;const n=rkpClearNature(new V3(...rec.p).normalize(),new V3(...rec.f),rec);if(n)toast(`Cleared ${n} plant${n>1?'s':''}, tree${n>1?'s':''} and rock${n>1?'s':''} under it`,true);changed();commit();};}
+  sl.onchange=()=>{delete rec._fullT;changed();commit();};}

@@ -44,7 +44,7 @@ body.seacraft #invCraft .cIcon.worn{border-color:#ffd23f}body.seacraft #invCraft
 #seaOwn .u{margin-left:auto;padding:4px 10px;border-radius:8px;border:1.5px solid rgba(255,255,255,.28);background:none;color:#bfd8ea;font:600 12.500px system-ui;cursor:pointer}#seaOwn .u:hover{color:#fff;border-color:#fff}#seaOwn .n{color:#cfe6f5;font:600 14px Fredoka,system-ui}
 /* while a thing is being made the panel steps aside */
 body.seashow #inv .ivL{transform:translateX(calc(-100% - 40px));opacity:0}body.seashow #inv .ivR{transform:translateX(calc(100% + 40px));opacity:0}body.seashow #inv,body.seashow .ivSide{pointer-events:none!important}
-body.seacraft :is(#oxB,#hotbar,#fpbar,#cross,#needs,#quests,#stam,#bossBar,#hpB,#buffs,#xpBar,#bpTip,#lotB,#aBub){display:none!important}
+body.seacraft :is(#oxB,#hotbar,#fpbar,#cross,#needs,#quests,#stam,#bossBar,#hpB,#buffs,#xpBar,#bpTip,#lotB){display:none!important}
 @media(max-width:900px){body.seacraft #inv{left:6px;right:6px;top:auto!important;bottom:8px;transform:none!important;gap:6px}body.seacraft .ivSide{display:flex;flex-direction:column;width:calc(50vw - 9px);height:54vh}}
 @media (prefers-reduced-motion:reduce){body.seacraft .ivSide{transition:none}}
 /* ---- what he's wearing, over his portrait in the inventory ---- */

@@ -8,25 +8,7 @@
 
 **SCREEN:** You try talking to the alien. No answer. Makes sense, he doesn’t have a mouth
 
-## He needs something
-
-*Over his head you see a piece of meat (he is hungry) and a hammer (he has no tools).*
-
-**SCREEN:** The alien looks hungry and has no tools · he needs [what he still needs] (craft a hammer in your inventory)
-
-*You give him one of the two:*
-
-**SCREEN:** You gave him [what you gave him] · he still needs [what he still needs]
-
-*He has both now:*
-
-**SCREEN:** You gave him [what you gave him] · Zib zib! He is ready to build for coins
-
 ## He builds for you
-
-*You ask him to build a blueprint, but he isn't ready:*
-
-**SCREEN:** The alien needs [what he still needs] before he can build · walk up to him and click him to give it
 
 *He is busy with it already:*
 
@@ -60,7 +42,7 @@
 
 ## He moves in on New Home
 
-**SCREEN:** 👽 The alien has moved in! He still has his hammer: give him food and he'll build blueprints for you (H)
+**SCREEN:** 👽 The alien has moved in! He builds blueprints for you (H)
 
 ## Carrying him, and your companion
 

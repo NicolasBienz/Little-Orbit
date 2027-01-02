@@ -19,7 +19,7 @@
 | Who | What the Diary says | Before you've met |
 |---|---|---|
 | Cool Ass Monkey | CAM for short. Wanders the planet as if he owns it, a third of your height and twice as cool. Doesn't follow orders. | Something small and cool wanders around on New Home. |
-| Green alien helper | A little green alien who floats about whistling a tune and nodding along to it. Bring him a hammer and he builds things for you. | Someone at home needs rescuing. |
+| Green alien helper | A little green alien who floats about whistling a tune and nodding along to it. He builds things for you. | Someone at home needs rescuing. |
 | Winged alien fish | Swims in lakes and rivers and now and then leaps out to glide on little dragon wings. Comes in crimson, green, light blue and purple. Any tool or weapon catches one. | Something swims in the lakes. |
 | Pip | Your farmer friend on [Pip's planet]. Always out and about, tending his crops. | A friend lives on another planet. |
 | Slim | Lanky, in a trench coat with his hat pulled low, leaning on a wall in Inkwell. He knows things, and he'll tell you, pal. | Somebody hangs around in the ink-drawn city. |
@@ -37,7 +37,7 @@
 
 ## Tools and other things you make
 
-- [what it does]. Made from [what it takes].
+- [what it does. ]Made from [what it takes].
 - *Before you have made it:* Craft it in your inventory (I).
 
 ## Everywhere in the Diary

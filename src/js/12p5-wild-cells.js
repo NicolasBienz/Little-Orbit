@@ -68,7 +68,8 @@ function cellMake(P,c,st){const{s,C,N,R0}=P,f=Math.floor(c/(C*C)),ci=c%C,cj=Math
  return O;}
 const cell=(P,c,st)=>P.cells[c]||(P.made++,P.cells[c]=withR(st,()=>cellMake(P,c,st)));
 /* what's gone for good, by cell: numbers in base 36 with commas between; '*' the whole cell, '~a3' all of the slots whose bits are set */
-const num=n=>n.toString(36),goneIn=(st,c)=>{const t=st.wild.x&&st.wild.x[c.toString(36)];if(!t)return null;const S=new Set();let m=0;for(const q of t.split(','))if(q==='*')m=65535;else if(q[0]==='~')m|=parseInt(q.slice(1),16);else S.add(q);return{has:n=>S.has(n)||m>0&&!!(m>>(parseInt(n,36)>>4)&1)};};
+/* and what steps aside just now (state.tuck, 13zy-nature-aside): cell → numbers */const TK=new WeakMap(),tuckOf=(st,c)=>{if(!st.tuck)return null;let M=TK.get(st.tuck);if(!M){TK.set(st.tuck,M=new Map());for(const k in st.tuck)if(k.startsWith('wz')){const[a,b]=k.slice(2).split('_');(M.get(a)||M.set(a,[]).get(a)).push(b);}}return M.get(c.toString(36));};
+const num=n=>n.toString(36),goneIn=(st,c)=>{const t=st.wild.x&&st.wild.x[c.toString(36)],k=tuckOf(st,c);if(!t&&!k)return null;const S=new Set(k);let m=0;if(t)for(const q of t.split(','))if(q==='*')m=65535;else if(q[0]==='~')m|=parseInt(q.slice(1),16);else S.add(q);return{has:n=>S.has(n)||m>0&&!!(m>>(parseInt(n,36)>>4)&1)};};
 const goneAdd=(st,c,L)=>{const X=st.wild.x||(st.wild.x={}),k=c.toString(36);X[k]=[...(X[k]?X[k].split(','):[]),...L.map(num)].join();};
 /* ---- a thing as a record ---- it leaves itself out of a save as long as it's as it grew (only as part of the world: copied by itself it's written out whole) */
 const faceOf=q=>{const[a,b]=basisAt(q.d);return a.multiplyScalar(Math.cos(q.a)).addScaledVector(b,Math.sin(q.a)).toArray().map(x=>+x.toFixed(5));};
@@ -135,8 +136,14 @@ const carry=st=>{const old=WCL.st,LFs=lots(st),blk=block(st,LFs);WCL.st=st;for(c
 {const b0=bindWallet;bindWallet=function(st){const r=b0(st),o=WCL.st;if(st&&o&&st!==o&&st.wild&&o.wild&&state===o&&st.wild.s===o.wild.s&&st.visit===o.visit)try{carry(st);}catch(e){console.error('wild carry',e);}return r;};}
 {const e0=enterWorld;enterWorld=function(st,k){try{WCL.enter(st);}catch(e){console.error('wild enter',e);clear();}return e0.apply(this,arguments);};}
 {const n0=snapState;snapState=()=>{WCL.sync();return n0();};const s0=save;save=function(){WCL.sync();return s0.apply(this,arguments);};}
-/* a lot laid far from where you are (building, from high up): what stands there makes room too */
-{const n0=clearNature;clearNature=function(rec){let n=n0(rec);if(mine()){const F=prepLot(rec),P=plan(state);for(const c of round(P,F.c,Math.hypot(F.w,F.h)*T/2+2)){if(WCL.live.has(c))continue;const g=goneIn(state,c),L=cell(P,c,state).all.filter(q=>!(g&&g.has(num(q.n)))&&!state.items[q.k]&&insideLot(F,q.d,q.t===2?natR(recOf(q,c)):(RAD[TY[q.t]]||.5)*.8)).map(q=>q.n);if(L.length){goneAdd(state,c,L);n+=L.length;WCL.wet=1;}}}return n;};}
+/* ---- what steps aside for a building (13zy-nature-aside) ---- WCL.slim(r): short, as it grew = 1. WCL.rec(key): that one worked out. WCL.away(d, r): [key, direction, record] of those within r metres that aren't records just now.
+   WCL.give(key, record): it may come back → the record to put into state.items, or null when it's far off (it is only drawn there) */
+const qOf=k=>{if(!mine()||!/^wz[0-9a-z]+_[0-9a-z]+$/.test(k))return null;const[a,b]=k.slice(2).split('_'),c=parseInt(a,36),P=plan(state);if(!(c<P.n))return null;const n=parseInt(b,36),q=cell(P,c,state).all.find(q=>q.n===n);return q?{c,q}:null;};
+WCL.slim=r=>r.wzq&&same(r)&&plain(r)?1:{...r};
+WCL.rec=k=>{const a=qOf(k);return a&&recOf(a.q,a.c);};
+WCL.away=(d,r)=>{if(!mine())return[];const P=plan(state),L=[];for(const c of round(P,d,r)){const g=goneIn(state,c),E=WCL.live.get(c);for(const q of cell(P,c,state).all)if(!(g&&g.has(num(q.n)))&&!state.items[q.k]&&!(E&&!E.todo.includes(q))&&d.distanceTo(q.d)*R<r)L.push([q.k,q.d,recOf(q,c)]);}return L;};
+WCL.skip=k=>{const E=WCL.live.get(parseInt(k.slice(2),36));if(E)E.todo=E.todo.filter(q=>q.k!==k);};
+WCL.give=(k,r)=>{const a=qOf(k);if(!a)return r;const{c,q}=a,E=WCL.live.get(c),O=plan(state).cells[c];if(O)O.bk=null;const w=r.wzq?r:wear({...r},q,c);if(E){E.on.set(q.n,q);return w;}if(same(w)&&plain(w))return null;WCL.left.add(k);return w;};
 /* ---- every frame (before the light) ---- */
 const spot=o=>{if(fp&&fp.p)return o.copy(fp.p).normalize();return o.copy(cam.f).normalize();};
 function stream(dt){const P=plan(state),out=!fp&&!intro,r=out?Math.min(60,WCL.R*.7+cam.dist*.55):WCL.R;spot(_c);
@@ -161,7 +168,7 @@ function pack(){const P=plan(state),st=state,I=itemsNow(),cp=camera.position,rc=
  const f2=(F,d2)=>{const a=F[0]*fq,b=F[1]*fq;return d2<=a*a?1:d2>=b*b?0:(b-Math.sqrt(d2))/(b-a);},far=FAR.B[1]*fq+P.rad+2;
  for(let c=0;c<P.n;c++){const x=P.mid[c*3],y=P.mid[c*3+1],z=P.mid[c*3+2],k=x*ux+y*uy+z*uz;if(k<cT)continue;
   /* cells nobody has worked out yet: a few milliseconds a time, the rest at the next look */if(!P.cells[c]){if(performance.now()-nr>(LND.on?9:2.5)){late=1;continue;}cell(P,c,st);}
-  const O=P.cells[c],E=WCL.live.get(c);if(!O.gx||O.gs!==st||O.gt!==(st.wild.x&&st.wild.x[c.toString(36)])){O.gx=goneIn(st,c)||new Set();O.gs=st;O.gt=st.wild.x&&st.wild.x[c.toString(36)];if(!E)O.bk=null;}
+  const O=P.cells[c],E=WCL.live.get(c);if(!O.gx||O.gs!==st||O.gk!==st.tuck||O.gt!==(st.wild.x&&st.wild.x[c.toString(36)])){O.gk=st.tuck;O.gx=goneIn(st,c)||new Set();O.gs=st;O.gt=st.wild.x&&st.wild.x[c.toString(36)];if(!E)O.bk=null;}
   if(!E&&!O.bk){WCL.blk=WCL.blk||block(st,LF.values());O.bk=new Set();for(const q of O.all)if(WCL.blk(q))O.bk.add(q.n);}const no=q=>O.gx.has(num(q.n))||(E?!E.on.has(q.n)&&!E.todo.includes(q):O.bk.has(q.n));
   for(const q of O.T){if(I[q.k]||no(q))continue;W.add(q.k);if(!CTW.W.has(q.k))CTW.W.set(q.k,treeOf(q,c));}
   if(k<cB)continue;const dx=x*R-cp.x,dy=y*R-cp.y,dz=z*R-cp.z,dc=Math.sqrt(dx*dx+dy*dy+dz*dz);if(dc>far&&(fp||!E))continue;
@@ -180,7 +187,7 @@ WCL.tick=dt=>{if(!state)return;if(!state.wild){if(WCL.st||WCL.on){clear();WCL.on
  const P=plan(state);if(P.made<P.n&&!WCL.wet){const t0=performance.now();while(WCL.bg<P.n&&performance.now()-t0<.7){if(!P.cells[WCL.bg])cell(P,WCL.bg,state);WCL.bg++;}if(WCL.bg>=P.n)WCL.bg=0;}};
 {const l0=lightTick;lightTick=function(dt){try{WCL.tick(dt);}catch(e){if(!WCL.err){WCL.err=1;console.error('wild cells',e);}}return l0(dt);};}
 /* where all trees stand, for the leaves and the snow under them (13e5-slow-seasons): the number they're known by and a function that gives [where, size, early or late] */
-WCL.trees=()=>{const st=state;if(!st||!st.wild)return null;let h=0,n=0;const L=[...CTW.L.values()].filter(e=>e.sz&&!(e.rec.wzq&&same(e.rec)&&plain(e.rec)));for(const e of L){n++;h=h*31+Math.round(e.sz*8)*7+Math.round(e.at.x*9)|0;}const X=st.wild.x;if(X)for(const c in X)h=h*31+X[c].length+parseInt(c,36)|0;
+WCL.trees=()=>{const st=state;if(!st||!st.wild)return null;let h=0,n=0;const L=[...CTW.L.values()].filter(e=>e.sz&&!(e.rec.wzq&&same(e.rec)&&plain(e.rec)));for(const e of L){n++;h=h*31+Math.round(e.sz*8)*7+Math.round(e.at.x*9)|0;}const X=st.wild.x;if(X)for(const c in X)h=h*31+X[c].length+parseInt(c,36)|0;if(st.tuck)for(const k in st.tuck)if(k.startsWith('wz'))h=h*31+k.charCodeAt(k.length-1)*7+k.length+parseInt(k.slice(2),36)|0;
  return{sig:'w'+st.wild.s+'/'+n+'/'+h,list(){const P=plan(st),I=itemsNow(),A=L.map(e=>[e.at.clone().normalize(),e.sz,e.s.off]);for(let c=0;c<P.n;c++){const O=cell(P,c,st),g=goneIn(st,c);for(const q of O.T){const r=I[q.k];if(g&&g.has(num(q.n))||O.bk&&O.bk.has(q.n)||r&&!(r.wzq&&same(r)&&plain(r)))continue;const s=ctSpec(r||recOf(q,c),CTW.look);A.push([q.d,s.sc,s.off]);}}return A;}};};
 /* ---- far copies of a whole planet ---- trees join the others in ctFar (12p3), rocks are drawn as one batch per shape */
 const without=st=>{const I={};for(const k in st.items)if(!st.items[k].wzq)I[k]=st.items[k];return I;};

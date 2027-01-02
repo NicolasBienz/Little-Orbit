@@ -35,7 +35,7 @@ Part of the project notes (index in CLAUDE.md). Newer lines stand further down a
   (ladder), `rocketCam`, screen `renderCock` (1280×960, `CK.btns`; left click acts, right click opens the big menu), `recentWorlds` (four rows: pinned planets `profile.pinW` on top, then the latest `profile.trips`; the user's rule), `launchTo`
   (standing: remembers `RI.dest`, sitting launches). The engine sits in `RI.root`. The first-Play scene (13j) uses the same room. (Old names `cabUpperDeck`, `CAB.deck`, `cabUp` are gone.)
 - Alien rescue (12h): at the debris with the big rocket, `rescueStart`/`rescueCam` (steps wave, come, hop, wave2, go) → `profile.alienSaved`;
-  he then lives on New Home (`alienHere` in 08, `alienMoveIn` gives him his hammer once, `profile.alienMoved`). `DEB.freeze` stops his orbit.
+  he then lives on New Home (`alienHere` in 08, `alienMoveIn` says so once, `profile.alienMoved`). He asks for nothing but coins: no food, no hammer (the user, 2 Jan 2027). `DEB.freeze` stops his orbit.
 - 13j professions (nine: `PLAYSTYLES` in 12zs), the first Play's cockpit scene: on Play with no `profile.styles` (`psNeed`), `playFromTitle`
   (wrapped) runs `psCockStart` before the landing or the first crash: the camera flies in through the porthole (the rocket
   turns so it faces you), the hull hides and the cabin and screen mount as when you climb in (07; `mountCabin(mdl,{fixed})`

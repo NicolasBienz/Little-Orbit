@@ -40,7 +40,6 @@
 | *Rope* | Twist leaves into rope |
 | *Axe* | Chops pine trees for wood |
 | *Pickaxe* | Breaks boulders for stone |
-| *Hammer* | The alien helper needs one to build |
 | *Spear* | Catches the winged fish in the water |
 | *Hoe* | Digs the ground · sometimes turns up apple tree seeds |
 | *Hoverboard* | Hold it and click to ride: twice your running speed. Right click hops off and tucks it back in your bag |

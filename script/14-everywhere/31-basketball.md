@@ -15,10 +15,16 @@
 | *In a game, from inside the line* | Two! |
 | *You dunk* | Dunk! |
 | *A dunk with both hands* | Slam dunk! |
-| *With one hand, from behind the head* | Tomahawk! |
+| *With one hand* | One-hand slam! |
+| *From behind the head* | Tomahawk! |
 | *The arm goes round once* | Windmill! |
 | *With your back to the board* | Reverse! |
 | *The ball goes under one leg in the air* | Between the legs! |
+| *Round his back* | Behind the back! |
+| *Down at his side and up again* | Rock the cradle! |
+| *Up, down and up again in the air* | Double clutch! |
+| *Held high at his side all the way* | Statue of Liberty! |
+| *The arm goes round, his back to the board* | Reverse windmill! |
 | *Somebody else has a game going there* | A game is on |
 
 ## A game

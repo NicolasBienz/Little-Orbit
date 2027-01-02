@@ -6,7 +6,7 @@
    POSSESSION n goes up by one whenever the ball changes hands in the running game. Whoever has the ball, or has just thrown it, moves it himself (N.mine) till a higher n comes; so dribbling, shooting, stealing and catching never wait for the line.
    Bodies are the numbers the replay keeps (pack), shown a little behind (snd.dl), what was done comes up at the same moment. Who only looks on sees ball and computer players too (look). Tests: tools/ball/net.py. */
 {const{cl,mx,nrm}=BALP,V=()=>new THREE.Vector3(),_a=V(),_b=V(),hyp=Math.hypot,now=()=>performance.now(),SND=new Map(),HZ=20,NID=/^(h|[1-7]|b[0-5])$/,KEYOK=v=>typeof v==='string'&&/^[\w|,.:;~+\-#@^ ]{1,90}$/.test(v);
-const ACTS=['','shot','lay','dunk','fake','steal','block','stumble','pass','cross','back','legs','spin','hesi','stepb','catch','pick','yes','no'],CUES=['ballFloor','ballWood','ballHand','ballCatch','ballRim','ballBoard','ballGlass','ballSteel','ballNet','ballChain','ballStep','ballSqueak','ballLand','ballWhoosh','ballDunk'],FREE=new Set([0,1,4,5,6,7,8,9]);
+const ACTS=['','shot','lay','dunk','fake','steal','block','stumble','pass','cross','back','legs','spin','hesi','stepb','catch','pick','yes','no','swap'],CUES=['ballFloor','ballWood','ballHand','ballCatch','ballRim','ballBoard','ballGlass','ballSteel','ballNet','ballChain','ballStep','ballSqueak','ballLand','ballWhoosh','ballDunk'],FREE=new Set([0,1,4,5,6,7,8,9]);
 const order=i=>i==='h'?0:+i,up=()=>CO.role&&(CO.role==='host'?CO.home1():CO.at()&&COV.there()),on=()=>CO.on()&&up();
 /* ================= bodies as whole numbers ================= */
 const Q_=[1e3,1e3,1e3,1e3,1e3,1e3,1e3,1e3,1e3,1e3,1e3,1e3,1e3,1e3];for(let i=0;i<2;i++)Q_.push(1e3,1e3,1e3,100,100,100,100,100,100,100,100,100);for(let i=0;i<2;i++)Q_.push(1e3,1e3,1e3,100,100,100,100,100,100);const NB=Q_.length,HEAD=10;
@@ -40,7 +40,7 @@ const begin=H=>{const{W,me}=H,B=W.B;me.nid=CO.id;const N=H.net={run:false,n:0,mi
  W.take=(A,how)=>{const N=H.net;t0(A,how);if(!N)return;if(N.run){N.n++;N.by=null;}else if(A===me){N.mine={n:N.n,t:now()};B.net=0;if(!N.quiet)N.tk=1;}};
  const P=idx(here(H.key)),r=P.find(s=>s.L&&s.L.r);if(r){N.R=r;N.n=r.L.n;drop(H);}else if(!P.length||order(CO.id)<order(P[0].by))N.run=true;return N;};
 /* the ball isn't mine any more */
-const drop=H=>{const{W,me}=H,B=W.B,N=H.net;N.mine=null;if(me.has){me.has=null;me.ry=0;if(me.act&&['shot','lay','fake','pass','cross','back','legs','spin','hesi','stepb','catch','pick'].includes(me.act.k)&&!me.act.rel)me.act=null;}if(B.held===me)B.held=null;B.shot=null;B.pass=null;};
+const drop=H=>{const{W,me}=H,B=W.B,N=H.net;N.mine=null;if(me.has){me.has=null;me.ry=0;if(me.act&&['shot','lay','fake','pass','cross','swap','back','legs','spin','hesi','stepb','catch','pick'].includes(me.act.k)&&!me.act.rel)me.act=null;}if(B.held===me)B.held=null;B.shot=null;B.pass=null;};
 const end=H=>{const{W,me}=H,N=H.net;if(!N)return;if(H.match&&H.match.mir)H.match.end();H.net=null;BPL.netOn=false;for(const A of W.A.slice())if(A.fr)out(W,A);W.B.net=0;if(W.B.held&&W.B.held!==me)W.B.held=null;if(!W.B.held)BPL.fetch(W,me);};
 const figure=id=>{for(const X of COP.all())if(X.id===id)return X;return null;};
 const out=(W,A)=>{const i=W.A.indexOf(A);if(i>=0)W.A.splice(i,1);const X=figure(A.nid);if(X)X.bal=null;if(W.B.held===A){W.B.held=null;const H=BPL.on,N=H&&H.net;if(N&&N.run&&H.W===W){W.B.net=0;W.B.v.set(0,0,0);if(!H.match)BPL.fetch(W,H.me);}}};

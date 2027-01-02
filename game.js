@@ -1810,22 +1810,21 @@ function tableAimOut(){const S=new THREE.Sphere(new V3(),R),q=new V3();let b=nul
   const d=q.distanceTo(ray.ray.origin),dir=q.clone().normalize();if(d<bd&&dir.distanceTo(new V3(...it.p).normalize())*R<radOf(it.type)*.75){bd=d;b={key:k,dir};}}return b;}
 function tableUnder(dir){for(const[k,it]of Object.entries(state.items)){if(it.lot||it.y||!styTopOf(it))continue;if(dir.distanceTo(new V3(...it.p))*R<radOf(it.type)*.75)return k;}return null;}
 var WEEDS=new Set(['wplant','stick','pebble']);
-function freeOk(dir,r,skip,weeds/* true: flowers, sticks and pebbles give way (13zx-road) */){for(const[k,it]of Object.entries(state.items)){if(it.lot||it.y||k===skip||ITEM_BY[it.type]?.over||weeds&&WEEDS.has(it.type)||natGive()&&ITEM_BY[it.type]?.cat==='wild'&&!it.bp/* 13zy-nature-aside */)continue;if(dir.distanceTo(new V3(...it.p))*R<r+radRec(it)-.05)return false;}
+function freeOk(dir,r,skip,weeds/* true: flowers, sticks and pebbles give way (13zx-road) */){for(const[k,it]of Object.entries(state.items)){if(it.lot||it.y||k===skip||ITEM_BY[it.type]?.over||weeds&&WEEDS.has(it.type)||natGives(it)/* 13zy-nature-aside */)continue;if(dir.distanceTo(new V3(...it.p))*R<r+radRec(it)-.05)return false;}
   for(const F of LF.values())if(insideLot(F,dir,r*.8))return false;return waterDist(dir)>r*.6;}
 /* bridges: the middle must be over a lake or river, clear of lots and other things */
 var bridgeWhy='';/* 'short' = a road bridge with an end in the water: a car has to get on and off */
 function bridgeEnds(dir,f,type){const B=BR[type];if(!B||!B[4]||!f)return true;const p=dir.clone().normalize(),z=(f.isVector3?f.clone():new V3(...f)).addScaledVector(p,0);z.addScaledVector(p,-z.dot(p)).normalize();const x=new V3().crossVectors(p,z),q=new V3();
   for(const s of[-1,1])for(const u of[-1,0,1]){const a=s*(B[0]/2+B[3]*.8)/R;q.copy(p).multiplyScalar(Math.cos(a)).addScaledVector(z,Math.sin(a)).addScaledVector(x,u*1.2/R).normalize();if(waterDist(q)<.05)return false;}return true;}
 function bridgeOk(dir,r,f,type){bridgeWhy='';if(waterDist(dir)>-.15)return false;if(!bridgeEnds(dir,f,type)){bridgeWhy='short';return false;}for(const F of LF.values())if(insideLot(F,dir,r))return false;
-  for(const it of Object.values(state.items))if(!it.lot&&!it.y&&dir.distanceTo(new V3(...it.p))*R<r+radRec(it)-.05)return false;return true;}
-/* natural things (trees, rocks, sticks, pebbles that grew there on their own) don't stop a lot: they're cleared away when it's laid */
+  for(const it of Object.values(state.items))if(!it.lot&&!it.y&&!natGives(it)&&dir.distanceTo(new V3(...it.p))*R<r+radRec(it)-.05)return false;return true;}
+/* natural things (trees, rocks, sticks, pebbles) don't stop a lot: they step aside (13zy-nature-aside) */
 const isWild=it=>ITEM_BY[it.type]?.cat==='wild'&&!it.placed&&!it.bp;
 const natR=it=>it.type==='wplant'&&it.v===4?1.02*(it.sc||1):radOf(it.type)*.8;/* a bush is wide: standing next to the lot its leaves came through the wall */
-function clearNature(rec){const F=prepLot(rec);let n=0;for(const[k,it]of Object.entries(state.items))if(!it.lot&&isWild(it)&&insideLot(F,new V3(...it.p),natR(it))){delete state.items[k];removeObj('items',k);n++;}return n;}
 /* what keeps a lot from lying there, in words ('' = nothing) */function lotWhy(rec,skip){
   if(Math.max(rec.w,rec.h)>maxSide())return'Too big for this planet';const F=prepLot(rec),pts=G=>[[0,0],[G.w,0],[0,G.h],[G.w,G.h],[G.w/2,G.h/2]].map(([a,b])=>lp(G,a,b,0).normalize());
   for(const[id,G]of LF){if(id===skip)continue;if(pts(F).some(d=>insideLot(G,d,.05))||pts(G).some(d=>insideLot(F,d,.05)))return'Another lot is in the way';}
-  for(const it of Object.values(state.items))if(!it.lot&&!isWild(it)&&insideLot(F,new V3(...it.p),radOf(it.type)*.8))return it.type==='wreck'?'Your rocket is in the way':`${ITEM_BY[it.type]?.name||'Something'} in the way`;
+  for(const it of Object.values(state.items))if(!it.lot&&!isWild(it)&&!natGives(it)&&insideLot(F,new V3(...it.p),radOf(it.type)*.8))return it.type==='wreck'?'Your rocket is in the way':`${ITEM_BY[it.type]?.name||'Something'} in the way`;
   /* check the whole footprint every 40 cm (plus a little margin) so even a thin river can't slip under a lot */
   const nx=Math.ceil(F.w*T/.4),nz=Math.ceil(F.h*T/.4),m=.25/T;
   for(let a=0;a<=nx;a++)for(let b=0;b<=nz;b++)if(waterDist(lp(F,-m+(F.w+2*m)*a/nx,-m+(F.h+2*m)*b/nz,0).normalize())<.2)return'Too close to the water';return'';}
@@ -2457,7 +2456,7 @@ function updateHover(){if(drag?.type==='pipe')return;
     hl.visible=false;let dir=lvl?null:pickSphere();const sz=moving?moving.rec.sz||1:lookSz(itemType),tT=!lvl&&onTopOk(itemType,sz)?tableAimOut():null;if(tT)dir=tT.dir;if(!dir){hideAll();hover=null;return;}
     const RS=def.road&&!tT?roadSnap(def,dir,fFor(dir)):null;if(RS)dir=RS.dir;/* onto the road painted there (13zy-car-build) */
     const tk=tT?tT.key:null,top=tk?styTopOf(state.items[tk]):0;
-    const f=RS?RS.f:fFor(dir),pkr=itemType==='rkpark'?(moving?.rec||{pk:RKP.pk}):null,r=pkr?rkparkRad(pkr):Math.max(moving?.rec.type==='bed'?radRec(moving.rec):styRad({type:itemType,...lkq})*sz,def.stretch?(moving?.rec.len||2)*SOFA.SC/2:0),one=def.onePerPlanet&&Object.entries(state.items).some(([k,x])=>x.type===itemType&&k!==moving?.key),pkw=pkr?rkpFits(dir,f,pkr,moving?.key):'',bad=one||poor||!!def.ceil||!!def.stairs||!!def.sbelt||!!def.fac||storeHere()||(!def.pipe&&!top&&(pkr?!!pkw:def.wet?!PLN.wetOk(dir,moving?.key):def.bridge?!bridgeOk(dir,r,f,itemType):!roomFor(dir,r,moving?.key,def.weeds,STATUES.has(itemType)&&sz>1)));hover={dir,f,bad,free:1,top,say:def.ceil?NO_CEIL:undefined,why:one?'onepark':pkw==='water'?'water':pkw?pkw:def.wet&&bad?'wet':def.bridge&&bad&&bridgeWhy?bridgeWhy:''};
+    const f=RS?RS.f:fFor(dir),pkr=itemType==='rkpark'?(moving?.rec||{pk:RKP.pk}):null,r=pkr?rkparkRad(pkr):Math.max(moving?.rec.type==='bed'?radRec(moving.rec):styRad({type:itemType,...lkq})*sz,def.stretch?(moving?.rec.len||2)*SOFA.SC/2:0),one=def.onePerPlanet&&Object.entries(state.items).some(([k,x])=>x.type===itemType&&k!==moving?.key),pkw=pkr?rkpFits(dir,f,pkr,moving?.key):'',bad=one||poor||!!def.ceil||!!def.stairs||!!def.sbelt||!!def.fac||storeHere()||(!def.pipe&&!top&&(pkr?!!pkw:def.wet?!PLN.wetOk(dir,moving?.key):def.bridge?!bridgeOk(dir,r,f,itemType):!roomFor(dir,r,moving?.key,def.weeds,itemType)));hover={dir,f,bad,free:1,top,say:def.ceil?NO_CEIL:undefined,why:one?'onepark':pkw==='water'?'water':pkw?pkw:def.wet&&bad?'wet':def.bridge&&bad&&bridgeWhy?bridgeWhy:''};
     const k='f'+dir.toArray().map(x=>x.toFixed(3))+itemType+rot+top+bad+lkK+(RS?f.x.toFixed(2)+f.z.toFixed(2):'')+(pkr?'p'+rkpPk(pkr):'');if(k!==hoverKey){hoverKey=k;clearGhost();const o=placeModel(def,pkr?{pk:rkpPk(pkr)}:top?{y:top}:{},sz,bad);freeFrame(o,dir,f,.01+top);ghost.add(o);}
     freeFrame(foot,dir,f,.03);foot.scale.setScalar(r);ringMat.color.set(bad?0xff3355:0x19f0ff);foot.visible=true;
   }
@@ -2600,7 +2599,7 @@ const turnMat=new THREE.MeshBasicMaterial({color:0x14112b,depthTest:false,transp
 function lotTurnRec(L,deg){const c=new V3(...L.c).normalize(),ex=new V3(...L.ex).applyAxisAngle(c,deg*Math.PI/180);ex.addScaledVector(c,-ex.dot(c)).normalize();return{...L,ex:ex.toArray()};}
 const lotAngle=(L,g)=>{const c=new V3(...L.c).normalize(),x=new V3(...L.ex),z=new V3().crossVectors(c,x),d=g.clone().normalize();return Math.atan2(d.dot(z),d.dot(x))*180/Math.PI;};
 /* its menu's two buttons and R */
-function lotTurnBy(id,deg){const L=state.lots[id];if(!L)return;const rec=lotTurnRec(L,deg);if(!lotValid(rec,id))return toast('No room to turn it that way');begin();changed();clearNature(rec);state.lots[id]=rec;rebuild();commit();selLot=id;showArrows();}
+function lotTurnBy(id,deg){const L=state.lots[id];if(!L)return;const rec=lotTurnRec(L,deg);if(!lotValid(rec,id))return toast('No room to turn it that way');begin();changed();state.lots[id]=rec;rebuild();commit();selLot=id;showArrows();}
 /* moving a lot: everything on it is stored relative to the lot, so it all comes along */
 function moveRec(orig,g0,g1){const q=new THREE.Quaternion().setFromUnitVectors(g0,g1),c=new V3(...orig.c).normalize().applyQuaternion(q),ex=new V3(...orig.ex).applyQuaternion(q);
   ex.addScaledVector(c,-ex.dot(c)).normalize();return{...orig,c:c.toArray(),ex:ex.toArray()};}
@@ -2622,12 +2621,12 @@ let lotMid=null;function lotMidLine(g){if(!lotMid)return;const[a,b]=lotMid,P=[];
   for(const e of[a,b]){const o=new THREE.Mesh(new THREE.SphereGeometry(.2,14,10),moveMat);o.position.copy(e).multiplyScalar(R+.35);o.renderOrder=3;o.userData.disp=1;o.userData.own=1;g.add(o);}}
 /* the selected lot, lined up with its nearest neighbour's middle (its menu's button) */
 function lotCentre(id){const L=state.lots[id],rec=snapLotRec(L,id,'mid');if(!L||!lotMid){return toast('There\'s no other lot near enough to line up with');}if(!lotValid(rec,id)){lotMid=null;return toast('No room there · something is in the way of lining up the middles');}
-  begin();changed();clearNature(rec);state.lots[id]=rec;rebuild();commit();selectLot(id);lotMidLine(arrows);lotMid=null;toast('Lined up middle to middle',true);}
+  begin();changed();state.lots[id]=rec;rebuild();commit();selectLot(id);lotMidLine(arrows);lotMid=null;toast('Lined up middle to middle',true);}
 function lotMovePreview(d){const g1=pickSphere();if(!g1)return;let rec=d.turn?lotTurnRec(d.orig,-(d.deg=Math.round((((lotAngle(d.orig,d.g0)-lotAngle(d.orig,g1))%360+540)%360-180)/5)*5)):moveRec(d.orig,d.g0,g1);if(d.turn)setHint(`${Math.abs(d.deg)}°`);if(lotSnap&&!d.turn)rec=snapLotRec(rec,d.lot);d.rec=rec;d.ok=lotValid(rec,d.lot);
   const now=performance.now();if(now-d.t<90)return;d.t=now;state.lots[d.lot]=rec;rebuild();showArrows();if(lotSnap==='mid'&&!d.turn)lotMidLine(arrows);moveMat.color.set(d.ok?0xffd23f:0xff4040).multiplyScalar(1.3);}
 function lotMoveEnd(d){moveMat.color.set(0xffd23f).multiplyScalar(1.3);
   if(!d.rec||!d.ok){state.lots[d.lot]=d.orig;rebuild();showArrows();if(d.rec)toast('Lots need open, dry ground · keep clear of water, other lots and things');return;}
-  state.lots[d.lot]=d.orig;begin();changed();clearNature(d.rec);state.lots[d.lot]=d.rec;rebuild();commit();showArrows();if(d.turn){if(d.deg)toast(`Lot turned ${Math.abs(d.deg)}°`,true);}else toast('Lot moved',true);}
+  state.lots[d.lot]=d.orig;begin();changed();state.lots[d.lot]=d.rec;rebuild();commit();showArrows();if(d.turn){if(d.deg)toast(`Lot turned ${Math.abs(d.deg)}°`,true);}else toast('Lot moved',true);}
 function selectLot(id){selLot=id;showArrows();}
 function deselectLot(){selLot=null;arrows.clear();}
 /* ---------- a selected wall, Sims style: the whole straight wall glows inside a bright frame, with handles on the floor:
@@ -2682,7 +2681,7 @@ function shiftLot(id,di,dj){if(!di&&!dj)return;const W={},D={},Fl={},It={},N={};
 function applyResize(id,side,k){if(!k)return;const R2=resized(id,side,k),why=resizeOk(id,side,k,R2);
   if(why)return toast({size:`Lots here can be 1 to ${maxSide()} tiles on a side`,busy:'Clear that strip of the lot first',room:'Not enough room · keep clear of water, other lots and things',money:`Not enough credits · ₵${LOT_TILE} for each new square`}[why]);
   const cost=lotPrice(R2.rec.w,R2.rec.h)-lotPrice(state.lots[id].w,state.lots[id].h);
-  begin();changed();lotChange(state.lots[id],R2.rec);clearNature(R2.rec);state.lots[id]=R2.rec;shiftLot(id,R2.di,R2.dj);rebuild();commit();toast(`Lot is now ${R2.rec.w} × ${R2.rec.h}`+(cost>0&&!CREATIVE?` · ₵${fmt(cost)}`:''),true);}
+  begin();changed();lotChange(state.lots[id],R2.rec);state.lots[id]=R2.rec;shiftLot(id,R2.di,R2.dj);rebuild();commit();toast(`Lot is now ${R2.rec.w} × ${R2.rec.h}`+(cost>0&&!CREATIVE?` · ₵${fmt(cost)}`:''),true);}
 function resizePreview(){const d=drag,F0=prepLot(state.lots[d.lot]),hit=ray.ray.intersectPlane(new THREE.Plane(F0.c,-R),new V3());if(!hit)return;const Lc=lotLocal(F0,hit.normalize());if(!Lc)return;const S=SIDES[d.side],X=S.ax==='ex';
   const edge=(X?F0.w:F0.h)*T/2,pos=(X?Lc.X:Lc.Z)*S.s,k=Math.round((pos-edge)/T);if(k===d.k&&d.shown)return;d.k=k;d.shown=1;
   const R2=resized(d.lot,d.side,k),why=k?resizeOk(d.lot,d.side,k,R2):'';clearGhost();
@@ -2724,7 +2723,7 @@ function openPop(o,x,y){/* the desert city's own buildings and signs aren't your
   const pal=CUZ.on&&sel.kind!=='lots'&&def.colors,cur=pal?col(rec,pal):0;$('popC').hidden=!pal;
   $('popC').innerHTML=pal?pal.map(c=>`<button data-c="${c}" style="background:${hex(c)}" class="${c===cur?'on':''}" aria-label="Colour ${hex(c)}"></button>`).join(''):'';
   if(sel.kind==='lots'){$('popB').innerHTML=`<p style="margin:0 0 4px;font-size:14px;color:var(--mut)">Blue arrows: size · yellow: move and turn${CREATIVE?'':` · ₵${LOT_TILE} a square`}</p><button data-p="bprint">Copy blueprint</button> <span class="lotTurn"><button data-p="lotL" aria-label="Turn left 15 degrees">Turn −15°</button><button data-p="lotR" aria-label="Turn right 15 degrees">Turn +15°</button></span><button data-p="lotmid" title="Its middle on the middle line of the nearest lot">⌖ Centre it on the nearest lot</button><button data-p="snapmode">${LOT_SNAP_T[lotSnap||'']}</button><button data-p="rmlot" class="warnb">Remove lot</button>`;}
-  else if(rec.bp){$('popC').hidden=true;$('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">${rec.bp.alien?'The alien helper is building this.':`Blueprint · still needs ${needTxt(bpLeft(rec.bp))||'nothing'}. Walk up to it in the world and click it to add materials${alienShy()?'':', or pay the alien'}.`}</p>${rec.bp.alien||alienShy()?'':alienReady()?`<button data-p="alien">Pay the alien ₵${fmt(alienPrice(sel.kind,rec))} · he builds it in 1 min</button>`:`<p style="margin:4px 0;font-size:13px;color:var(--mut)">The alien helper needs ${alienWants()} before he can build. Give it to him in the world.</p>`}<button data-p="cancelbp" class="warnb">Cancel blueprint</button>`;}
+  else if(rec.bp){$('popC').hidden=true;$('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">${rec.bp.alien?'The alien helper is building this.':`Blueprint · still needs ${needTxt(bpLeft(rec.bp))||'nothing'}. Walk up to it in the world and click it to add materials${alienShy()?'':', or pay the alien'}.`}</p>${rec.bp.alien||alienShy()?'':`<button data-p="alien">Pay the alien ₵${fmt(alienPrice(sel.kind,rec))} · he builds it in 1 min</button>`}<button data-p="cancelbp" class="warnb">Cancel blueprint</button>`;}
   else if(rec.type==='wreck'){$('popC').hidden=true;$('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">Upgrade it from inside: walk up to it and right click it, then Repairs on its screen. It can't be sold or stored. Drag it to move it.</p>`;}
   else if(rec.type==='rkpark'){$('popB').innerHTML=rkparkPop(sel,rec);rkparkPopWire(sel,rec);}
   else if(rec.type==='steps'){$('popB').innerHTML='<button data-st="mat">Stone or wood</button><button data-st="rm" class="warnb">Remove steps</button>';$('popB').onclick=e=>{const b=e.target.closest('[data-st]');if(!b||state.items[sel.key]!==rec)return;begin();if(b.dataset.st==='rm'){del('items',sel.key);closePop();commit();}else{changed();rec.mat=rec.mat==='wood'?'stone':'wood';removeObj('items',sel.key);addObj('items',sel.key,rec);commit();}};}
@@ -2801,8 +2800,8 @@ function popPlace(x,y){const p=$('pop'),w=p.offsetWidth,q=OI.el&&!OI.el.hidden&&
 /* another style can have more rows: when the menu grows past the bottom of the screen it moves up */
 function popFit(){const p=$('pop');if(p.hidden)return;const r=p.getBoundingClientRect(),o=r.bottom-innerHeight+8;if(o>0)p.style.top=Math.max(8,r.top-o)+'px';}
 if(window.ResizeObserver)new ResizeObserver(popFit).observe($('pop'));addEventListener('resize',popFit);
-/* as freeOk; a big statue: wild things step aside */function roomFor(d,r,skip,weeds,give){if(give)NTA.grow++;try{return freeOk(d,r,skip,weeds);}finally{if(give)NTA.grow--;}}
-function freeBlocker(d,r,skip){for(const[k,it]of Object.entries(state.items)){if(it.lot||it.y||k===skip||natGive()&&ITEM_BY[it.type]?.cat==='wild'&&!it.bp)continue;if(d.distanceTo(new V3(...it.p))*R<r+radRec(it)-.05)return 'the '+(ITEM_BY[it.type]?.name||it.type).toLowerCase();}return '';}   /* the loose thing in the way, if any */
+/* as freeOk, for a thing of this kind: a tree or rock you plant yourself keeps off what somebody planted (13zy-nature-aside) */function roomFor(d,r,skip,weeds,type){const p=NTA.plant;NTA.plant=NTA.KIND.has(type)?1:0;try{return freeOk(d,r,skip,weeds);}finally{NTA.plant=p;}}
+function freeBlocker(d,r,skip){for(const[k,it]of Object.entries(state.items)){if(it.lot||it.y||k===skip||natGives(it))continue;if(d.distanceTo(new V3(...it.p))*R<r+radRec(it)-.05)return 'the '+(ITEM_BY[it.type]?.name||it.type).toLowerCase();}return '';}   /* the loose thing in the way, if any */
 /* ---------- floating object icons (Sims style): put in storage, sell ---------- */
 /* turning, tilting, zooming or panning the view closes a selected thing's buttons and popup */
 const _pcP=new V3(),_pcQ=new THREE.Quaternion();let popCamOn=false;
@@ -3017,7 +3016,7 @@ canvas.addEventListener('pointerdown',e=>{
   hoverKey='~';updateHover();
   if(tool==='lot'){if(!hover?.rec)return;const{rec,bad}=hover,cost=lotPrice(rec.w,rec.h);
     if(bad)return toast(crHave()<cost?`Not enough credits · this lot costs ₵${fmt(cost)}`:lotWhy(rec)||'No room for a lot here');
-    begin();changed();crTake(cost);const cleared=clearNature(rec);const lid='L'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);state.lots[lid]=rec;rebuild();commit();toast('Lot laid'+(CREATIVE?'':` · ₵${fmt(cost)}`)+(cleared?` · cleared ${cleared} natural thing${cleared>1?'s':''}`:''),true);/* chosen at once, with its arrows: pull a side to make it bigger or smaller */setTool('pick');selectLot(lid);return;}
+    begin();changed();crTake(cost);const lid='L'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);state.lots[lid]=rec;rebuild();commit();toast('Lot laid'+(CREATIVE?'':` · ₵${fmt(cost)}`),true);/* chosen at once, with its arrows: pull a side to make it bigger or smaller */setTool('pick');selectLot(lid);return;}
   if(tool==='pin'){const pn=pickPin();if(pn){removePin(pn.userData.key);toast('Pin removed');return;}const dir=pickSphere();if(!dir)return;addPin(dir);return;}
   if(tool==='path'){pathDown(e);return;}
   if(tool==='select'){const dir=pickSphere();if(!dir)return;selArea=null;drag={type:'select',B:selBasis(dir),b:dir};return;}
@@ -3054,10 +3053,10 @@ canvas.addEventListener('pointerdown',e=>{
     if(rec.lot&&ITEM_BY[rec.type]?.stretch)rec._snap=1;
     if(moving?.copy>0&&state.credits<moving.copy)return toast(`Not enough credits · ${it.name} costs ₵${fmt(moving.copy)}`);
     if(moving){const keep={...moving.rec};for(const f of['p','f','lot','i','j','l','rot','y','gx','gy','hy','wt'])delete keep[f];rec={...keep,...rec,t0:keep.t0??rec.t0};if(rec.t0==null)delete rec.t0;if(rec._snap){delete rec._snap;sofaSnapRec(rec);}
-      const mv=moving,cp=mv.copy!=null;if(cp){begin();copyPut(mv,rec);}else pending=moving.snap;changed();moving=null;if(rec.type==='rkpark')rkpClearNature(new V3(...rec.p),new V3(...rec.f),rec);if(it.weeds&&!rec.lot)weedsOut(rec);state.items[key]=rec;addObj('items',key,rec);if(it.fac)facPlaced(rec,hover.cut);if(rec.y)styMakeRoom(rec.lot?key.replace(/\|t$/,''):tableUnder(new V3(...rec.p)));topsCarry(mv.tops||[],mv.rec,key,rec);seatsCarry(mv.seats||[],mv.rec,rec);commit();if(cp){moving={...mv,rec:JSON.parse(JSON.stringify(mv.rec))};renderTray();keepPlacing();return;}toast(`${it.name} moved`,true);setTool('pick');return;}
+      const mv=moving,cp=mv.copy!=null;if(cp){begin();copyPut(mv,rec);}else pending=moving.snap;changed();moving=null;state.items[key]=rec;addObj('items',key,rec);if(it.fac)facPlaced(rec,hover.cut);if(rec.y)styMakeRoom(rec.lot?key.replace(/\|t$/,''):tableUnder(new V3(...rec.p)));topsCarry(mv.tops||[],mv.rec,key,rec);seatsCarry(mv.seats||[],mv.rec,rec);commit();if(cp){moving={...mv,rec:JSON.parse(JSON.stringify(mv.rec))};renderTray();keepPlacing();return;}toast(`${it.name} moved`,true);setTool('pick');return;}
     if(rec._snap){delete rec._snap;sofaSnapRec(rec);}if(it.grow)rec.t0=Date.now();if(cropTree(it.id))rec.yt=1;if(it.cat==='wild')rec.placed=1;if(it.sty){const lk=styNew(it).lk;if(lk)rec.lk=lk;}
     const ip=it.price||0;if(!fs&&state.credits<ip)return toast(`Not enough credits · ${it.name} costs ₵${fmt(ip)}`);
-    begin();changed();if(rec.type==='rkpark'&&!rec.lot){const n=rkpClearNature(new V3(...rec.p),new V3(...rec.f),rec);if(n)setTimeout(()=>toast(`Cleared ${n} natural thing${n>1?'s':''} under the parking lot`,true),600);}if(SEED_T[itemType]){delete rec.dna;if(fs)cropUnstash(rec,state.storage[itemType]);dnaOf(rec);}if(fs){state.storage[itemType]--;lookOut(rec);}else{state.credits-=ip;if(ip)toast(`${it.name} · ₵${fmt(ip)}`,true);}if(it.weeds&&!rec.lot)weedsOut(rec);state.items[key]=rec;addObj('items',key,rec);if(it.fac)facPlaced(rec,hover.cut);if(rec.y)styMakeRoom(rec.lot?key.replace(/\|t$/,''):tableUnder(new V3(...rec.p)));commit();if(fs)renderTray();keepPlacing();}
+    begin();changed();if(SEED_T[itemType]){delete rec.dna;if(fs)cropUnstash(rec,state.storage[itemType]);dnaOf(rec);}if(fs){state.storage[itemType]--;lookOut(rec);}else{state.credits-=ip;if(ip)toast(`${it.name} · ₵${fmt(ip)}`,true);}state.items[key]=rec;addObj('items',key,rec);if(it.fac)facPlaced(rec,hover.cut);if(rec.y)styMakeRoom(rec.lot?key.replace(/\|t$/,''):tableUnder(new V3(...rec.p)));commit();if(fs)renderTray();keepPlacing();}
 });
 /* after placing something from the catalog it stays in your hand, so you can put down another straight away; Ctrl or
    clicking it in the catalog again puts it away */
@@ -3977,7 +3976,7 @@ function updateBpTip0(el){
   const left=bpLeft(B.rec.bp),can=Object.keys(left).some(k=>(profile.res[k]||0)>0);
   const A=B.rec.bp.alien;if(A){const q=alienQ(),pos=q.findIndex(j=>j.key===B.key&&j.kind===B.kind),left2=Math.max(0,Math.ceil((state.alien.t0+60000*(pos+1)-Date.now())/1000));
     el.innerHTML=`<b>${esc(bpName(B.kind,B.rec))}</b> · the alien helper is on it<br>${pos===0?'Building':'Queued'} · ready in about ${left2>=60?Math.ceil(left2/60)+' min':left2+' s'}`;el.classList.add('on');return;}
-  el.innerHTML=`<b>${esc(bpName(B.kind,B.rec))} blueprint</b> · needs ${needTxt(left)}<br>${can?'Click to add materials':'Gather the materials first'}${alienShy()?'':' · '+(alienReady()?`H: pay the alien ₵${fmt(alienPrice(B.kind,B.rec))}`:'the alien needs '+alienWants())}`;el.classList.add('on');}
+  el.innerHTML=`<b>${esc(bpName(B.kind,B.rec))} blueprint</b> · needs ${needTxt(left)}<br>${can?'Click to add materials':'Gather the materials first'}${alienShy()?'':' · '+`H: pay the alien ₵${fmt(alienPrice(B.kind,B.rec))}`}`;el.classList.add('on');}
 /* ---------- the alien helper: pay coins and he builds a blueprint for you, one minute per thing ---------- */
 /* on Provisional Home (the user's rule) he's a stranger still: no giving, hiring, picking up or taking along, only N to talk to him (12q5), and he has no mouth to answer with */
 const alienShy=()=>!CREATIVE&&here()==='home';
@@ -3985,13 +3984,12 @@ function alienTalk(){if(!alienP||!fp)return;SQ.mode='stand';SQ.t=2.5;SQ.dart=nul
   toast('You try talking to the alien. No answer. Makes sense, he doesn’t have a mouth',true);}
 const alienPrice=(kind,rec)=>Math.max(10,kind==='doors'?(DOOR_BY[rec.type]?.price||100):priceOf(kind,rec));
 const alienQ=()=>{if(!state.alien)state.alien={q:[],t0:0};return state.alien.q;};
-const ALIEN_FOOD=3,alienReady=()=>{alienQ();return!!state.alien.hammer&&(state.alien.food||0)>=ALIEN_FOOD;};
-const alienWants=()=>{alienQ();const A=state.alien,w=[];if((A.food||0)<ALIEN_FOOD)w.push(`${ALIEN_FOOD-(A.food||0)} food`);if(!A.hammer)w.push('a hammer');return w.join(' and ');};
+/* he asks for nothing but coins: no food, no hammer, he has his own (the user, 2 Jan 2027). Old saves keep state.alien.food/hammer, nobody reads them */
 const jobRec=j=>bpRec(j.kind,j.key);
 function jobDir(j){const r=jobRec(j);if(!r)return null;if(j.kind==='items'&&!r.lot)return new V3(...r.p);
   const w=j.kind==='doors'?state.walls[j.key]:r,F=w&&LF.get(w.lot);if(!F)return null;
   return(j.kind==='walls'||j.kind==='doors'?lp(F,...wallP(w,.5),0):lp(F,w.i+.5,w.j+.5,0)).normalize();}
-function hireAlien(kind,key){const rec=bpRec(kind,key);if(!rec?.bp||alienShy())return;if(!alienReady())return toast(`The alien needs ${alienWants()} before he can build · walk up to him and click him to give it`);if(rec.bp.alien)return toast('The alien helper is already on it');
+function hireAlien(kind,key){const rec=bpRec(kind,key);if(!rec?.bp||alienShy())return;if(rec.bp.alien)return toast('The alien helper is already on it');
   const c=alienPrice(kind,rec);if(state.credits<c)return toast(`The alien wants ₵${fmt(c)} · you have ₵${fmt(state.credits)}`);
   const q=alienQ();if(!q.length)state.alien.t0=Date.now();bpRefund(rec.bp);rec.bp.have={};rec.bp.alien=1;rec.bp.paid=c;state.credits-=c;q.push({kind,key});
   undoStack.length=0;redoStack.length=0;bpRedraw(kind,key,rec);commit();
@@ -4113,9 +4111,9 @@ function alienStep(to,dt,stop=0,wet=false,spd=3.4){to=alienOutOfRocket(to);{cons
   alienP.copy(nx);alienF=to.clone().sub(alienP);return ang-st<=stop+1e-6;}
 /* the alien lives on Provisional Home; once that blows up, it's out in the debris (12h), not on any world */
 function alienHere(){try{return here()==='home'&&!profile.homeBoom||here()==='nhome'&&!!profile.alienSaved;}catch(e){return false;}}
-/* the first time you're on New Home after rescuing him: he moves in, with the hammer he never let go of */
-function alienMoveIn(){if(!profile.alienSaved||profile.alienMoved||here()!=='nhome')return;profile.alienMoved=1;saveProfile();alienQ();state.alien.hammer=1;try{save();}catch(e){}
-  setTimeout(()=>toast('👽 The alien has moved in! He still has his hammer: give him food and he\'ll build blueprints for you (H)',true),1200);}
+/* the first time you're on New Home after rescuing him: he moves in, with his hammer */
+function alienMoveIn(){if(!profile.alienSaved||profile.alienMoved||here()!=='nhome')return;profile.alienMoved=1;saveProfile();alienQ();
+  setTimeout(()=>toast('👽 The alien has moved in! He builds blueprints for you (H)',true),1200);}
 function alienUpdate(dt,t){AT.U.uIdle.value+=dt;if(!state)return;if(PET&&PET.carry==='alien'&&alien.visible){/* in your arms (12q5): he only looks about */alien.visible=true;if(fp)alienP=fp.p.clone();SQ.mv=0;SQ.last=null;alienPose(dt,t,false);return;}const home=alienHere(),comp=compWith('alien');alien.visible=home||comp&&compShown()||compAbroad();if(home)alienMoveIn();if(!alien.visible){alienP=null;return;}if(comp&&!alienP)alienP=compSpot(1);let chk=false;alienTickT-=dt;if(home&&alienTickT<=0){alienTickT=.5;alienTick();chk=true;}
   if(!alienP||alienP.lengthSq()<.5){alienP=state.alien&&state.alien.at?new V3(...state.alien.at).normalize():alienHome();alienPath=null;SQ.anchor=null;}
   const sceneOn=home&&alsUpdate(dt);/* the alien's request (12h) takes over while it runs */
@@ -4140,26 +4138,12 @@ function alienUpdate(dt,t){AT.U.uIdle.value+=dt;if(!state)return;if(PET&&PET.car
   /* he floats: a slow bob, a little higher while he darts or sits up tall, never touching down */SQ.up=(SQ.up||0)+(((SQ.mode==='stand'?.1:0)+SQ.mv*.07)-(SQ.up||0))*Math.min(1,dt*8);
   const gy=petAlienY(),h=gy+.56+.06*Math.sin(t*2.1)+.015*Math.sin(t*5.3)+SQ.up;alien.position.copy(alienP).multiplyScalar(R+h);
   alien.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V3().crossVectors(alienP,alienFace),alienP,alienFace));
-  const U=alien.userData;U.shadow.position.y=gy-h+.02;U.hm.visible=home&&!!state.alien?.hammer;{/* head flicks: snap to a new way to look every so often */SQ.lookT-=dt;if(SQ.lookT<=0&&SQ.mv<.3){SQ.lookT=.22+Math.random()*.6;SQ.look=(Math.random()-.5)*1.7;SQ.tilt=(Math.random()-.5)*.35;}if(SQ.mv>.3){SQ.look=0;SQ.tilt=0;}
+  const U=alien.userData;U.shadow.position.y=gy-h+.02;U.hm.visible=home;{/* head flicks: snap to a new way to look every so often */SQ.lookT-=dt;if(SQ.lookT<=0&&SQ.mv<.3){SQ.lookT=.22+Math.random()*.6;SQ.look=(Math.random()-.5)*1.7;SQ.tilt=(Math.random()-.5)*.35;}if(SQ.mv>.3){SQ.look=0;SQ.tilt=0;}
   const k=Math.min(1,dt*24);U.body.rotation.y+=(SQ.look*.3-U.body.rotation.y)*k;U.body.rotation.z+=(SQ.tilt*.3-U.body.rotation.z)*k;
   U.body.scale.set(1,1,1);}
-  if(home&&!alienShy()&&!alienReady())U.body.rotation.x=.18;else U.body.rotation.x=SQ.mv*.26+(1-SQ.mv)*(SQ.mode==='groom'?.32+.07*Math.sin(t*24):SQ.mode==='stand'?-.16:.04*Math.sin(t*7.5));if(working)U.body.rotation.x+= .15*Math.sin(t*7);alienPose(dt,t,working);if(U.tip){const k=1+.12*Math.sin(t*3.2);U.tip.scale.setScalar(k);ALIEN_PL.userData.k=.6+.35*Math.sin(t*3.2);}}
-/* speech bubble over his head when you walk up to him and he still needs food or a hammer */
-function alienBubble(){const el=$('aBub');if(!fp||!alienHere()||alienShy()||alienReady()){el.classList.remove('on');return;}
-  const head=alien.position.clone().addScaledVector(alien.position.clone().normalize(),1.3),dist=camera.position.distanceTo(alien.position);
-  const v=head.clone().project(camera);if(dist>6||v.z>1||Math.abs(v.x)>1.1||Math.abs(v.y)>1.1){el.classList.remove('on');return;}
-  const now=performance.now();if(now-(alienBubble.t||0)>200){alienBubble.t=now;const dir=alien.position.clone().addScaledVector(alien.position.clone().normalize(),.6).sub(camera.position),L=dir.length();
-    const rc=new THREE.Raycaster(camera.position.clone(),dir.normalize(),.1,L-.4);alienBubble.hid=rc.intersectObjects([groups.walls,groups.items,groups.lots,planet],true).some(h=>h.object.material?.transparent!==true);}
-  if(alienBubble.hid){el.classList.remove('on');return;}
-  const A=state.alien,f=ALIEN_FOOD-(A.food||0),html=(f>0?`🍗<small>×${f}</small>`:'')+(A.hammer?'':'🔨');
-  if(el.innerHTML!==html)el.innerHTML=html;el.style.left=((v.x+1)/2*innerWidth)+'px';el.style.top=((1-v.y)/2*innerHeight)+'px';el.classList.add('on');}
+  U.body.rotation.x=SQ.mv*.26+(1-SQ.mv)*(SQ.mode==='groom'?.32+.07*Math.sin(t*24):SQ.mode==='stand'?-.16:.04*Math.sin(t*7.5));if(working)U.body.rotation.x+= .15*Math.sin(t*7);alienPose(dt,t,working);if(U.tip){const k=1+.12*Math.sin(t*3.2);U.tip.scale.setScalar(k);ALIEN_PL.userData.k=.6+.35*Math.sin(t*3.2);}}
 function alienAt(maxD){const h=ray.intersectObject(alien,true)[0];return h&&h.distance<maxD;}
-function alienSay(){if(!alienHere())return aliSay('Glad');const q=alienQ(),A=state.alien,r=profile.res;
-  if(!alienReady()){const gave=[];const f=Math.min(ALIEN_FOOD-(A.food||0),r.food||0);if(f>0){r.food-=f;A.food=(A.food||0)+f;gave.push(`${f} food`);}
-    if(!A.hammer&&(r.hammer||0)>0){r.hammer--;A.hammer=1;gave.push('your hammer');}
-    if(gave.length){saveProfile();renderInv();commit();}
-    if(alienReady()){aliSay('Glad');return toast(`You gave him ${gave.join(' and ')} · Zib zib! He is ready to build for coins`,true);}aliSay(gave.length?'Ask':'Sad');
-    return toast(gave.length?`You gave him ${gave.join(' and ')} · he still needs ${alienWants()}`:`The alien looks hungry and has no tools · he needs ${alienWants()} (craft a hammer in your inventory)`,!!gave.length);}
+function alienSay(){if(!alienHere())return aliSay('Glad');const q=alienQ();
   aliSay(q.length?'Busy':'Glad');if(!q.length)return toast('Zib zib! Nice planet you have here',true);
   const left=Math.max(0,Math.ceil((state.alien.t0+60000-Date.now())/1000));toast(`Zib! Building ${bpName(q[0].kind,jobRec(q[0]))} · ${left}s left`+(q.length>1?` · ${q.length-1} more in my queue`:''),true);}
 /* ---------- map pins: mark places in the editor, find them while walking ---------- */
@@ -4873,7 +4857,7 @@ function paintFill(o){const f=state.fills[o.userData.key],tk=o.userData.tile;if(
 function rebuildFills(){fillG.traverse(m=>{if(m.isMesh&&m.userData.own)m.geometry.dispose();});fillG.clear();fillShapes.clear();if(!state)return;state.fills=state.fills||{};
   for(const[id,f]of Object.entries(state.fills)){const S=fillShape(f);if(!S)continue;fillShapes.set(id,S);
     /* an older ground-floor connector may sit on top of crops or rocks: clear them once (placed things go to storage) */
-    if(f.levels.includes(0)&&!f.clr){f.clr=1;let moved=0;for(const[k,it]of Object.entries(state.items)){if(it.lot||it.type==='wreck'||!it.p)continue;const uv=fillUV(S,new V3(...it.p).normalize());if(!uv||uv[0]<-.05||uv[0]>1.05||uv[1]<-.05||uv[1]>1.05)continue;if(!isWild(it)){stash(it.type,1,it);moved++;}delete state.items[k];removeObj('items',k);}
+    if(f.levels.includes(0)&&!f.clr){f.clr=1;let moved=0;for(const[k,it]of Object.entries(state.items)){if(it.lot||it.type==='wreck'||!it.p)continue;const uv=fillUV(S,new V3(...it.p).normalize());if(!uv||uv[0]<-.05||uv[0]>1.05||uv[1]<-.05||uv[1]>1.05)continue;if(isWild(it)||natGives(it))continue;/* 13zy-nature-aside */stash(it.type,1,it);moved++;delete state.items[k];removeObj('items',k);}
       if(moved)setTimeout(()=>toast(`${moved} thing${moved>1?'s':''} under your connector went to storage`,true),800);save();}const g=fillMesh(S,f);g.traverse(o=>{o.userData.kind='fills';o.userData.key=id;});fillG.add(g);}uploadLots();}
 /* walking: floors on each level and the roof are surfaces; the two side walls block */
 function fillSurfaces(d){const out=[];for(const S of fillShapes.values()){
@@ -5124,13 +5108,13 @@ function clipLocked(c){const no=new Set(),t=x=>{if(x&&!CREATIVE&&(x.from?!been(x
 /* what a paste costs, as if you'd placed it all */
 const clipNeed=(clip=globalClip())=>({cr:clip.lots.reduce((a,L)=>a+lotPrice(L.w,L.h)+wallCost(L.src.walls)+L.src.floors.reduce((q,f)=>q+(f.ceil?0:FLOOR_BY[f.style]?.price||0),0)+L.src.walls.reduce((q,w)=>q+(w.door?DOOR_BY[w.door.type]?.price||0:0)+(w.win?WIN_BY[w.win.type]?.price||0:0),0)+L.src.items.reduce((q,it)=>q+priceOf('items',it),0),0)+clip.items.reduce((a,it)=>a+priceOf('items',it),0)+bizMany([...clip.lots.flatMap(L=>L.src.items),...clip.items].map(it=>it.type))}),clipTxt=c=>{const n=CREATIVE?0:clipNeed(c).cr;return n?`₵${fmt(n)}`:'free';};
 function applyPaste(plan){begin();changed();crTake(clipNeed().cr);const BP=(kind,n)=>{n.bp=bpNew(kind,n);return n;};const now=Date.now(),nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-  let cl=0;for(const L of plan.lots){/* wild things make room, as for a new lot */cl+=clearNature(L.rec);const id='L'+nid();state.lots[id]={...L.rec};delete state.lots[id].ps;/* its rooms keep their names; a diner only if the planet has none yet (13n5f0) */if(L.rec.rm){const o=rmLot(),A=L.rec.rm.map(({d,...m})=>d&&(!o||o===id)?{...m,d}:m).filter(m=>m.n||m.d||m.h||m.pv);if(A.length)state.lots[id].rm=A;else delete state.lots[id].rm;}if(L.rec.rs&&Object.keys(state.lots).some(k=>k!==id&&state.lots[k].rs))delete state.lots[id].rs;/* one store, hotel... a planet (13n5fb) */if(L.rec.bz&&Object.keys(state.lots).some(k=>k!==id&&state.lots[k].bz===L.rec.bz)){delete state.lots[id].bz;delete state.lots[id].bn;}
+  for(const L of plan.lots){const id='L'+nid();state.lots[id]={...L.rec};delete state.lots[id].ps;/* its rooms keep their names; a diner only if the planet has none yet (13n5f0) */if(L.rec.rm){const o=rmLot(),A=L.rec.rm.map(({d,...m})=>d&&(!o||o===id)?{...m,d}:m).filter(m=>m.n||m.d||m.h||m.pv);if(A.length)state.lots[id].rm=A;else delete state.lots[id].rm;}if(L.rec.rs&&Object.keys(state.lots).some(k=>k!==id&&state.lots[k].rs))delete state.lots[id].rs;/* one store, hotel... a planet (13n5fb) */if(L.rec.bz&&Object.keys(state.lots).some(k=>k!==id&&state.lots[k].bz===L.rec.bz)){delete state.lots[id].bz;delete state.lots[id].bn;}
     for(const w of L.src.walls){const n={...w,lot:id};delete n.door;delete n.win;delete n.bp;wallMark(n);const k=wk(id,n.i,n.j,n.d,n.l);state.walls[k]=BP('walls',n);if(w.win){state.windows=state.windows||{};state.windows[k]={...w.win};}if(w.door){const dd={...w.door};delete dd.bp;state.doors[k]=BP('doors',dd);}}
     for(const f of L.src.floors){const n={...f,lot:id};delete n.bp;floorMark(n);state.floors[fk(id,f.i,f.j,f.l)]=BP('floors',n);}
     for(const it of L.src.items){const n={...it,lot:id};delete n.bp;delete n.fid;delete n.srt;if(SEED_T[n.type]){/* new plants, not the same seeds again */delete n.dna;dnaOf(n);}if(ITEM_BY[n.type]?.grow)n.t0=now;state.items[itemKeyFor(n)]=BP('items',n);}}
   for(const it of plan.items){if(!ITEM_BY[it.type])continue;const n={type:it.type,p:it.p.toArray(),f:it.f.toArray()};for(const k of['color',...CLIP_F])if(it[k]!=null)n[k]=it[k];if(ITEM_BY[it.type].grow)n.t0=now;state.items['f'+nid()]=BP('items',n);}
-  if(plan.paths.length){const L=plan.paths.map(({P,...s})=>({...s,p:pathPack(P)}));state.paths=[...(state.paths||[]),...L];for(const s of L)if(!s.e)pathWeeds(s);}
-  rebuild();commit();renderTray();toast('Pasted'+(cl?` · cleared ${cl} natural thing${cl>1?'s':''}`:''),true);}
+  if(plan.paths.length){const L=plan.paths.map(({P,...s})=>({...s,p:pathPack(P)}));state.paths=[...(state.paths||[]),...L];}
+  rebuild();commit();renderTray();toast('Pasted',true);}
 function openSelPop(){const S=selContents(selArea);styPopHide();popSel={kind:'sel'};$('popT').textContent='Selection';$('popC').hidden=true;
   $('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">${S.cell?CELL.say(S):`${S.lots.length} lot${S.lots.length===1?'':'s'} and ${S.items.length} outdoor thing${S.items.length===1?'':'s'}`}${S.paths.length?`, ${S.paths.length} path${S.paths.length===1?'':'s'}`:''}</p><button data-p="copy">Copy</button><button data-p="clearsel">Clear selection</button>`;
   const p=$('pop');p.hidden=false;p.style.left='12px';p.style.top='74px';}
@@ -6058,7 +6042,7 @@ LIV.offerNow=()=>{const B=offer();return LIV.offer=B?{K:B.K,i:B.i}:null;};
    Loose sticks and small rocks lie near trees and boulders; leaves come off pines by hand.
    Rope = 3 leaves. Axe = stick + rock + rope (chops pines). Pickaxe = stick + 2 rocks + rope (breaks boulders). */
 const INV=[['sticks','Sticks'],['pebbles','Small rocks'],['leaves','Leaves'],['rope','Rope'],['axe','Axe'],['pickaxe','Pickaxe'],['hammer','Hammer'],['spear','Spear'],['hoverboard','Hoverboard'],['appleseed','Apple seeds'],['hoe','Hoe'],['fabricator','Fabricator (broken)'],['computer','Computer'],['wood','Wood'],['stone','Stone'],['food','Food']];
-const RECIPES=[{id:'rope',name:'Rope',need:{leaves:3},note:'Twist leaves into rope'},{id:'axe',name:'Axe',need:{sticks:1,pebbles:1,rope:1},note:'Chops pine trees for wood'},{id:'pickaxe',name:'Pickaxe',need:{sticks:1,pebbles:2,rope:1},note:'Breaks boulders for stone'},{id:'hammer',name:'Hammer',need:{sticks:1,stone:1,rope:1},note:'The alien helper needs one to build'},{id:'spear',name:'Spear',need:{sticks:2,pebbles:1,rope:1},note:'Catches the winged fish in the water'},{id:'hoe',name:'Hoe',need:{sticks:2,pebbles:2,rope:1},note:'Digs the ground · sometimes turns up apple tree seeds'},
+const RECIPES=[{id:'rope',name:'Rope',need:{leaves:3},note:'Twist leaves into rope'},{id:'axe',name:'Axe',need:{sticks:1,pebbles:1,rope:1},note:'Chops pine trees for wood'},{id:'pickaxe',name:'Pickaxe',need:{sticks:1,pebbles:2,rope:1},note:'Breaks boulders for stone'},{id:'hammer',name:'Hammer',need:{sticks:1,stone:1,rope:1},note:''},{id:'spear',name:'Spear',need:{sticks:2,pebbles:1,rope:1},note:'Catches the winged fish in the water'},{id:'hoe',name:'Hoe',need:{sticks:2,pebbles:2,rope:1},note:'Digs the ground · sometimes turns up apple tree seeds'},
   {id:'hoverboard',name:'Hoverboard',need:{mplate:1,mchip:1},note:'Hold it and click to ride: twice your running speed. Right click hops off and tucks it back in your bag',skill:'hb'},
   {id:'drill',name:'Drill',need:{wood:4,stone:6,rope:2,sticks:2},note:'A jackhammer you ride. Breaks mineral veins for iron, copper, gold and crystals (the mining planet is full of them)',quick:1,one:1}];   /* one: you only ever need one */
 for(const[k]of INV)profile.res[k]=profile.res[k]||0;
@@ -9639,7 +9623,8 @@ function cellMake(P,c,st){const{s,C,N,R0}=P,f=Math.floor(c/(C*C)),ci=c%C,cj=Math
  return O;}
 const cell=(P,c,st)=>P.cells[c]||(P.made++,P.cells[c]=withR(st,()=>cellMake(P,c,st)));
 /* what's gone for good, by cell: numbers in base 36 with commas between; '*' the whole cell, '~a3' all of the slots whose bits are set */
-const num=n=>n.toString(36),goneIn=(st,c)=>{const t=st.wild.x&&st.wild.x[c.toString(36)];if(!t)return null;const S=new Set();let m=0;for(const q of t.split(','))if(q==='*')m=65535;else if(q[0]==='~')m|=parseInt(q.slice(1),16);else S.add(q);return{has:n=>S.has(n)||m>0&&!!(m>>(parseInt(n,36)>>4)&1)};};
+/* and what steps aside just now (state.tuck, 13zy-nature-aside): cell → numbers */const TK=new WeakMap(),tuckOf=(st,c)=>{if(!st.tuck)return null;let M=TK.get(st.tuck);if(!M){TK.set(st.tuck,M=new Map());for(const k in st.tuck)if(k.startsWith('wz')){const[a,b]=k.slice(2).split('_');(M.get(a)||M.set(a,[]).get(a)).push(b);}}return M.get(c.toString(36));};
+const num=n=>n.toString(36),goneIn=(st,c)=>{const t=st.wild.x&&st.wild.x[c.toString(36)],k=tuckOf(st,c);if(!t&&!k)return null;const S=new Set(k);let m=0;if(t)for(const q of t.split(','))if(q==='*')m=65535;else if(q[0]==='~')m|=parseInt(q.slice(1),16);else S.add(q);return{has:n=>S.has(n)||m>0&&!!(m>>(parseInt(n,36)>>4)&1)};};
 const goneAdd=(st,c,L)=>{const X=st.wild.x||(st.wild.x={}),k=c.toString(36);X[k]=[...(X[k]?X[k].split(','):[]),...L.map(num)].join();};
 /* ---- a thing as a record ---- it leaves itself out of a save as long as it's as it grew (only as part of the world: copied by itself it's written out whole) */
 const faceOf=q=>{const[a,b]=basisAt(q.d);return a.multiplyScalar(Math.cos(q.a)).addScaledVector(b,Math.sin(q.a)).toArray().map(x=>+x.toFixed(5));};
@@ -9706,8 +9691,14 @@ const carry=st=>{const old=WCL.st,LFs=lots(st),blk=block(st,LFs);WCL.st=st;for(c
 {const b0=bindWallet;bindWallet=function(st){const r=b0(st),o=WCL.st;if(st&&o&&st!==o&&st.wild&&o.wild&&state===o&&st.wild.s===o.wild.s&&st.visit===o.visit)try{carry(st);}catch(e){console.error('wild carry',e);}return r;};}
 {const e0=enterWorld;enterWorld=function(st,k){try{WCL.enter(st);}catch(e){console.error('wild enter',e);clear();}return e0.apply(this,arguments);};}
 {const n0=snapState;snapState=()=>{WCL.sync();return n0();};const s0=save;save=function(){WCL.sync();return s0.apply(this,arguments);};}
-/* a lot laid far from where you are (building, from high up): what stands there makes room too */
-{const n0=clearNature;clearNature=function(rec){let n=n0(rec);if(mine()){const F=prepLot(rec),P=plan(state);for(const c of round(P,F.c,Math.hypot(F.w,F.h)*T/2+2)){if(WCL.live.has(c))continue;const g=goneIn(state,c),L=cell(P,c,state).all.filter(q=>!(g&&g.has(num(q.n)))&&!state.items[q.k]&&insideLot(F,q.d,q.t===2?natR(recOf(q,c)):(RAD[TY[q.t]]||.5)*.8)).map(q=>q.n);if(L.length){goneAdd(state,c,L);n+=L.length;WCL.wet=1;}}}return n;};}
+/* ---- what steps aside for a building (13zy-nature-aside) ---- WCL.slim(r): short, as it grew = 1. WCL.rec(key): that one worked out. WCL.away(d, r): [key, direction, record] of those within r metres that aren't records just now.
+   WCL.give(key, record): it may come back → the record to put into state.items, or null when it's far off (it is only drawn there) */
+const qOf=k=>{if(!mine()||!/^wz[0-9a-z]+_[0-9a-z]+$/.test(k))return null;const[a,b]=k.slice(2).split('_'),c=parseInt(a,36),P=plan(state);if(!(c<P.n))return null;const n=parseInt(b,36),q=cell(P,c,state).all.find(q=>q.n===n);return q?{c,q}:null;};
+WCL.slim=r=>r.wzq&&same(r)&&plain(r)?1:{...r};
+WCL.rec=k=>{const a=qOf(k);return a&&recOf(a.q,a.c);};
+WCL.away=(d,r)=>{if(!mine())return[];const P=plan(state),L=[];for(const c of round(P,d,r)){const g=goneIn(state,c),E=WCL.live.get(c);for(const q of cell(P,c,state).all)if(!(g&&g.has(num(q.n)))&&!state.items[q.k]&&!(E&&!E.todo.includes(q))&&d.distanceTo(q.d)*R<r)L.push([q.k,q.d,recOf(q,c)]);}return L;};
+WCL.skip=k=>{const E=WCL.live.get(parseInt(k.slice(2),36));if(E)E.todo=E.todo.filter(q=>q.k!==k);};
+WCL.give=(k,r)=>{const a=qOf(k);if(!a)return r;const{c,q}=a,E=WCL.live.get(c),O=plan(state).cells[c];if(O)O.bk=null;const w=r.wzq?r:wear({...r},q,c);if(E){E.on.set(q.n,q);return w;}if(same(w)&&plain(w))return null;WCL.left.add(k);return w;};
 /* ---- every frame (before the light) ---- */
 const spot=o=>{if(fp&&fp.p)return o.copy(fp.p).normalize();return o.copy(cam.f).normalize();};
 function stream(dt){const P=plan(state),out=!fp&&!intro,r=out?Math.min(60,WCL.R*.7+cam.dist*.55):WCL.R;spot(_c);
@@ -9732,7 +9723,7 @@ function pack(){const P=plan(state),st=state,I=itemsNow(),cp=camera.position,rc=
  const f2=(F,d2)=>{const a=F[0]*fq,b=F[1]*fq;return d2<=a*a?1:d2>=b*b?0:(b-Math.sqrt(d2))/(b-a);},far=FAR.B[1]*fq+P.rad+2;
  for(let c=0;c<P.n;c++){const x=P.mid[c*3],y=P.mid[c*3+1],z=P.mid[c*3+2],k=x*ux+y*uy+z*uz;if(k<cT)continue;
   /* cells nobody has worked out yet: a few milliseconds a time, the rest at the next look */if(!P.cells[c]){if(performance.now()-nr>(LND.on?9:2.5)){late=1;continue;}cell(P,c,st);}
-  const O=P.cells[c],E=WCL.live.get(c);if(!O.gx||O.gs!==st||O.gt!==(st.wild.x&&st.wild.x[c.toString(36)])){O.gx=goneIn(st,c)||new Set();O.gs=st;O.gt=st.wild.x&&st.wild.x[c.toString(36)];if(!E)O.bk=null;}
+  const O=P.cells[c],E=WCL.live.get(c);if(!O.gx||O.gs!==st||O.gk!==st.tuck||O.gt!==(st.wild.x&&st.wild.x[c.toString(36)])){O.gk=st.tuck;O.gx=goneIn(st,c)||new Set();O.gs=st;O.gt=st.wild.x&&st.wild.x[c.toString(36)];if(!E)O.bk=null;}
   if(!E&&!O.bk){WCL.blk=WCL.blk||block(st,LF.values());O.bk=new Set();for(const q of O.all)if(WCL.blk(q))O.bk.add(q.n);}const no=q=>O.gx.has(num(q.n))||(E?!E.on.has(q.n)&&!E.todo.includes(q):O.bk.has(q.n));
   for(const q of O.T){if(I[q.k]||no(q))continue;W.add(q.k);if(!CTW.W.has(q.k))CTW.W.set(q.k,treeOf(q,c));}
   if(k<cB)continue;const dx=x*R-cp.x,dy=y*R-cp.y,dz=z*R-cp.z,dc=Math.sqrt(dx*dx+dy*dy+dz*dz);if(dc>far&&(fp||!E))continue;
@@ -9751,7 +9742,7 @@ WCL.tick=dt=>{if(!state)return;if(!state.wild){if(WCL.st||WCL.on){clear();WCL.on
  const P=plan(state);if(P.made<P.n&&!WCL.wet){const t0=performance.now();while(WCL.bg<P.n&&performance.now()-t0<.7){if(!P.cells[WCL.bg])cell(P,WCL.bg,state);WCL.bg++;}if(WCL.bg>=P.n)WCL.bg=0;}};
 {const l0=lightTick;lightTick=function(dt){try{WCL.tick(dt);}catch(e){if(!WCL.err){WCL.err=1;console.error('wild cells',e);}}return l0(dt);};}
 /* where all trees stand, for the leaves and the snow under them (13e5-slow-seasons): the number they're known by and a function that gives [where, size, early or late] */
-WCL.trees=()=>{const st=state;if(!st||!st.wild)return null;let h=0,n=0;const L=[...CTW.L.values()].filter(e=>e.sz&&!(e.rec.wzq&&same(e.rec)&&plain(e.rec)));for(const e of L){n++;h=h*31+Math.round(e.sz*8)*7+Math.round(e.at.x*9)|0;}const X=st.wild.x;if(X)for(const c in X)h=h*31+X[c].length+parseInt(c,36)|0;
+WCL.trees=()=>{const st=state;if(!st||!st.wild)return null;let h=0,n=0;const L=[...CTW.L.values()].filter(e=>e.sz&&!(e.rec.wzq&&same(e.rec)&&plain(e.rec)));for(const e of L){n++;h=h*31+Math.round(e.sz*8)*7+Math.round(e.at.x*9)|0;}const X=st.wild.x;if(X)for(const c in X)h=h*31+X[c].length+parseInt(c,36)|0;if(st.tuck)for(const k in st.tuck)if(k.startsWith('wz'))h=h*31+k.charCodeAt(k.length-1)*7+k.length+parseInt(k.slice(2),36)|0;
  return{sig:'w'+st.wild.s+'/'+n+'/'+h,list(){const P=plan(st),I=itemsNow(),A=L.map(e=>[e.at.clone().normalize(),e.sz,e.s.off]);for(let c=0;c<P.n;c++){const O=cell(P,c,st),g=goneIn(st,c);for(const q of O.T){const r=I[q.k];if(g&&g.has(num(q.n))||O.bk&&O.bk.has(q.n)||r&&!(r.wzq&&same(r)&&plain(r)))continue;const s=ctSpec(r||recOf(q,c),CTW.look);A.push([q.d,s.sc,s.off]);}}return A;}};};
 /* ---- far copies of a whole planet ---- trees join the others in ctFar (12p3), rocks are drawn as one batch per shape */
 const without=st=>{const I={};for(const k in st.items)if(!st.items[k].wzq)I[k]=st.items[k];return I;};
@@ -9834,7 +9825,7 @@ function jbTick(){const P=JB.play;if(!P)return;if(P.A.currentTime>P.end){jbStop(
     const d=o.getWorldPosition(new V3()).distanceTo(fp.p.clone().multiplyScalar(R+fp.y));P.out.gain.setTargetAtTime(Math.max(0,Math.min(.9,.9*(1-(d-3)/14))),P.A.currentTime,.1);}}
 /* ---------- the rocket parking lot (build mode, Rockets room) ----------
    One per planet, on open ground (not on a lot). Its size is one of RKP_SIZES (1×1 … 6×6 spaces, rec.pk), picked with the
-   mouse wheel while placing it or the slider in its menu. It can go over trees, rocks, plants and bushes (they're cleared), never water. A rocket flying in to a planet that has one lands in the first free bay
+   mouse wheel while placing it or the slider in its menu. It can go over trees, rocks, plants and bushes (they step aside, 13zy-nature-aside), never water. A rocket flying in to a planet that has one lands in the first free bay
    (rkparkBay, used by startFlight in 14); with every bay taken it lands somewhere open as before. A bay counts as taken
    when a rocket other than yours stands in it (any item with a rocket model: 'wreck' items, or ones with rec.rocketOf,
    which other players' rockets will carry).
@@ -9858,11 +9849,10 @@ function rkpDeckPts(dir,f,rec){const{W,D}=rkpDims(rec),up=dir.clone().normalize(
 /* is a thing (direction d, its radius rr) on the deck? */
 function rkpOnDeck(dir,f,rec,d,rr){const{W,D}=rkpDims(rec),up=dir.clone().normalize(),Z=f.clone().addScaledVector(up,-f.dot(up)).normalize(),X=new V3().crossVectors(up,Z),v=d.clone().normalize();
   if(v.dot(up)<.5)return false;const x=v.dot(X)*R,z=v.dot(Z)*R;return Math.abs(x)<W/2+rr*.6&&Math.abs(z)<D/2+rr*.6;}
-/* placing: it may go over trees, rocks, plants and bushes (they're cleared), never over water or anything someone built */
+/* placing: it may go over trees, rocks, plants and bushes (they step aside, 13zy-nature-aside), never over water or anything someone built */
 function rkpFits(dir,f,rec,skip){if(rkpDeckPts(dir,f,rec).some(p=>waterDist(p)<.05))return'water';
-  for(const[k,it]of Object.entries(state.items)){if(it.lot||it.y||k===skip||ITEM_BY[it.type]?.over||isWild(it))continue;if(dir.distanceTo(new V3(...it.p))*R<rkparkRad(rec)+radRec(it)-.05&&(it.type==='wreck'||rkpOnDeck(dir,f,rec,new V3(...it.p),radRec(it))))return ITEM_BY[it.type]?.name||'something';}
+  for(const[k,it]of Object.entries(state.items)){if(it.lot||it.y||k===skip||ITEM_BY[it.type]?.over||isWild(it)||natGives(it))continue;if(dir.distanceTo(new V3(...it.p))*R<rkparkRad(rec)+radRec(it)-.05&&(it.type==='wreck'||rkpOnDeck(dir,f,rec,new V3(...it.p),radRec(it))))return ITEM_BY[it.type]?.name||'something';}
   return'';}
-function rkpClearNature(dir,f,rec){let n=0;for(const[k,it]of Object.entries(state.items))if(!it.lot&&isWild(it)&&rkpOnDeck(dir,f,rec,new V3(...it.p),radOf(it.type)||.6)){delete state.items[k];removeObj('items',k);n++;}return n;}
 /* the mouse wheel while placing one (or moving it) steps through the sizes */
 function rkpWheel(dy){const m=typeof moving!=='undefined'&&moving&&moving.rec.type==='rkpark'?moving.rec:null,cur=m?rkpPk(m):RKP.pk,nx=Math.max(0,Math.min(RKP_SIZES.length-1,cur+(dy>0?-1:1)));
   if(nx===cur)return;if(m){m.pk=nx;delete m.bays;}else RKP.pk=nx;hoverKey='';const sz={pk:nx};setHint(`Rocket parking lot ${rkpName(sz)} · ${rkpBays(sz)} space${rkpBays(sz)>1?'s':''} · scroll to resize`);cue('step');}
@@ -9884,7 +9874,7 @@ function rkparkPopWire(sel,rec){const sl=$('rkpS');if(!sl)return;sl.oninput=()=>
     /* growing over water or into something built stops at the biggest size that still fits */
     let why='';while(v>rkpPk(rec)&&(why=rkpFits(d,f,{pk:v},sel.key)))v--;if(v!==+sl.value){sl.value=v;if(!rec._fullT||Date.now()-rec._fullT>1500){rec._fullT=Date.now();toast(why==='water'?'It can\'t grow over water':`No room to grow · ${why} is in the way`);}}
     rec.pk=v;delete rec.bays;$('rkpN').textContent=`${rkpName(rec)} · ${rkpBays(rec)} spaces`;removeObj('items',sel.key);addObj('items',sel.key,rec);};
-  sl.onchange=()=>{delete rec._fullT;const n=rkpClearNature(new V3(...rec.p).normalize(),new V3(...rec.f),rec);if(n)toast(`Cleared ${n} plant${n>1?'s':''}, tree${n>1?'s':''} and rock${n>1?'s':''} under it`,true);changed();commit();};}
+  sl.onchange=()=>{delete rec._fullT;changed();commit();};}
 /* ---------- the Swiss first-aid kit (build menu → Bathroom): hangs on a wall like a painting. A red box with a white cross (the
    Swiss flag, not a red cross). E in front of it opens it (#swissKit): a wedge of cheese and a bar of chocolate (click to eat:
    they don't go in your bag, they're back after an hour) and a marmot in lederhosen and a feathered hat, yodelling. E (or a click)
@@ -12220,7 +12210,7 @@ function diaryPlanets(){const nh=profile.newHome;return[
   ...STORY_WORLDS.map(w=>({id:w.id,name:w.name,desc:()=>w.blurb+(w.live?'':' Nobody has landed there yet.'),hint:'Unlock it from the rocket.'}))];}
 function diaryCreatures(){return[
   {id:'monkey',name:'Cool Ass Monkey',model:'monkey',desc:'CAM for short. Wanders the planet as if he owns it, a third of your height and twice as cool. Doesn\'t follow orders.',hint:'Something small and cool wanders around on New Home.'},
-  {id:'alien',name:'Green alien helper',model:'alien',desc:'A little green alien who floats about whistling a tune and nodding along to it. Bring him a hammer and he builds things for you.',hint:'Someone at home needs rescuing.'},
+  {id:'alien',name:'Green alien helper',model:'alien',desc:'A little green alien who floats about whistling a tune and nodding along to it. He builds things for you.',hint:'Someone at home needs rescuing.'},
   {id:'fish',name:'Winged alien fish',mk:()=>fishShow(0),yaw:.95,desc:'Swims in lakes and rivers and now and then leaps out to glide on little dragon wings. Comes in crimson, green, light blue and purple. Any tool or weapon catches one.',hint:'Something swims in the lakes.'},
   {id:'pip',name:FRIEND.name,draw:'pip',desc:`Your farmer friend on ${FRIEND.planet}. Always out and about, tending his crops.`,hint:'A friend lives on another planet.'},
   {id:'slim',name:'Slim',draw:'slim',desc:'Lanky, in a trench coat with his hat pulled low, leaning on a wall in Inkwell. He knows things, and he\'ll tell you, pal.',hint:'Somebody hangs around in the ink-drawn city.'},
@@ -12232,7 +12222,7 @@ const DIARY_ROCKETS=[
   {id:'patched',lv:1,name:'Patched-up rocket',desc:'Level 1. Pushed ashore and patched with wooden planks. It flies, just about: far enough to find yourself a new home.',hint:'Push the wreck ashore (rocket level 1).'},
   {id:'intact',lv:2,name:'Rocket, good as new',desc:'Level 2. Fully repaired and shining: riveted panels, red fins and a red star on its back. Every upgrade from here lets it fly farther.',hint:'Upgrade your rocket to level 2.'},
   {id:'big',lv:3,name:'Two-deck rocket',desc:'Level 3 and up. Taller, with a second deck: climb the ladder through the hatch (Space) to the passenger seat behind its own porthole. Room enough to fly to the wreck of Provisional Home and bring the alien back, and to take a friend along.',hint:'Upgrade your rocket to level 3.'}];
-function diaryTools(){return RECIPES.filter(r=>r.sec!=='food').map(r=>({id:r.id,name:r.name,desc:r.note+'. Made from '+Object.entries(r.need).map(([k,v])=>v+' '+(v===1?{sticks:'stick',pebbles:'small rock',leaves:'leaf'}[k]||(INV.find(x=>x[0]===k)||[k,k])[1].toLowerCase():(INV.find(x=>x[0]===k)||[k,k])[1].toLowerCase())).join(', ')+'.',hint:'Craft it in your inventory (I).'}));}
+function diaryTools(){return RECIPES.filter(r=>r.sec!=='food').map(r=>({id:r.id,name:r.name,desc:(r.note?r.note+'. ':'')+'Made from '+Object.entries(r.need).map(([k,v])=>v+' '+(v===1?{sticks:'stick',pebbles:'small rock',leaves:'leaf'}[k]||(INV.find(x=>x[0]===k)||[k,k])[1].toLowerCase():(INV.find(x=>x[0]===k)||[k,k])[1].toLowerCase())).join(', ')+'.',hint:'Craft it in your inventory (I).'}));}
 const DY={sec:'p',sel:{p:0,c:0,t:0,r:0},t:0,pics:{},R:null,first:true};
 function diaryData(){const d=profile.diary=profile.diary||{};d.p=d.p||{};d.c=d.c||{};d.t=d.t||{};d.r=d.r||{};return d;}
 function diaryList(s){return s==='p'?diaryPlanets():s==='c'?diaryCreatures():s==='r'?DIARY_ROCKETS:diaryTools();}
@@ -16751,7 +16741,7 @@ function pathTex2(){if(PTEX.job)return PTEX.job;const S=PTEX.size=GFX.q==='low'?
 /* ---- keeping the map right: called after anything that may have changed the strokes, the water, the lots ---- */
 const pathN=Rr=>Math.max(128,Math.min(1024,Math.ceil(Rr*22/64)*64));
 function pathList(){const L=state&&Array.isArray(state.paths)&&pathOk()?state.paths:[];return PB.live?[...L,PB.live]:L;}
-function pathSync(all){const L=pathList();if(!L.length&&!(PMAP&&PMAP.C.length)){PATH_U.uPOn.value=PB.on?1:0;if(PMAP&&PMAP.R!==R){pathDrop(PMAP);PMAP=null;PATH_U.uPm.value=null;}return;}
+function pathSync(all){/* other water (another planet, a lake dug while there were no paths): what each tile knew of it is old */if(PMAP&&(all||PMAP.wo!==(state&&state.water))){for(const T of PMAP.tiles)T.wet=null;if(PMAP.wo!==(state&&state.water)){if(PMAP.wo)all=true;PMAP.wo=state&&state.water;}}const L=pathList();if(!L.length&&!(PMAP&&PMAP.C.length)){PATH_U.uPOn.value=PB.on?1:0;if(PMAP&&PMAP.R!==R){pathDrop(PMAP);PMAP=null;PATH_U.uPm.value=null;}return;}
   if(PMAP&&(PMAP.R!==R||PMAP.st!==PATH_ST())){pathDrop(PMAP);PMAP=null;pathKerbClear();}if(!PMAP){PMAP=pathMap(R,pathN(R));PMAP.st=PATH_ST();}pathTex2();
   const D=pathSet(PMAP,L,state.water||{lakes:[],rivers:[]},all);PATH_U.uPm.value=PMAP.cube;PATH_U.uPs.value=PMAP.tab;PATH_U.uPN.value=PMAP.n;PATH_U.uPOn.value=L.length||PB.on?1:0;pathKerbs(D);}
 const PATH_ST=()=>(state.visit||'home'+active);/* not here(): this runs at boot, before file 14 */
@@ -16848,14 +16838,11 @@ function pathDown(e){if(!pathOk()){toast('The ground here can\'t be painted');re
 function pathMove(e){aim(pointer);const d=pickSphere();if(!d||!PB.raw)return;PB.hov=d;PB.line=!!(e&&e.shiftKey);const l=PB.raw[PB.raw.length-1],g=l.distanceTo(d)*R;if(g<.05)return;if(g>.6&&!PB.line)PB.raw.push(...pathArc(l,d));else PB.raw.push(d);PB.dirty=1;}
 function pathUp(){if(!PB.raw)return;pathLive();const s=PB.live;PB.live=null;PB.raw=null;const P=s.P;delete s.P;s.p=pathPack(P);
   if(s.e){/* the eraser went where nothing was painted: nothing to remember */const q=pathComp(s,R);let hit=false;const M=PMAP;pathSync();if(M&&PMAP)for(const p of q.P){for(const o of[0,-.95,.95]){const v=new V3().crossVectors(p,q.T[0]).multiplyScalar(o*q.hw/R).add(p).normalize(),a=pathAtDir(v);if(a&&a.D>-.4){hit=true;break;}}if(hit)break;}if(!hit){pathSync();return;}}
-  begin();changed();state.paths=[...(state.paths||[]),s];if(s.e)pathTidy();else pathWeeds(s);pathSync();commit();}
+  begin();changed();state.paths=[...(state.paths||[]),s];if(s.e)pathTidy();pathSync();commit();}
 function pathCancel(){PB.raw=null;PB.live=null;pathSync();}
 /* strokes the eraser has wholly taken away needn't be kept, nor the eraser's own once nothing painted is left before them */
 function pathTidy(){const L=state.paths,M=PMAP;pathSync();const alive=new Set();const v=new V3();L.forEach((s,i)=>{if(s.e)return;const c=pathComp(s,R);for(let k=0;k<=c.n;k++)for(const o of[0,-.5,.5,-.9,.9]){v.crossVectors(c.P[k],c.T[k]).multiplyScalar(o*c.hw/R).add(c.P[k]).normalize();const a=pathAtDir(v);if(a&&a.D>-.15){alive.add(i);return;}}});
   let any=false;const out=L.filter((s,i)=>{if(s.e)return any;if(alive.has(i)){any=true;return true;}return false;});if(out.length!==L.length)state.paths=out;if(!state.paths.length)delete state.paths;}
-/* little wild plants under a new path are trodden down; a road, a crossing or parking bays also clear the wild trees and rocks that would stand on it (one undo step with the paint) */
-function pathWeeds(s){const c=pathComp(s,R),road=!!PATH_BY[s.m]?.mk,W=road?{wplant:.1,stick:0,pebble:0,pine:.45,boulder:.5}:{wplant:.1};let n=0;for(const[k,it]of Object.entries(state.items)){if(it.lot||W[it.type]==null||it.type!=='wplant'&&!isWild(it))continue;const p=new V3(...it.p);let on=false;for(let i=0;i<=c.n&&!on;i++)on=p.distanceTo(c.P[i])*R<c.hw+W[it.type];if(on){if(W[it.type]>.2)n++;delete state.items[k];removeObj('items',k);}}
-  if(n)toast(`Cleared ${n} tree${n>1?'s':''} and rock${n>1?'s':''} for the road`.replace('tree and rock','tree or rock'),true);}
 function pathPick(d){const a=pathAtDir(d);return a&&a.D>-.12?a.i:null;}
 /* change the chosen stroke */
 function pathEdit(f){const s=(state.paths||[])[PB.sel];if(!s)return;if(!PB.ed){begin();changed();PB.ed=1;}const n={...s};f(n);if(n.s)delete n.f;else if(n.f==null)n.f=.35;state.paths=state.paths.map((x,i)=>i===PB.sel?n:x);pathSync();clearTimeout(PB.et);PB.et=setTimeout(()=>{PB.ed=0;commit();},400);}
@@ -19113,7 +19100,7 @@ function lotStep(W,S0,side,k){const id=W.lot,L=S0.lots[id],X=SIDES[side],ax=X.ax
     if(rec.hs){rec.hs={...rec.hs};for(const q in rec.hs)if(past(+q.split(',')[ax]+.5))delete rec.hs[q];if(!Object.keys(rec.hs).length)delete rec.hs;}if(rec.wt){rec.wt={...rec.wt};for(const q in rec.wt)if(past(+q.split(',')[ax]+.5))delete rec.wt[q];if(!Object.keys(rec.wt).length)delete rec.wt;}if(rec.rm)rec.rm=rec.rm.filter(m=>!past(ax?m.y:m.x)||m.n||m.d||m.h).map(m=>past(ax?m.y:m.x)?{...m,[ax?'y':'x']:to+s*.5}:m);}
   const di=R2.di,dj=R2.dj;if(di||dj)renum(W,rec,di,dj);const nn=rec.w*rec.h-L.w*L.h,ps=L.ps||0;const b=Math.min(ps,Math.max(0,-nn*LOT_STONE));if(ps-b)rec.ps=ps-b;else delete rec.ps;W.cr-=(nn+b/LOT_STONE)*LOT_TILE;
   state.lots[id]=rec;const F=prepLot(rec);LF.set(id,F);W.F=F;
-  if(k>0){for(const[q,r]of Object.entries(state.items))if(!r.lot&&insideLot(F,new V3(...r.p),radOf(r.type)*.8)){if(isWild(r))delete state.items[q];else if(!r.y&&!D_(r).city&&!D_(r).nostash&&r.type!=='wreck'&&r.type!=='rkpark'&&!r.bp)aside(W,q,F,ax,X.s);}if(lotWhy(rec,id)){W.say=lotWhy(rec,id);W.why='room';}}}
+  if(k>0){for(const[q,r]of Object.entries(state.items))if(!r.lot&&insideLot(F,new V3(...r.p),radOf(r.type)*.8)){if(isWild(r)||natGives(r))NTA.put(q,r);else if(!r.y&&!D_(r).city&&!D_(r).nostash&&r.type!=='wreck'&&r.type!=='rkpark'&&!r.bp)aside(W,q,F,ax,X.s);}if(lotWhy(rec,id)){W.say=lotWhy(rec,id);W.why='room';}}}
 /* a thing out in the open steps aside for the lot */
 function aside(W,k,F,ax,s){const r=state.items[k],c=lotLocal(F,new V3(...r.p).normalize()),R_=radRec(r);if(c)for(let n=1;n<=8;n++){const X=(ax?0:s*(F.w*T/2+R_+.1*n*n/4)),Z=(ax?s*(F.h*T/2+R_+.1*n*n/4):0),p=lp(F,(ax?c.X:X)/T+F.w/2,(ax?Z:c.Z)/T+F.h/2,0).normalize();if(!r.y&&!insideLot(F,p,R_*.8)&&freeOk(p,R_,k,true)&&waterDist(p)>R_){const o={...r,p:p.toArray()};if(o.f){const f=new V3(...o.f);f.addScaledVector(p,-f.dot(p)).normalize();o.f=f.toArray();}for(const t of topsOn(k,r))state.items[t]={...state.items[t],p:o.p};state.items[k]=o;return;}}out(W,k);}
 /* everything on the lot counted from its new corner */
@@ -22929,7 +22916,7 @@ function frameGo(){
   planetMat.uniforms.uTime.value=t;safe(friendStep,dt);safe(fpsTick);if(FINQ.length)safe(finRun,Math.max(4,dt*250));safe(styTick);safe(ecoTick,dt);safe(styFast,dt);safe(supTick,dt);safe(fntFrame,dt,t);safe(pokeTick,dt);safe(opnTick,dt);safe(CLO.fpTick);safe(playTick,dt);safe(FKL.tick,dt);safe(idlTick,dt);safe(RWT.tick,dt);safe(ELV.tick,dt);safe(SCAM.tick,dt);safe(SMKA.tick,dt);safe(TVC.tick,dt);safe(ACD.tick);safe(MUS.tick,dt);safe(MPL.tick,dt);safe(ELC.tick,dt);safe(PLINE.tick,dt);safe(VAC.tick,dt);safe(AUD.tick,dt);safe(FPL.tick,dt);safe(rideTick,dt);safe(fishSpearTick,dt);safe(lwPuffs,dt);safe(IBG.tick,dt);safe(facFrame,dt);safe(rbTick,dt);safe(wpkTick);safe(WPH.tick,dt);safe(slabLift,dt);try{PW.tick(dt);}catch(e){if(!window._pwErr){window._pwErr=1;console.error(e);}}safe(ANK.tick,dt);try{marmotTick(dt);}catch(e){if(!window._mmErr){window._mmErr=1;console.error(e);}}try{mineTick(dt);}catch(e){if(!window._mwErr){window._mwErr=1;console.error(e);}}try{atlTick(dt);}catch(e){if(!window._atErr){window._atErr=1;console.error(e);}}try{bolTick(dt);}catch(e){if(!window._boErr){window._boErr=1;console.error(e);}}try{mecTick(dt);}catch(e){if(!window._mcErr){window._mcErr=1;console.error(e);}}try{magTick(dt);}catch(e){if(!window._mgErr){window._mgErr=1;console.error(e);}}try{inkTick(dt);}catch(e){if(!window._inErr){window._inErr=1;console.error(e);}}try{busIn('foe',()=>spartaTick(dt));}catch(e){if(!window._spErr){window._spErr=1;console.error(e);}}try{busIn('foe',()=>mazeTick(dt));}catch(e){if(!window._mzErr){window._mzErr=1;console.error(e);}}try{landTick(dt);}catch(e){if(!window._laErr){window._laErr=1;console.error(e);}}safe(zenTick,dt);try{jbTick();}catch(e){}safe(updateCamera,dt);safe(LIV.keep);safe(camBlendApply,Math.min(dt,.05));try{splashTick(dt);}catch(e){if(!window._spE){window._spE=1;console.error(e);}}try{needTick(dt);}catch(e){if(!window._ndErr){window._ndErr=1;console.error(e);}}try{pathTick(dt);}catch(e){if(!window._paErr){window._paErr=1;console.error(e);}}try{grassTick(dt);}catch(e){if(!window._grErr){window._grErr=1;console.error(e);}}try{hpTick(dt);}catch(e){if(!window._hpErr){window._hpErr=1;console.error(e);}}try{petTick(dt);}catch(e){if(!window._ptErr){window._ptErr=1;console.error(e);}}safe(wallSelTick,t);if(AXE.shake>.002&&fp){camera.rotateX((Math.random()-.5)*AXE.shake);camera.rotateZ((Math.random()-.5)*AXE.shake*.6);}safe(updateHover);safe(updateBpTip,dt);safe(avatarUpdate,dt);safe(hsTick,dt);if(fp&&!$('pins').hidden&&(t*4|0)!==(frame.pt|0)){frame.pt=t*4;safe(()=>document.querySelectorAll('#pinsList .pinRow').forEach(r=>{const q=pinList().find(x=>x.id===r.dataset.id),el=r.querySelector('.pinDist');if(q&&el)el.textContent=distTxt(R*fp.p.angleTo(new V3(...q.p)));}));}safe(alienUpdate,dt,t);safe(fishUpdate,dt,t);safe(spearUpdate,dt);safe(updateSky,t);if(SET.hit||HBX.on)safe(HBX.tick);
   for(const o of anims)try{o.userData.anim(t);}catch(e){animBad(o,e);}
   try{scrWarm();}catch(e){}/* the rocket's screen made ready while you're in it (13z) */
-  pinG.visible=!fp&&!intro;{const sk=$('skills');/* the skill tree covers the whole screen: no need to draw the world behind it */if((!sk||sk.hidden)&&!scrCovers()){if(!LND.on||LND.ph==='show')try{lightTick(dt);}catch(e){if(!window._litErr){window._litErr=1;console.error(e);}}try{atlLook();}catch(e){if(!window._alErr){window._alErr=1;console.error(e);}}try{mirrorTick(dt);}catch(e){if(!window._miErr){window._miErr=1;console.error(e);}}if(!landView())safe(()=>composer.render());safe(riPass);}}safe(invWarmTick,dt);safe(invMapFrame);if(fp&&!document.body.classList.contains('craftonly')/* nothing in your hands over the crafting menu */&&!fp.tp&&!ZEN.k&&vmCam.children.some(g=>g.visible)){vmCam.aspect=camera.aspect;vmCam.updateProjectionMatrix();invaVMProj();const ac=renderer.autoClear;renderer.autoClear=false;renderer.clearDepth();safe(vmRenderPass);renderer.autoClear=ac;safe(toolOutlinePass);safe(invaVMDone);}safe(renderMap);safe(updatePinHud);safe(PLK.tick,dt);safe(alienBubble);
+  pinG.visible=!fp&&!intro;{const sk=$('skills');/* the skill tree covers the whole screen: no need to draw the world behind it */if((!sk||sk.hidden)&&!scrCovers()){if(!LND.on||LND.ph==='show')try{lightTick(dt);}catch(e){if(!window._litErr){window._litErr=1;console.error(e);}}try{atlLook();}catch(e){if(!window._alErr){window._alErr=1;console.error(e);}}try{mirrorTick(dt);}catch(e){if(!window._miErr){window._miErr=1;console.error(e);}}if(!landView())safe(()=>composer.render());safe(riPass);}}safe(invWarmTick,dt);safe(invMapFrame);if(fp&&!document.body.classList.contains('craftonly')/* nothing in your hands over the crafting menu */&&!fp.tp&&!ZEN.k&&vmCam.children.some(g=>g.visible)){vmCam.aspect=camera.aspect;vmCam.updateProjectionMatrix();invaVMProj();const ac=renderer.autoClear;renderer.autoClear=false;renderer.clearDepth();safe(vmRenderPass);renderer.autoClear=ac;safe(toolOutlinePass);safe(invaVMDone);}safe(renderMap);safe(updatePinHud);safe(PLK.tick,dt);
 }
 /* a thing whose movement fails is told once by its kind, and stands still after 30 times */
 function animBad(o,e){const u=o.userData,k='anim '+(u.key&&state.items[u.key]?.type||o.name||u.kind||'?'),n=(FERR.get(k)||0)+1;FERR.set(k,n);if(n===1)console.error(k,e);u.animE=(u.animE||0)+1;if(u.animE>30)anims.delete(o);}
@@ -25996,14 +25983,18 @@ NPL.board=(p,q)=>{const c=NPL.ride(p,q.r.type);if(!crFree()&&(state.credits||0)<
    everything else is worked out from the sun's side (orbPos, orbQ) and then turned into that world's own view: the sun itself (orbSun, which
    skyUpdate in 00 draws and lights everything from), the other worlds (orbRel = posOf, orbSpin) and the orbit lines. So the sun in your sky is the
    very point they all circle. Time is the real clock plus what you've slept (profile.skyT), so visits, telescope and sky agree.
+   THE USER (2 Jan 2027): never all in one line, never all at one speed; the outer ones slower. So each circle leans its own way (ORB_INC, orbLean) and the worlds run along them at ORB.TV · (r/r0)^1.5, quick enough to be seen
+   overtaking each other. Seasons and days don't know: the whole world is turned along with its circle (orbTurn is in orbPos AND in orbQ), so its own sun goes as it always did; only o.T (the season's year) counts for that. Test: tools/worlds/orbits.js
    Far-off copies are still built only on the side facing you: as they turn, that side changes, and orbTick rebuilds the copy a few things per
    frame once it has turned ORB_REB away ---------- */
 /* T0: the innermost world's year in seconds: a season lasts 17 minutes on Provisional Home, 45 on New Home (the user: slower orbits; it was 1200). Days (ORB_DAY) don't depend on it */
-var ORB={T0:4080,list:null,key:'',rb:null,hold:0};
+var ORB={T0:4080,/* the innermost world's way round, as it's seen */TV:600,list:null,key:'',rb:null,hold:0};
 /* seconds from noon to noon */
 var ORB_REB=.35,ORB_DAY={home:480,pip:420,nhome:480,noir:540,bolon:540,mining:600,mecharis:600,atlantis:600,magic:720,sparta:600,store:720,maze:600};
 /* inner to outer: each world has its own ring, far enough from its neighbours' that two worlds are never close (gap ORB_GAP between their
-   surfaces even when lined up), all in one flat plane. ORB_R: rough world radii; SUN_R: the sun's. Worlds that don't exist (yet) keep their ring */
+   surfaces even when lined up), however the circles lean. ORB_R: rough world radii; SUN_R: the sun's. Worlds that don't exist (yet) keep their ring */
+/* how far each circle leans (degrees), and towards where */
+var ORB_INC={home:9,pip:27,nhome:14,noir:31,bolon:-24,mining:17,mecharis:38,atlantis:-35,magic:22,sparta:-15,store:34,maze:-29};
 var ORB_ORDER=['home','pip','nhome','noir','bolon','mining','mecharis','atlantis','magic','sparta','store','maze'],ORB_R={home:10,pip:12,nhome:40,noir:64,bolon:80,mining:70,mecharis:140,atlantis:160,magic:110,sparta:250,store:150,maze:100},ORB_R0=300,ORB_GAP=100,SUN_R=20;
 /* during a flight everything holds still (ORB.hold), so nothing drifts into the rocket's way */
 function orbNow(){return ORB.hold||Date.now()/1000+((typeof profile!=='undefined'&&profile&&profile.skyT)||0);}
@@ -26014,13 +26005,15 @@ function orbAll(){const key=ORB_ORDER.map(id=>orbBase(id)?id:'-').join('|');if(O
        houses and landings are, so days there are proper days with the sun high at noon */
     const h=Math.abs(Math.sin((i+1)*91.7)*43758.5453%1),ax=new V3(Math.sin(i*2.3+.4)*.17,1,Math.cos(i*1.7+.9)*.17).normalize(),b=new V3(Math.cos(i*1.3+.6)*.954,.30,Math.sin(i*1.3+.6)*.954).normalize(),T=ORB.T0*Math.pow(r/ORB_R0,1.5),day=ORB_DAY[id]||480;
     /* start positions spread round by the golden angle, so they begin on different sides of the sun. w: how fast it turns so that a day lasts `day` */
-    L[id]={r,ph:i*2.39996323+.7,T,day,ax,q0:new THREE.Quaternion().setFromUnitVectors(b,ax),s0:h*6.283,w:2*Math.PI*(1/day-1/T)};});
+    L[id]={r,ph:i*2.39996323+.7,T,day,ax,q0:new THREE.Quaternion().setFromUnitVectors(b,ax),s0:h*6.283,tv:ORB.TV*Math.pow(r/ORB_R0,1.5),lean:new THREE.Quaternion().setFromAxisAngle(new V3(Math.cos(i*1.9+.5),0,Math.sin(i*1.9+.5)),(ORB_INC[id]||0)*Math.PI/180),w:2*Math.PI*(1/day-1/T)};});
   ORB.list=L;ORB.key=key;return L;}
 const _orbA=t=>2*Math.PI*(t%1);
+/* the seasons' year → the way it is really seen going: further along its circle (radians), and leaning */
+function orbTurn(o,t){return new THREE.Quaternion().setFromAxisAngle(new V3(0,1,0),_orbA(t/o.T)-_orbA(t/o.tv)).premultiply(o.lean);}
 /* where a world is, with the sun at the middle */
-function orbPos(id,t=orbNow()){const o=orbAll()[id];if(!o)return new V3(ORB_R0,0,0);const a=o.ph+_orbA(t/o.T);return new V3(o.r*Math.cos(a),0,o.r*Math.sin(a));}
+function orbPos(id,t=orbNow()){const o=orbAll()[id];if(!o)return new V3(ORB_R0,0,0);const a=o.ph+_orbA(t/o.T);return new V3(o.r*Math.cos(a),0,o.r*Math.sin(a)).applyQuaternion(orbTurn(o,t));}
 /* how a world is turned, seen from outside */
-function orbQ(id,t=orbNow()){const o=orbAll()[id];if(!o)return new THREE.Quaternion();return new THREE.Quaternion().setFromAxisAngle(o.ax,o.s0+_orbA(t/o.day)-_orbA(t/o.T)).multiply(o.q0);}
+function orbQ(id,t=orbNow()){const o=orbAll()[id];if(!o)return new THREE.Quaternion();return new THREE.Quaternion().setFromAxisAngle(o.ax,o.s0+_orbA(t/o.day)-_orbA(t/o.T)).multiply(o.q0).premultiply(orbTurn(o,t));}
 const orbHere=()=>{try{return here();}catch(e){return'home';}};
 /* the turn from the outside view into the view from the world you're on */
 function orbView(t=orbNow()){return orbQ(orbHere(),t).invert();}
@@ -26032,7 +26025,7 @@ function orbUp(){return new V3(0,1,0).applyQuaternion(orbView());}
 var ORB_LG=null,ORB_LK='';
 function orbLinesTick(){const on=!!SET.orbits;if(!on){if(ORB_LG)ORB_LG.visible=false;return;}orbAll();
   if(!ORB_LG||ORB_LK!==ORB.key){if(ORB_LG)scene.remove(ORB_LG);ORB_LK=ORB.key;ORB_LG=new THREE.Group();for(const[id,o]of Object.entries(orbAll())){const pts=[];for(let k=0;k<=720;k++){const a=k/360*Math.PI;pts.push(new V3(o.r*Math.cos(a),0,o.r*Math.sin(a)));}
-      const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:(typeof WORLD_DOT!=='undefined'&&WORLD_DOT[id]||['#ffffff'])[0],transparent:true,opacity:.9,depthWrite:false,fog:false,toneMapped:false}));l.frustumCulled=false;l.raycast=()=>{};ORB_LG.add(l);}scene.add(ORB_LG);}
+      const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:(typeof WORLD_DOT!=='undefined'&&WORLD_DOT[id]||['#ffffff'])[0],transparent:true,opacity:.9,depthWrite:false,fog:false,toneMapped:false}));l.frustumCulled=false;l.raycast=()=>{};l.quaternion.copy(o.lean);ORB_LG.add(l);}scene.add(ORB_LG);}
   ORB_LG.visible=true;ORB_LG.position.copy(orbSun());ORB_LG.quaternion.copy(orbView());}
 /* another world's middle, and how it's turned, seen from the world you're on */
 function orbRel(id,t=orbNow()){const cur=orbHere();if(id===cur)return new V3();return orbPos(id,t).sub(orbPos(cur,t)).applyQuaternion(orbView(t));}
@@ -75776,7 +75769,7 @@ MBX.settle=()=>{if(!MBX.own()||busy())return false;const K=find();for(const k of
   const y=why(F,s,u,doorsOut(m.l),k),far=at(F,s,u).distanceTo(_q.fromArray(rec.p).normalize())*R>.004;
   /* a path painted under it or a door in front of it by hand is his own choice */if(y&&(m.a||y!=='path'&&y!=='door')){const S=best(m.l,{s,u},k);if(S&&(S.s!==s||Math.abs(S.u-u)>.05||far))return go({...S,a:m.a,d:m.d});}
   if(far||F.w!==m.w||F.h!==m.h)return go({l:m.l,s,u,a:m.a,d:m.d});return ch;};
-{const c0=commit;commit=function(){try{MBX.settle();}catch(e){console.error('mailbox',e);}return c0.apply(this,arguments);};}
+{const c0=commit;commit=function(){try{if(MBX.settle())natAside();/* what it stood on, or stands on now */}catch(e){console.error('mailbox',e);}return c0.apply(this,arguments);};}
 /* old saves: a moment after he is there */
 let t=0,seen=null;MBX.placeTick=dt=>{if(state===seen&&(t-=dt)>0)return;seen=state;t=2;if(!intro&&!flight&&MBX.own()&&!MBX.key()&&!busy()&&Object.keys(state.lots||{}).length)commit();};
 /* ---- moved by hand ---- */
@@ -80709,7 +80702,7 @@ PLINE.at=r=>power(netOf(r));PLINE.lotNet=l=>nets().find('L:'+l)||none;PLINE.line
 const dst=(a,b)=>a.distanceTo(b)*R,arc=(a,b)=>a.angleTo(b)*R;
 /* once per question: the lots, the things in the open, the other lines' poles */
 const world=PLINE.world=(skip,plain,B)=>{/* B: one from just before, only the poles are looked at anew */const W=B?{F:B.F,O:B.O,P:[]}:{F:[...LF].map(([id,F])=>({id,F,r:Math.hypot(F.w,F.h)*T/2+1.6})),O:[],P:[]};
-  if(!B)for(const k in state.items){const r=state.items[k];if(r.lot||r.y||!r.p||WEEDS.has(r.type)||ITEM_BY[r.type]?.over||r.type==='pine'&&!plain&&isWild(r)&&W.O.length>4000)continue;const z=r.type==='wreck';W.O.push([vec(r.p),z?2:/* a rocket's legs reach 1.46 m */BR[r.type]?BR[r.type][0]/2:radRec(r),k,z]);}
+  if(!B)for(const k in state.items){const r=state.items[k];if(r.lot||r.y||!r.p||natGives(r,0)/* 13zy-nature-aside */||ITEM_BY[r.type]?.over)continue;const z=r.type==='wreck';W.O.push([vec(r.p),z?2:/* a rocket's legs reach 1.46 m */BR[r.type]?BR[r.type][0]/2:radRec(r),k,z]);}
   const L=all();for(const k in L)if(k!==skip){for(const n of L[k].n)W.P.push(vec(n));for(const e of[L[k].a,L[k].b])if(e&&e.k!=='p')W.P.push(vec(e.p));}return W;};
 const nearTo=(W,m,r)=>({F:W.F.filter(q=>dst(q.F.c,m)<q.r+r),O:W.O.filter(q=>dst(q[0],m)<q[1]+r+1),P:W.P.filter(q=>dst(q,m)<r+1)});
 /* '' or what keeps a pole from standing at d */
@@ -90304,7 +90297,8 @@ const basic=(A,S,dt,K)=>{const v=Math.hypot(A.vx,A.vz),s=Math.sin(A.ph*2*PI),c=M
  if(g>.01){K.drop=mx(K.drop,.10+.010*Math.sin(t*6),g);K.w=mx(K.w,.20,g);K.lean+=.16*g;for(const i of[0,1]){const sd=i?1:-1,o=.03*Math.sin(t*(3.1+i)+i*2),up=A.hup||0,G={p:[sd*mx(.44,.30,up),mx(.72,1.38,up)+o,mx(.20,.34,up)],n:[sd*-.15,.1,1],d:[sd*mx(.75,.2,up),1,.1],v:HO()};K.h[i]=blend(K.h[i],G,g);}}
  if(A.has){const i=A.hand,sd=i?1:-1;if(A.hold){/* stands with the ball in both hands */K.ball=[sd*.07,.60+.01*Math.sin(t*2),.27];K.two=1;K.drop+=.03;}
   else{const h=mx(mx(.60,.66,run),.36,lo);K.dh=h;K.ball=null;/* the ball goes down beside him, ahead of him when he runs */const pr=A.prot||0;K.at=[sd*mx(.335,.30,run)*(1-.0*pr),0,mx(.17,.40,run)-.30*pr*(1-run)];K.drop+=.018+.065*lo;K.w+=.05*lo;K.lean+=.08*(1-run)+.10*lo;K.ub[1]+=sd*(.10-.22*pr);K.roll+=sd*-.03;
-   /* the other arm keeps the others off */const j=1-i,e=-sd,G={p:[e*mx(.33,.30,run),.68+.02*s,.20+.10*pr],n:[e*-.1,-.15,1],d:[e*-.75,.55,.45],v:HO()};K.h[j]=blend(K.h[j],G,Math.max(.75*(1-run),pr));}}};
+   /* the other arm: loose at his side, a little out for the balance, giving with every bounce; only when he shields the ball or somebody is right there does the forearm come up */
+   const j=1-i,e=-sd,nr=A.near||0,bo=Math.sin(A.db*2*PI),L={p:[e*(.355+.03*lo),.545+.018*bo+.05*lo,.085+.02*bo+.07*lo],n:[-e*.95,-.12,-.18],d:[e*.16,-.82,.42+.25*lo],v:HR()},G={p:[e*mx(.37,.33,run),.74+.02*s,.27],n:[e*.30,-.25,.9],d:[e*-.35,.50,.62],v:HO()};K.h[j]=blend(blend(K.h[j],L,1-run),G,Math.max(pr,.62*nr*(1-run*.5)));}}};
 const blend=(a,b,k)=>({p:a.p.map((x,n)=>mx(x,b.p[n],k)),n:a.n.map((x,n)=>mx(x,b.n[n],k)),d:a.d.map((x,n)=>mx(x,b.d[n],k)),v:k>.5?b.v:a.v,lock:0});
 /* ================= the ball in the hand ================= */
 BALP.ballAt=(A,o=V())=>toS(A,A.yaw+A.ry,A.bl,o);
@@ -90328,7 +90322,9 @@ BALP.pose=(A,S,dt)=>{dt=Math.min(dt,.05);A.t=(A.t||0)+dt;const K=KN(),P=A.P,v=Ma
  const bob=v>.3&&!air?-.018*Math.cos(A.ph*4*PI+.6)*ss(.4,3,v)*(1+ss(3,5,v)):0;
  /* the middle between his shoes carries him a little when he stands */P.hip[0]=0;P.hip[2]=0;P.hip[1]=.425+A.y-A.drop+bob;P.yaw=yw;P.lean=A.lean;P.roll=A.roll;P.sy=A.sy;P.ub[0]=A.ub[0];P.ub[1]=A.ub[1];P.ub[2]=A.ub[2];P.mouth=K.mouth;
  {/* leaning goes about his hips: they give way the other way */const q=A.lean*.10;P.hip[0]-=s*q;P.hip[2]-=c*q;}
- /* his head: to what he looks at, his body's turn and lean taken off */let hy=0,hp=.05;if(K.hd){hy=K.hd[0];hp=K.hd[1];}else if(A.look){const dx=A.look[0]-A.x,dz=A.look[2]-A.z,d=Math.hypot(dx,dz);hy=cl(nrm(Math.atan2(dx,dz)-yw)-A.ub[1],-1.15,1.15);hp=cl(-Math.atan2(A.look[1]-A.y-1.05,Math.max(.4,d)),-.75,.6)-A.lean-A.ub[0]*.6;}A.hd[0]=ez(A.hd[0],hy,10,dt);A.hd[1]=ez(A.hd[1],cl(hp,-.9,.7),12,dt);P.head[0]=A.hd[0];P.head[1]=-A.hd[1];/* the rig's + is up */
+ /* his head: to what he looks at, his body's turn and lean taken off */let hy=0,hp=.05;if(K.hd){hy=K.hd[0];hp=K.hd[1];}else if(A.look){const dx=A.look[0]-A.x,dz=A.look[2]-A.z,d=Math.hypot(dx,dz),q=nrm(Math.atan2(dx,dz)-yw);/* a neck turns so far and no further: what is behind him he lets go, he looks ahead; he takes it up again only when it's well in front (else his head would flick from one shoulder to the other) */const aq=Math.abs(q);if(A.hb?aq<1.75:aq<2.05)A.hb=0;else A.hb=1;const k=(A.hb?0:1-ss(1.45,2.05,aq))*ss(.25,.8,d);
+  hy=cl(q-A.ub[1],-.78,.78)*k;hp=mx(.04,cl(-Math.atan2(A.look[1]-A.y-1.05,Math.max(.9,d)),-.42,.38),k)-(A.lean+A.ub[0]*.6)*.75;}
+ /* it follows like a head, with weight: no jerks, never faster than a neck */{const go=(n,to,lim,w)=>{const h=A.hv||(A.hv=[0,0]),m=Math.max(1,Math.ceil(dt/.012)),e=dt/m;for(let z=0;z<m;z++){h[n]+=((to-A.hd[n])*w*w-h[n]*1.9*w)*e;h[n]=cl(h[n],-lim,lim);A.hd[n]+=h[n]*e;}};go(0,cl(hy,-.85,.85),6.5,11);go(1,cl(hp,-.48,.45),5,11);}P.head[0]=A.hd[0];P.head[1]=-A.hd[1];/* the rig's + is up */
  /* shoes */A.ft.forEach((f,i)=>{const F=P.feet[i],cy=Math.cos(f.yw+(i?.24:-.24)),sy=Math.sin(f.yw+(i?.24:-.24)),t=f.th||0;F.b.set(f.x-A.x,f.y,f.z-A.z);/* never further than the leg goes */const hx=(i?.12:-.12)*c,hz=-(i?.12:-.12)*s,dx=F.b.x-hx,dz=F.b.z-hz,dd=Math.hypot(dx,dz),m=.50;if(dd>m){F.b.x=hx+dx/dd*m;F.b.z=hz+dz/dd*m;F.b.y=Math.max(F.b.y,(dd-m)*.35);}F.t.set(sy*Math.cos(t),-Math.sin(t),cy*Math.cos(t));F.n.set(sy*Math.sin(t),Math.cos(t),cy*Math.sin(t));});
  /* ---- the ball and both hands ---- */
  const B=A.has;if(B){const i=A.hand,sd=i?1:-1;if(K.ball){/* held, carried */const q=K.ball,k=a&&a.snap?1:1-Math.exp(-dt*(K.rate||24));for(const n of[0,1,2])A.bl[n]=mx(A.bl[n],q[n],k);A.held=1;
@@ -90340,7 +90336,7 @@ BALP.pose=(A,S,dt)=>{dt=Math.min(dt,.05);A.t=(A.t||0)+dt;const K=KN(),P=A.P,v=Ma
    const hx=X?X[3]??bx:A.bl[0],hz=X?X[4]??bz:A.bl[2];K.h[ih]=onBall(u1<.30?A.bl:[hx,hyy,hz],nz(n),nz(d));A.arm=ih;}}
  P.hands=[0,1].map(i=>{const H=A.hn[i],G=K.h[i],lock=G.lock&&B,kk=1-Math.exp(-dt*(lock?(H.lk?60:26):hard?22:15));if(lock&&!H.lk){H.lt=(H.lt||0)+dt;if(H.lt>.09)H.lk=1;}else if(!lock){H.lk=0;H.lt=0;}
   H.p.x=mx(H.p.x,G.p[0],kk);H.p.y=mx(H.p.y,G.p[1],kk);H.p.z=mx(H.p.z,G.p[2],kk);const k2=1-Math.exp(-dt*(lock?30:14));H.n.x=mx(H.n.x,G.n[0],k2);H.n.y=mx(H.n.y,G.n[1],k2);H.n.z=mx(H.n.z,G.n[2],k2);H.d.x=mx(H.d.x,G.d[0],k2);H.d.y=mx(H.d.y,G.d[1],k2);H.d.z=mx(H.d.z,G.d[2],k2);
-  const q=H.P;rot(H.p,c,s,q.p);q.p.y+=A.y;rot(H.d,c,s,q.f).normalize();const N=rot(H.n,c,s,_n);N.addScaledVector(q.f,-N.dot(q.f));if(N.lengthSq()<1e-4)N.set(0,-1,0);N.normalize();/* palm n, fingers f → the thumb's side */if(i)q.u.crossVectors(N,q.f);else q.u.crossVectors(q.f,N);q.u.normalize();q.v=G.v||HO();{const up=ss(.85,1.2,G.p[1]),sd=i?1:-1,o=H.pl||(H.pl=V(sd*.8,-.55,-.6)),k=1-Math.exp(-dt*16);/* lifted: the elbow goes out in front of his big head, not through it */o.x=mx(o.x,sd*mx(.8,1,up),k);o.y=mx(o.y,mx(-.55,-.35,up),k);o.z=mx(o.z,mx(-.6,.75,up),k);rot(o,c,s,q.pole);};return q;});
+  const q=H.P;rot(H.p,c,s,q.p);q.p.y+=A.y;rot(H.d,c,s,q.f).normalize();const N=rot(H.n,c,s,_n);N.addScaledVector(q.f,-N.dot(q.f));if(N.lengthSq()<1e-4)N.set(0,-1,0);N.normalize();/* palm n, fingers f → the thumb's side */if(i)q.u.crossVectors(N,q.f);else q.u.crossVectors(q.f,N);q.u.normalize();q.v=G.v||HO();{const up=ss(.85,1.2,G.p[1]),sd=i?1:-1,o=H.pl||(H.pl=V(sd*.8,-.55,-.6)),k=1-Math.exp(-dt*16);/* lifted: the elbow goes out in front of his big head, not through it */o.x=mx(o.x,sd*mx(.62,1,up),k);o.y=mx(o.y,mx(-.45,-.35,up),k);o.z=mx(o.z,mx(-.85,.75,up),k);rot(o,c,s,q.pole);};return q;});
  return P;};
 const _n=V(),rot=(v,c,s,o)=>o.set(v.x*c+v.z*s,v.y,-v.x*s+v.z*c),nz=a=>{const l=Math.hypot(...a)||1;return a.map(x=>x/l);};BALP.nz=nz;
 /* his body into the world: T the avatar, g its group */
@@ -90424,10 +90420,13 @@ const run=(W,A,dt)=>{const w=A.want,a=A.act,S=W.S,sh=a&&(a.k==='shot'||a.k==='la
  else if(v>.8){ty=Math.atan2(A.vx,A.vz);tr=A.has?11:12;}else if(A.has&&H)ty=th;else if(!A.has&&!W.B.held||W.B.held!==A)ty=Math.atan2(W.B.p.x-A.x,W.B.p.z-A.z);
  const d=nrm(ty-A.yaw),m=tr*dt;A.yaw=nrm(A.yaw+(Math.abs(d)<m*.35?d:cl(d*Math.min(1,tr*dt),-m,m)));
  A.prot=ez(A.prot||0,w.prot&&A.has?1:0,10,dt);A.guard=ez(A.guard,A.guardOn&&!A.run?1:A.guardOn?.35:0,9,dt);A.hup=ez(A.hup||0,w.hup?1:0,12,dt);A.low=ez(A.low,A.has&&(w.prot||A.tight)?1:A.has&&A.run?.0:0,7,dt);
+ /* somebody close: the free arm comes up (-2body). Which hand: he dribbles with either one. Turning to one side he takes it over there, with somebody at that side he takes it away from him, standing he changes now and then */
+ if(A.has){const q=W.near(A,o=>o.team!==A.team);A.near=ez(A.near||0,q?ss(1.75,1.05,q[1]):0,6,dt);A.hT=(A.hT||0)+dt;if(!a&&!A.hold&&A.y<.01&&A.hT>.9&&BPL.move){const sdh=A.hand?1:-1;let to=0;if(q&&q[1]<1.5){const e=nrm(Math.atan2(q[0].x-A.x,q[0].z-A.z)-A.yaw);if(Math.abs(e)>.5&&Math.abs(e)<2.4&&Math.sign(e)===sdh&&!w.prot)to=1;}
+   else if(l>.2){const e=nrm(Math.atan2(w.x,w.z)-A.yaw);if(Math.abs(e)>.45&&Math.sign(e)!==sdh)to=1;}else if(!w.prot&&A.hT>A.hN)to=1;if(to&&BPL.move(W,A,'swap')){A.hT=0;A.hN=2.6+rnd(0,2);}}}else{A.hT=0;A.hN=A.hN||2.6;A.near=0;}
  /* what he looks at */const B=W.B;A.look=A.lookAt||(A.has?(H?[H.x,H.y,H.z]:null):[B.p.x,B.p.y,B.p.z]);if(a&&(a.k==='shot'&&a.rel))A.look=[B.p.x,B.p.y,B.p.z];};
 /* ================= shooting ================= */
 /* may something new begin while he does this? a catch: at once; a move: near its end */
-BPL.soft=A=>{const a=A.act,D=a&&BALP.ACT[a.k];return !a||!!D&&(D.soft||['cross','back','legs','hesi','stepb','spin'].includes(a.k)&&a.t>D.T*.72);};
+BPL.soft=A=>{const a=A.act,D=a&&BALP.ACT[a.k];return !a||!!D&&(D.soft||['cross','swap','back','legs','hesi','stepb','spin'].includes(a.k)&&a.t>D.T*.72);};
 BPL.dist=(A,H)=>hyp(A.x-H.x,A.z-H.z);
 /* how wide the green piece is, in seconds to both sides */
 BPL.win=(W,A,a)=>{const d=a.d,c=W.contest(A,a.H),e=W.m&&W.m.ease!=null&&!A.brain?W.m.ease:1;let w=.046*(1-.55*c)*(d>5?.80:d>3.4?.92:1.1)*(d>6.4?cl(1-(d-6.4)*.16,.2,1):1)*(A.sta<.2?.7:1)*(1-.35*(a.mv||0))*(a.bonus||1)*e;if(a.k==='lay')w*=1.35;return cl(w,.010,.085);};
@@ -90473,7 +90472,7 @@ BPL.start=(key,q={})=>{const r0=state.items[key];if(!r0||!fp||fp.hs||fp.inRocket
  const ball=objs.items.get(key),own=r0.type==='ballb',look=ballLook(r0),B=W.B,bm=BAL.mesh(look);scene.add(bm);if(own&&ball){const b=S.L(ball.getWorldPosition(V()));B.p.set(b[0],Math.max(r,b[1]+r),b[2]);ball.visible=false;}else{const H=W.hoopFor(me);B.p.set(H?H.x:0,H?H.y-.2:1,H?H.z:0);B.v.set(0,-1,0);}
  const c0={p:camera.position.clone(),q:camera.quaternion.clone(),f:camera.fov};document.body.classList.add('diving','ballOn');HS.on=1;HS.cam=null;keys.clear();
  const H=fp.hs=BPL.on={k:'ball',ph:'play',t:0,tt:0,S,W,me,key:k,own:own?key:null,o,rec,S0,c0,bm,look,K:new Set(),cam:{y:null,p:0,idle:9,d:1},snd:{},walk:0,st:{made:0,att:0,row:0,best:0,pts:0}};if(own)W.take(me,'pick');else BPL.fetch(W,me);fp.vy=0;fp.jy=0;
- W.on=(n,A,x)=>{if(H.ev)H.ev(n,A,x);if(H.match&&H.match.on)H.match.on(n,A,x);if(BPL.net)BPL.net(H,n,A,x);};H.ev=(n,A,x)=>solo(H,n,A,x);
+ W.on=(n,A,x)=>{if(n==='shot')H.lastShot=x.k==='dunk'||x.k==='lay'&&x.d<2?'near':'far';if(H.ev)H.ev(n,A,x);if(H.match&&H.match.on)H.match.on(n,A,x);if(BPL.net)BPL.net(H,n,A,x);};H.ev=(n,A,x)=>solo(H,n,A,x);
  audio();for(const n of['ballFloor','ballRim','ballNet','ballBoard'])for(const L of cueParse(CUE[n]))for(const f of L.f)smpLoad(f);if(JB.play&&0)jbStop();if(!document.pointerLockElement)lockPointer();if(BPL.open)BPL.open(H);return true;};
 BPL.leave=quick=>{const H=BPL.on;if(!H||H.gone)return;H.gone=1;const{S,W,me}=H;if(BPL.close)BPL.close(H);if(H.match){H.match.end&&H.match.end();H.match=null;}
  /* he goes on from here on his own feet; the ball bounces away */me.y=Math.max(0,me.y);S.W(me.x,me.y,me.z,_a);const l=_a.length();fp.p.copy(_a).divideScalar(l);fp.y=l-R;fp.vy=me.y>.05?-.5:0;S.W(me.x+Math.sin(me.yaw),0,me.z+Math.cos(me.yaw),_b).sub(_a);_b.addScaledVector(fp.p,-_b.dot(fp.p)).normalize();fp.f.copy(_b);fp.pitch=-.12;lastP.copy(fp.p);
@@ -90486,7 +90485,7 @@ BPL.rest=(L,o)=>{const rec=state.items[L.own],B=L.W.B;if(!rec||!rec.lot||CO.role
 const looseT=dt=>{for(const L of BPL.loose.slice()){L.t+=dt;L.W.step(Math.min(dt,.05));BAL.show(L.S,L.W.B,L.bm);const B=L.W.B;if(B.still>.5||L.t>7||!objs.items.get(L.S.key)){const k=L.own?0:1;if(k&&L.sc==null)L.sc=1;if(k){L.sc-=dt*4;L.bm.scale.setScalar(Math.max(.01,L.sc));if(L.sc>0)continue;}BPL.drop(L);}}};
 /* ================= every frame ================= */
 const tick=dt=>{const H=BPL.on,T=hsAv();if(!H)return;dt=Math.min(dt,.05);HS.film=1;if(!T||VIT.down||flight||fp.inRocket||!state.items[H.key]||!objs.items.get(H.key)){BPL.leave(1);return;}const{S,W,me}=H;const o=objs.items.get(H.key);if(o!==S.o)BPL.hookUp(S,o);
- H.t+=dt;H.tt+=dt;hsShow();if(BPL.warm)BPL.warm();if(H.input)H.input(H,dt);/* alone, a ball that fell through comes back to him */if(H.back>0&&!H.match&&(H.back-=dt)<=0){H.back=0;if(!W.B.held)BPL.fetch(W,me);}const sl=W.slow=H.slow||1,rep=H.rep&&BPL.repTick&&BPL.repTick(H,dt);/* the panel is open: the others wait */if(!rep&&BPL.netPre){BPL.netPre(H,dt);if(BPL.on!==H)return;}if(!rep&&!(H.menu&&H.match&&!BPL.netOn))W.step(dt*sl);if(BPL.on!==H)return;if(BPL.netPost)BPL.netPost(H,dt);if(BPL.rec&&!BPL.netOn)BPL.rec(H,dt);
+ H.t+=dt;H.tt+=dt;hsShow();if(BPL.warm)BPL.warm();if(H.input)H.input(H,dt);/* alone, a ball that fell through comes back to him */if(H.back>0&&!H.match&&!H.rep&&(H.back-=dt)<=0){H.back=0;if(!W.B.held)BPL.fetch(W,me);}const sl=W.slow=H.slow||1,rep=H.rep&&BPL.repTick&&BPL.repTick(H,dt);/* the panel is open: the others wait */if(!rep&&BPL.netPre){BPL.netPre(H,dt);if(BPL.on!==H)return;}if(!rep&&!(H.menu&&H.match&&!BPL.netOn))W.step(dt*sl);if(BPL.on!==H)return;if(BPL.netPost)BPL.netPost(H,dt);if(BPL.rec&&!BPL.netOn)BPL.rec(H,dt);
  const own=H.view==='eyes'&&!rep;if(!rep)for(const A of W.A){A.P.own=A===me&&own;if(A===me){BALP.draw(me,S,T,avatar,dt*sl);}else if(A.T&&A.P.hip)BALP.draw(A,S,A.T,A.g,dt*sl);}
  if(!rep)BAL.show(S,W.B,H.bm);/* where he really is, for everything else in the game */S.W(me.x,me.y,me.z,_a);const l=_a.length();fp.p.copy(_a).divideScalar(l);fp.y=l-R;S.W(me.x+Math.sin(me.yaw),me.y,me.z+Math.cos(me.yaw),_b).sub(_a);_b.addScaledVector(fp.p,-_b.dot(fp.p)).normalize();fp.f.copy(_b);lastP.copy(fp.p);
  selfNoHead(own);view(H,dt);if(BPL.frame)BPL.frame(H,dt);if(me.run)NEED.run=true;
@@ -90505,7 +90504,7 @@ const view=(H,dt)=>{const{S,W,me}=H,C=H.cam,B=W.B,vw=H.view=H.rep?'rep':pro().vi
  S.up(me.x,me.z,camera.up);if(C.shk>0){C.shk-=dt;const k=C.shk*.10;pos.x+=(Math.random()-.5)*k;pos.y+=(Math.random()-.5)*k;pos.z+=(Math.random()-.5)*k;}camera.position.copy(pos);camera.lookAt(look);if(vw!=='side'&&vw!=='eyes'&&vw!=='rep')camera.rotateX(-.02);
  if(H.vw!==vw){if(H.vw&&H.vw!=='rep'&&vw!=='rep')H.c0={...H.c0,p:H.lp.clone(),q:H.lq.clone()},H.bt=0;H.vw=vw;}H.bt=(H.bt||0)+dt;const u=ss(0,.7,H.bt);if(u<1){_q.copy(camera.quaternion);camera.position.lerpVectors(H.c0.p,camera.position.clone(),u);camera.quaternion.slerpQuaternions(H.c0.q,_q,u);}(H.lp=H.lp||V()).copy(camera.position);(H.lq=H.lq||new THREE.Quaternion()).copy(camera.quaternion);C.f=ez(C.f||camera.fov,f,6,dt);if(Math.abs(camera.fov-C.f)>.02){camera.fov=C.f;camera.updateProjectionMatrix();}};
 /* ================= alone ================= */
-const solo=(H,n,A,x)=>{if(H.match||A!==H.me)return;const q=H.st;if(n==='shot'){q.att++;H.say2=null;}else if(n==='in'){if(A!==H.me)return;q.made++;q.row++;q.best=Math.max(q.best,q.row);q.pts+=x.pts;H.back=.75;const P=pro();if(q.row>(P.row||0))P.row=q.row;BPL.word(x.q.k==='dunk'?(H.dunkName||'Dunk!'):x.clean?'Swish!':x.bank?'Bank!':x.pts===3?'Three!':'Good!',x.q.green);if(BPL.hud)BPL.hud(H);}
+const solo=(H,n,A,x)=>{if(H.match||A!==H.me)return;const q=H.st;if(n==='shot'){q.att++;H.say2=null;}else if(n==='in'){if(A!==H.me)return;q.made++;q.row++;q.best=Math.max(q.best,q.row);q.pts+=x.pts;H.back=.75;if(!BPL.netOn&&BPL.repOn(A,x.q.k==='dunk'))H.repIn=x.q.k==='dunk'?.65:.30;const P=pro();if(q.row>(P.row||0))P.row=q.row;BPL.word(x.q.k==='dunk'?(H.dunkName||'Dunk!'):x.clean?'Swish!':x.bank?'Bank!':x.pts===3?'Three!':'Good!',x.q.green);if(BPL.hud)BPL.hud(H);}
  else if(n==='miss'){q.row=0;if(BPL.hud)BPL.hud(H);}};
 BPL.word=(t,g)=>{const H=BPL.on;if(H)H.wd={t,g,n:(H.wd?H.wd.n:0)+1,at:performance.now()};};
 {const u0=hsUpdate;hsUpdate=function(dt){return fp.hs&&fp.hs.k==='ball'?tick(dt):u0(dt);};const s0=hsStop;hsStop=function(){if(BPL.on)BPL.leave(1);return s0();};const w0=lotCamWanted;lotCamWanted=function(){return BPL.on?false:w0();};}
@@ -90518,13 +90517,13 @@ queueMicrotask(()=>{for(const t of BALIT)POKE[t]=['Play basketball','',[],q=>{BP
    Mouse: left = shoot (hold, let go in the green), without the ball = reach for it · right = shield the ball, in defence hands up · moving it turns the view, the wheel brings it nearer.
    Keys only count while fp.hs.k is 'ball'; they are taken before the rest of the game sees them, so nothing else changes what its keys do. */
 {const on=()=>BPL.on,{cl}=BALP,pro=()=>BPL.pro(),K=(k,t)=>`<span>${MS[k]||`<kbd>${k}</kbd>`}${t}</span>`,MS={'Left mouse':'<kbd class="lc" aria-label="Left click"></kbd>','Right mouse':'<kbd class="rc" aria-label="Right click"></kbd>'},V=new THREE.Vector3();
-BPL.KEYS={ball:[['Left mouse','Shoot'],['WASD','Run'],['Shift','Sprint'],['Q','Crossover'],['E','Behind the back'],['X','Between the legs'],['R','Spin'],['V','Hesitate'],['C','Step back'],['Right mouse','Shield']],free:[['F','Ball to me'],['Space','Jump']],def:[['Right mouse','Guard'],['Left mouse','Steal'],['Space','Block'],['WASD','Run'],['Shift','Sprint']]};
+BPL.KEYS={ball:[['Left mouse','Shoot'],['WASD','Run'],['Shift','Sprint'],['Q','Crossover'],['E','Behind the back'],['X','Between the legs'],['R','Spin'],['Z','Other hand'],['V','Hesitate'],['C','Step back'],['Right mouse','Shield']],free:[['F','Ball to me'],['Space','Jump']],def:[['Right mouse','Guard'],['Left mouse','Steal'],['Space','Block'],['WASD','Run'],['Shift','Sprint']]};
 let el=null,M=null,sig='';const mk=()=>{el=document.createElement('div');el.id='ballH';el.innerHTML='<div class="bhM"><i></i><b></b><u></u></div><div class="bhA" hidden></div><div class="bhW"></div><div class="bhS"></div><div class="bhG"></div><div class="bhD"><div class="bhB"><i></i></div><div class="bhK"></div></div><div class="bhP" hidden></div>';document.body.appendChild(el);M={a:el.querySelector('.bhA'),m:el.querySelector('.bhM'),mi:el.querySelector('.bhM i'),mb:el.querySelector('.bhM b'),mu:el.querySelector('.bhM u'),w:el.querySelector('.bhW'),s:el.querySelector('.bhS'),b:el.querySelector('.bhB i'),bb:el.querySelector('.bhB'),k:el.querySelector('.bhK'),g:el.querySelector('.bhG'),p:el.querySelector('.bhP')};BPL.el=M;
  for(const n of['pointerdown','mousedown','mouseup','click','wheel','contextmenu'])M.p.addEventListener(n,e=>{e.stopPropagation();if(n==='contextmenu')e.preventDefault();});};
 BPL.open=H=>{if(!el)mk();el.hidden=false;sig='';M.w.className='bhW';M.m.className='bhM';BPL.hud(H);H.input=input;H.press={};};
 BPL.close=()=>{if(el)el.hidden=true;if(BPL.menuOff)BPL.menuOff();};
 BPL.hud=H=>{const q=H.st;M.s.hidden=!!H.match||!H.S.hoops.length;M.s.innerHTML=`<span>Made<b>${q.made}<small>/${q.att}</small></b></span><span>In a row<b>${q.row}</b></span><span>Best<b>${pro().row||0}</b></span>`;};
-const keysBar=H=>{const me=H.me,hide=pro().keys===0,c=!H.S.hoops.length?'solo':me.has?'ball':H.match?'def':'free',s=c+hide+(BPL.netOn?'n':'')+(H.match?H.match.hint||'m':'')+(H.S.K?'k':'')+pro().view;if(s===sig)return;sig=s;const L=hide?[]:c==='solo'?BPL.KEYS.ball.slice(1,9):BPL.KEYS[c].concat(c==='ball'&&(H.match?H.match.mates:BPL.netOn)?[['F','Pass']]:[]);
+const keysBar=H=>{const me=H.me,hide=pro().keys===0,c=!H.S.hoops.length?'solo':me.has?'ball':H.match?'def':'free',s=c+hide+(BPL.netOn?'n':'')+(H.match?H.match.hint||'m':'')+(H.S.K?'k':'')+pro().view;if(s===sig)return;sig=s;const L=hide?[]:c==='solo'?BPL.KEYS.ball.slice(1,10):BPL.KEYS[c].concat(c==='ball'&&(H.match?H.match.mates:BPL.netOn)?[['F','Pass']]:[]);
  M.k.innerHTML=L.map(([a,b])=>K(a,b)).join('')+(H.S.hoops.length&&BPL.menu?K('G',H.match?'Game':'Play a game'):'')+K('Tab','View')+K('H',hide?'Keys':'Hide')+K('Esc','Leave');};
 BPL.keysBar=()=>{sig='';};
 /* ================= what the keys do ================= */
@@ -90533,7 +90532,7 @@ const input=(H,dt)=>{const me=H.me,W=H.W,k=H.K,w=me.want,f=H.fwd||[0,-1],fx=f[0]
  /* pressed a moment too early: still counts */if(H.buf){if(H.tt-H.buf.t>.28)H.buf=null;else if(act(H,H.buf.k))H.buf=null;}};
 const act=(H,k)=>{const{W,me}=H;if(H.rep||H.menu||H.match&&H.match.freeze&&H.match.freeze(me))return true;if(k==='shoot'){if(!me.has)return false;if(!BPL.shoot(W,me))return false;if(!H.hold)BPL.letGo(W,me);return true;}if(k==='jump'){if(me.y>0||me.act&&me.act.k!=='steal')return false;me.act={k:'block',t:0,two:!W.B.held};BALP.jump(me,.40);me.sta=Math.max(0,me.sta-.05);if(BPL.onJump)BPL.onJump(W,me);return true;}if(k==='steal')return BPL.steal?BPL.steal(W,me):false;if(k==='pass')return H.match&&H.match.pass?H.match.pass(me):BPL.netMate?BPL.netMate(H):false;return BPL.move?BPL.move(W,me,k):true;};
 BPL.act=(H,k)=>{if(!act(H,k))H.buf={k,t:H.tt};};
-const MOVE={KeyQ:'cross',KeyE:'back',KeyX:'legs',KeyR:'spin',KeyV:'hesi',KeyC:'stepb'};
+const MOVE={KeyQ:'cross',KeyE:'back',KeyX:'legs',KeyR:'spin',KeyZ:'swap',KeyV:'hesi',KeyC:'stepb'};
 const down=(H,c)=>{if(c==='Escape'){KCesc=performance.now()+600;if(H.menu&&BPL.menuOff){BPL.menuOff();return;}BPL.leave();return;}if(H.menu){if(BPL.menuKey)BPL.menuKey(c);return;}if(H.rep&&H.rep.skip){H.rep.skip();return;}
  if(c==='Tab'){const L=BPL.VIEWS,p=pro();p.view=L[(L.indexOf(p.view)+1)%L.length];BPL.word({behind:'Behind him',side:'Court side',high:'From above',eyes:'His eyes'}[p.view],0);return;}if(c==='KeyH'){pro().keys=pro().keys===0?1:0;return;}if(c==='KeyG'){if(BPL.menu&&H.S.hoops.length)BPL.menu(H);return;}
  if(c==='Space'){H.hold=1;BPL.act(H,H.me.has?'shoot':'jump');return;}if(c==='KeyF'){if(H.me.has||H.match)BPL.act(H,'pass');else BPL.fetch(H.W,H.me);return;}if(MOVE[c]&&H.me.has)BPL.act(H,MOVE[c]);};
@@ -90558,60 +90557,82 @@ let wn=-1;BPL.frame=(H,dt)=>{const{me,W,S}=H;el.classList.toggle('rep',!!H.rep);
  if(H.match&&H.match.hud)H.match.hud(M);else if(M.g.innerHTML)M.g.innerHTML='';};
 }
 /* ---------- basketball: moves with the ball, dunks, reaching and blocking ----------
-   BPL.move(W,A,k): cross · back · legs · spin · hesi · stepb. Each is a row in BALP.ACT; the ball goes one round of the dribble on a path of its own (K.path(u,y) → [x, z, which hand has it, where that hand is]) and comes up in the other hand.
+   BPL.move(W,A,k): cross · swap (only the other hand) · back · legs · spin · hesi · stepb. Each is a row in BALP.ACT; the ball goes one round of the dribble on a path of its own (K.path(u,y) → [x, z, which hand has it, where that hand is]) and comes up in the other hand.
      What it's good for: a burst of speed (A.burst), a wider green piece for a shot right after it (A.bonT), and who guards him may be sent the wrong way (W.juke).
    BPL.dunk(W,A,H,d,v,to): sprinting at the basket he goes up for a dunk instead of a layup. Which one (DK): by where he comes from, how fast, and the move just before (spin → 360, legs → between the legs in the air). Key held: he hangs on the ring until it's let go.
      a = {tk when he jumps, ta how long till it's slammed, …}; the body's path is worked out from where the ring is, so the ball is really over it at a.tk+a.ta.
    BPL.steal(W,A), blocks: a hand that touches the ball. BPL.extra = what these do every frame (called by W.step after the body is posed). */
 {const PI=Math.PI,{ss,cl,mx,nrm,ACT,nz,onBall,toS}=BALP,hyp=Math.hypot,V=()=>new THREE.Vector3(),_a=V(),_b=V(),_c=V(),rnd=Math.random,O=()=>HANDS.open;
 const sd=A=>A.hand?1:-1,say=(W,n,A,g,r)=>BAL.say(W.S,n,{x:A.x,y:1,z:A.z},g,r);
-/* one round of the dribble from one hand to the other. a.p(u 0..1 from hand to hand) = [x,z] in the old hand's own sides */
-const round=(A,a,K,y0,T,p,dh)=>{const s=a.s,t=a.t;K.T=T;K.dh=dh;if(!a.on){a.on=1;A.skip=1;A.db=Math.min(A.db<.30?A.db:.22,.22);A.dhh=mx(A.dhh||dh,dh,.5);}
- if(a.sw)return;K.path=(u,y)=>{const q=ss(.24,1,u),e=cl((u-.30)/.70,0,1),[x,z]=p(u<.30?0:e);const to=u>.62?1:0;if(to){const E=p(1);return[s*x,z,a.h?0:1,s*E[0],E[1]];}const X=p(0);return[s*x,z,a.h,s*(u<.30?x:X[0]),u<.30?z:X[1]];};
- if(A.db>.93||a.t>T*.98){a.sw=1;A.hand=a.h?0:1;const E=p(1);A.da=[s*E[0],0,E[1]];K.path=null;A.db=.02;if(A.ev)A.ev('touch',A);}};
+/* one round of the dribble from one hand to the other, in T seconds. p(u 0..1 from hand to hand) = [x,z] in the old hand's own sides. The ball rides in the old hand until it lets go, the new hand is already down there, open to it, before it comes up */
+const round=(A,a,K,y0,T,p,dh)=>{const s=a.s;K.T=T;K.dh=dh;if(!a.on){a.on=1;A.skip=1;A.db=Math.min(A.db<.30?A.db:.10,.10);A.dhh=mx(A.dhh||dh,dh,.5);a.r0=a.t;}
+ if(a.sw)return;const o=a.h?0:1,E=p(1),q=ss(.05,.5,A.db);K.h[o]=mixH(K.h[o],{p:[s*(E[0]-.02),dh-.03-.05*(1-q),E[1]+.02],n:[s*.72,-.62,.05],d:[s*.10,-.25,1],v:O()},q);
+ K.path=(u,y)=>{const e=ss(0,1,cl((u-.26)/.72,0,1)),w=mx(cl((u-.26)/.72,0,1),e,.35),[x,z]=p(u<.26?0:w);if(u>.66)return[s*x,z,o,s*E[0],E[1]];const X=p(0),f=ss(.26,.55,u);/* the old hand pushes it over and follows it a little */return[s*x,z,a.h,s*(u<.26?x:mx(X[0],X[0]*.55,f)),u<.26?z:mx(X[1],X[1]+.06,f)];};
+ if(A.db>.94||a.t-a.r0>T*.97){a.sw=1;A.hand=o;A.da=[s*E[0],0,E[1]];K.path=null;A.db=.02;if(A.ev)A.ev('touch',A);}};
+const mixH=(a,b,k)=>({p:a.p.map((x,n)=>mx(x,b.p[n],k)),n:a.n.map((x,n)=>mx(x,b.n[n],k)),d:a.d.map((x,n)=>mx(x,b.d[n],k)),v:k>.5?b.v:a.v,lock:0});
 const low=(K,d,l)=>{K.drop+=d;K.lean+=l;};
-ACT.cross={T:.44,f(A,a,u,dt,K){const k=Math.sin(PI*cl(u*1.05,0,1)),s=a.s;round(A,a,K,0,.36,e=>[mx(.36,-.36,e),.34+.06*Math.sin(PI*e)],.42);low(K,.085*k,.16*k);K.roll+=-s*.16*Math.sin(PI*2*cl(u,0,1))*-1;K.ub[1]+=-s*.34*ss(.2,.7,u)*(1-ss(.8,1,u));K.w=.17;K.hd=null;}};
-ACT.legs={T:.50,f(A,a,u,dt,K){const k=Math.sin(PI*cl(u*1.04,0,1)),s=a.s;round(A,a,K,0,.42,e=>[mx(.33,-.33,e),mx(.20,-.02,Math.sin(PI*e))],.40);low(K,.11*k,.20*k);K.w=mx(.11,.15,k);/* the foot on the ball's side back, the other one forward: it goes through underneath */K.stag=s>0?[.24*k,-.26*k]:[-.26*k,.24*k];K.ub[1]+=-s*.22*k;}};
-ACT.back={T:.50,f(A,a,u,dt,K){const k=Math.sin(PI*cl(u*1.04,0,1)),s=a.s;round(A,a,K,0,.42,e=>[mx(.38,-.38,e)*(1),mx(.10,-.34,Math.sin(PI*Math.min(1,e*1.02)))],.46);low(K,.06*k,.05*k);K.ub[1]+=s*.42*ss(0,.35,u)*(1-ss(.45,.8,u))-s*.20*ss(.55,.85,u)*(1-ss(.85,1,u));K.ub[0]-=.06*k;K.w=.14;}};
-/* he turns his back to them and comes round on the other side; the ball stays close on his hand, then changes over */
-ACT.spin={T:.56,hard:1,f(A,a,u,dt,K){const s=a.s,e=ss(.04,.96,u);A.ry=s*2*PI*e;const k=Math.sin(PI*u);low(K,.07*k,.06);K.w=.13;K.feetTurn=1;const sw=u>.62;if(sw&&!a.sw){a.sw=1;A.hand=a.h?0:1;say(A.W,'ballHand',A,.8);}const S=sd(A),m=ss(.50,.74,u);K.ball=[s*mx(.27,-.27,m),.60-.05*k,mx(.20,.30,Math.sin(PI*m))];K.n=[-S*.75,.35,.35];K.d=[S*.1,-.3,1];K.rate=34;K.h[1-A.hand]={p:[-S*.34,.72,.16],n:[0,-.2,1],d:[-S*.8,.5,.4],v:O()};K.hd=[cl(s*(u<.55?.7:-.3),-1,1),.0];},end(A){A.ry=0;A.db=.10;}};
+/* the push off to the other side comes when the ball changes over, not with the key */
+const push=(W,A,a,u,at,p)=>{if(a.pu||u<at)return;a.pu=1;const c=Math.cos(A.yaw),z=Math.sin(A.yaw);A.vx+=-a.s*c*p;A.vz-=-a.s*z*p;A.burst=W.t+.75;say(W,'ballSqueak',A,.9);};
+/* crossover: he sells the one side first (shoulder, head and weight go there, the ball wide), sits down, snaps it low across in front of his knees and pushes off the outer foot */
+ACT.cross={T:.62,f(A,a,u,dt,K){const s=a.s,sell=ss(0,.26,u)*(1-ss(.30,.56,u)),go=ss(.36,.66,u)*(1-ss(.80,1,u)),sit=ss(.05,.36,u)*(1-ss(.66,1,u));round(A,a,K,0,.56,e=>[mx(.42,-.38,e),.30+.10*Math.sin(PI*e)-.04*(1-e)],.43);push(A.W,A,a,u,.40,2.0);
+ low(K,.100*sit,.15*sit+.04*go);K.roll+=s*.15*sell-s*.17*go;K.ub[1]+=s*.24*sell-s*.30*go;K.ub[2]+=s*.05*sell-s*.05*go;K.w=mx(.12,.20,sit);K.stag=s>0?[-.05*go,.10*sell]:[.10*sell,-.05*go];K.hd=[s*.30*sell-s*.12*go,.02-.10*sit];}};
+/* only from one hand into the other, no feint: standing, or when he turns to that side */
+ACT.swap={T:.50,soft:1,f(A,a,u,dt,K){const k=Math.sin(PI*u),s=a.s;round(A,a,K,0,.50,e=>[mx(.34,-.34,e),.30+.06*Math.sin(PI*e)],.50);low(K,.035*k,.05*k);K.ub[1]+=s*.10*ss(0,.3,u)*(1-ss(.35,.6,u))-s*.10*ss(.5,.8,u)*(1-ss(.85,1,u));K.roll+=s*.03*Math.cos(PI*u)*k;K.w=.14;}};
+ACT.legs={T:.64,f(A,a,u,dt,K){const k=Math.sin(PI*cl(u*1.04,0,1)),s=a.s;round(A,a,K,0,.56,e=>[mx(.34,-.34,e),mx(.20,-.02,Math.sin(PI*e))],.42);push(A.W,A,a,u,.50,1.2);low(K,.11*k,.18*k);K.w=mx(.11,.15,k);/* the foot on the ball's side back, the other one forward: it goes through underneath */K.stag=s>0?[.25*k,-.26*k]:[-.26*k,.25*k];K.ub[1]+=s*.12*ss(0,.3,u)*(1-ss(.35,.6,u))-s*.20*ss(.45,.75,u)*(1-ss(.8,1,u));K.hd=[0,-.02];}};
+ACT.back={T:.66,f(A,a,u,dt,K){const k=Math.sin(PI*cl(u*1.04,0,1)),s=a.s;round(A,a,K,0,.58,e=>[mx(.40,-.38,e),mx(.10,-.34,Math.sin(PI*Math.min(1,e*1.02)))],.48);push(A.W,A,a,u,.50,1.2);low(K,.06*k,.05*k);K.ub[1]+=s*.38*ss(0,.35,u)*(1-ss(.45,.8,u))-s*.18*ss(.55,.85,u)*(1-ss(.85,1,u));K.ub[0]-=.05*k;K.w=.14;K.hd=[-s*.22*k,-.02];}};
+/* spin: one hard bounce as he plants the inner foot, his back goes round against them with the ball pulled along on his hand, he drops it in front of him and the other hand has it. Once: then he has to dribble again (A.spT) */
+ACT.spin={T:.86,hard:1,f(A,a,u,dt,K){const s=a.s,e=ss(.20,.80,u);A.ry=s*2*PI*e;const k=ss(0,.22,u)*(1-ss(.72,1,u));low(K,.075*k,.10*k);K.w=.13;K.feetTurn=1;K.roll+=s*.07*Math.sin(PI*e);K.ub[1]+=s*.22*ss(.05,.24,u)*(1-ss(.34,.6,u));
+ if(u<.30){/* the bounce: out of his hand, on the floor, up again */if(!a.b0){a.b0=1;A.skip=1;A.db=Math.max(.16,Math.min(.30,A.db<.30?A.db:.16));}K.T=.30;K.dh=.52;K.at=[s*.30,0,.20];if(A.db<.16&&a.t>.12)a.c=1;}
+ if((u>=.30||a.c)&&u<.64){a.c=1;const m=ss(.30,.60,u);K.ball=[s*mx(.31,.25,m),mx(.54,.56,m)+.05*Math.sin(PI*m),mx(.16,.26,m)];/* his hand lies round the outside of it and pulls */K.n=[-s*.78,.10,mx(.40,.10,m)];K.d=[s*.05,-.25,1];K.rate=36;}
+ else if(u>=.64)round(A,a,K,0,.34,x=>[mx(.24,-.33,x),mx(.27,.24,x)],.52);
+ const j=a.sw?1-A.hand:a.h?0:1;if(u<.60)K.h[j]={p:[-s*.34,.66,.20],n:[s*.5,-.5,.6],d:[-s*.15,.1,1],v:O()};/* his eyes stay on them as long as they can, then lead the turn */K.hd=[s*(-.45*ss(.18,.36,u)*(1-ss(.38,.50,u))+.55*ss(.42,.56,u)*(1-ss(.66,.84,u))),.0];},end(A){A.ry=0;}};
 ACT.hesi={T:.42,f(A,a,u,dt,K){const k=Math.sin(PI*cl(u*1.1,0,1));K.drop=mx(K.drop,.0,k);K.lean=mx(K.lean,-.04,k);K.dh=.72;K.T=.52;K.ub[0]-=.06*k;K.h[1-A.hand]={p:[-sd(A)*.34,.80+.08*k,.22],n:[0,-.2,1],d:[-sd(A)*.5,1,.3],v:O()};}};
 ACT.stepb={T:.40,f(A,a,u,dt,K){const k=Math.sin(PI*u);K.drop+=.07*ss(.35,.7,u);K.lean+=.14*ss(.0,.3,u)*(1-ss(.5,1,u))-.05*k;K.dh=.50;K.T=.38;K.w=.15;K.stag=[-.04,.06];K.lift=.6;}};
 /* who guards him goes with the first step: the nearer and the faster, the easier fooled */
 const juke=(W,A,s,p)=>{for(const o of W.A){if(o===A||o.team===A.team||o.net||o.me||o.act&&o.act.k!=='steal')continue;const d=hyp(o.x-A.x,o.z-A.z);if(d>1.75)continue;if(rnd()<p*(o.fool??1)*(1.25-d*.35)){if(rnd()<.16*(o.fool??1)){o.act={k:'stumble',t:0};o.vx*=.3;o.vz*=.3;W.on('ankle',A,o);}else o.slow=W.t+.40;}}};
 BPL.juke=juke;
-const M={cross:{p:.55,bon:.5},legs:{p:.45,bon:.6},back:{p:.55,bon:.5},spin:{p:.65,bon:.4},hesi:{p:.5,bon:.55},stepb:{p:.6,bon:.95}};
-BPL.move=(W,A,k)=>{const q=A.act,D=q&&ACT[q.k];if(!M[k]||!A.has||A.y>.01||A.sta<.04||q&&!(D&&D.soft)&&!(M[q.k]&&q.t>(D.T*.72)))return false;const s=sd(A),a={k,t:0,s,h:A.hand},c=Math.cos(A.yaw),z=Math.sin(A.yaw),v=hyp(A.vx,A.vz);if(A.act)A.ry=0;A.hold=0;A.act=a;A.sta=Math.max(0,A.sta-.045);A.last=k;A.lastT=W.t+1.1;
- if(k==='cross'||k==='back'||k==='legs'){/* off to the other side */const p=k==='cross'?2.1:1.3;A.vx+=-s*c*p;A.vz-=-s*z*p;A.burst=W.t+.75;}
+const M={swap:{p:0,bon:0},cross:{p:.55,bon:.5},legs:{p:.45,bon:.6},back:{p:.55,bon:.5},spin:{p:.65,bon:.4},hesi:{p:.5,bon:.55},stepb:{p:.6,bon:.95}};
+BPL.move=(W,A,k)=>{const q=A.act,D=q&&ACT[q.k];if(!M[k]||!A.has||A.y>.01||A.sta<.04&&k!=='swap'||q&&!(D&&D.soft)&&!(M[q.k]&&q.t>(D.T*.72)))return false;/* not one spin after the other: he would be a top. And the same trick again only after the ball has been on the floor in between */if(k==='spin'&&(A.spT||0)>W.t)return false;if(k==='spin')A.spT=W.t+1.9;const s=sd(A),a={k,t:0,s,h:A.hand},c=Math.cos(A.yaw),z=Math.sin(A.yaw),v=hyp(A.vx,A.vz);if(A.act)A.ry=0;A.hold=0;A.act=a;if(k!=='swap'){A.sta=Math.max(0,A.sta-.045);A.last=k;A.lastT=W.t+1.25;}else{A.ry=0;return true;}
+ if(k==='cross'||k==='back'||k==='legs'){/* off to the other side: push, in the move itself */}
  else if(k==='spin'){A.burst=W.t+.85;say(W,'ballWhoosh',A,.5);}
  else if(k==='hesi'){A.slow=W.t+.20;A.burst=W.t+1.15;}
  else{const H=W.hoopFor(A);let dx=H?A.x-H.x:-z,dz=H?A.z-H.z:-c;const l=hyp(dx,dz)||1;A.vx=dx/l*3.5;A.vz=dz/l*3.5;a.lockV=1;a.face=H?Math.atan2(-dx,-dz):A.yaw;}
  A.bonT=W.t+(ACT[k].T+M[k].bon);if(W.wood_||1)say(W,'ballSqueak',A,.9);juke(W,A,s,M[k].p);W.on('move',A,k);return true;};
 /* ================= dunks ================= */
-const DK={two:'Slam dunk!',one:'Tomahawk!',mill:'Windmill!',rev:'Reverse!',s360:'360!',legs:'Between the legs!'};BPL.DK=DK;
+const DK={two:'Slam dunk!',one:'One-hand slam!',mill:'Windmill!',rev:'Reverse!',s360:'360!',legs:'Between the legs!',tom:'Tomahawk!',cradle:'Rock the cradle!',clutch:'Double clutch!',back:'Behind the back!',rmill:'Reverse windmill!',lib:'Statue of Liberty!',mill3:'360 windmill!'};BPL.DK=DK;
+/* in the air: [q, towards the ball's side, up, ahead] … ; the ball runs through them in one bow */
+const WAY={tom:[[0,0,.60,.26],[.30,0,1.42,.44],[.50,0,1.76,.10],[.68,0,1.62,-.36],[.84,0,1.84,.02],[1,0,1.62,.42]],
+ cradle:[[0,.16,.60,.26],[.20,-.20,.74,.38],[.42,.34,.58,.20],[.60,.52,.98,-.22],[.78,.36,1.62,-.14],[.90,.20,1.80,.16],[1,.10,1.62,.42]],
+ clutch:[[0,0,.60,.26],[.28,0,1.50,.42],[.40,0,1.46,.42],[.60,0,.58,.36],[.72,0,.80,.42],[.88,0,1.76,.30],[1,0,1.62,.42]],
+ back:[[0,.18,.60,.24],[.18,.44,.66,.02],[.36,0,.60,-.42],[.52,-.46,.70,-.06],[.70,-.44,1.24,.14],[.86,-.24,1.78,.18],[1,-.10,1.62,.42]],
+ lib:[[0,.14,.62,.26],[.26,.44,1.36,.10],[.45,.42,1.66,-.02],[.74,.40,1.70,-.06],[.88,.24,1.80,.18],[1,.10,1.62,.42]]};
+const way=(L,q)=>{let i=0;while(i<L.length-2&&q>L[i+1][0])i++;const a=L[Math.max(0,i-1)],b=L[i],c=L[i+1],d=L[Math.min(L.length-1,i+2)],t=cl((q-b[0])/(c[0]-b[0]),0,1),h=c[0]-b[0];return[1,2,3].map(n=>{const m0=(c[n]-a[n])/Math.max(.01,c[0]-a[0])*h*.8,m1=(d[n]-b[n])/Math.max(.01,d[0]-b[0])*h*.8,t2=t*t,t3=t2*t;return(2*t3-3*t2+1)*b[n]+(t3-2*t2+t)*m0+(3*t2-2*t3)*c[n]+(t3-t2)*m1;});};
+const BOTH=new Set(['two','rev','tom','clutch']),BACKW=new Set(['rev','rmill']);
 const G=()=>BAL.G,NECK=1.62;
 ACT.dunk={T:9,hard:1,f(A,a,u,dt,K,S){const t=a.t,s=a.s,tk=a.tk,ta=a.ta,k=a.kind;if(!a.in){if(t<tk){const r=Math.sin(PI*cl(t/tk,0,1));K.two=1;K.ball=[s*(.10-.18*r),.56,.25];K.rate=t<.1?24:40;K.drop=.05+.05*ss(tk*.5,tk,t);K.lean=.18;}
   else{const q=cl((t-tk)/ta,0,1),up=ss(0,.42,q),sl=ss(.70,1,q);let p;K.sy=1+.05*up;K.lean=-.10*up*(1-sl)+.10*sl;
    if(k==='two'){p=q<.45?[0,mx(.60,1.50,up),mx(.26,.34,up)]:[0,mx(1.50,1.70,ss(.42,.72,q)),mx(.34,.10,ss(.42,.72,q))];p=[0,mx(p[1],NECK,sl),mx(p[2],.42,sl)];K.two=1;K.sh=0;}
    else if(k==='rev'){A.ry=s*PI*ss(.08,.72,q);p=[0,mx(.60,1.66,up),mx(.26,.30,up)];p=[0,mx(p[1],NECK+.02,sl),mx(p[2],-.34,sl)];K.two=1;K.lean=-.14*sl;}
-   else if(k==='mill'){/* all the way round at his side */const w=mx(-.5,-2*PI+1.15,ss(.05,.97,q)),R1=mx(.42,.66,ss(0,.7,q));p=[s*mx(.24,.36,Math.sin(PI*q)),.94+R1*Math.sin(w),.06+R1*Math.cos(w)];p=[mx(p[0],s*.12,sl),mx(p[1],NECK,sl),mx(p[2],.42,sl)];K.two=q<.12?1:0;K.n=null;}
+   else if(k==='mill'||k==='rmill'||k==='mill3'){/* all the way round at his side; backwards, or while he turns once */if(k==='rmill')A.ry=s*PI*ss(.10,.80,q);if(k==='mill3')A.ry=s*2*PI*ss(.02,.84,q);const w=mx(-.5,-2*PI+1.15,ss(.05,.97,q)),R1=mx(.42,.66,ss(0,.7,q));p=[s*mx(.24,.36,Math.sin(PI*q)),.94+R1*Math.sin(w),.06+R1*Math.cos(w)];p=[mx(p[0],s*.12,sl),mx(p[1],NECK,sl),mx(p[2],k==='rmill'?-.34:.42,sl)];K.two=q<.12?1:0;K.n=null;}
+   else if(WAY[k]){const w=way(WAY[k],q);p=[s*w[0],w[1],w[2]];K.two=BOTH.has(k)||q<.10?1:0;if(k==='back'&&q>.38&&!a.ch){a.ch=1;A.hand=a.h?0:1;}if(k==='clutch')K.drop+=.03*Math.sin(PI*ss(.35,.8,q));if(k==='tom')K.lean=mx(-.16*ss(.25,.6,q),.14,sl);}
    else if(k==='legs'){/* up goes the knee, the ball under it into the other hand */const m=ss(.10,.48,q),o=a.h?1:-1;if(q>.34&&!a.ch){a.ch=1;A.hand=a.h?0:1;}p=[o*mx(.28,-.30,m),mx(.60,.40,Math.sin(PI*m)),mx(.26,.16,Math.sin(PI*m))];const n=ss(.46,.84,q);p=[mx(p[0],-o*.16,n),mx(p[1],1.66,n),mx(p[2],.30,n)];p=[p[0],mx(p[1],NECK,sl),mx(p[2],.42,sl)];}
    else{if(k==='s360')A.ry=s*2*PI*ss(.02,.84,q);const n=ss(.10,.60,q);p=[s*mx(.16,.40,n),mx(.62,1.48,n),mx(.26,-.10,n)];p=[mx(p[0],s*.10,sl),mx(p[1],NECK,sl),mx(p[2],.42,sl)];K.two=q<.14?1:0;}
    K.ball=p;K.rate=60;if(!K.two){const S1=sd(A),c=nz([p[0]-S1*.20,p[1]-.78,p[2]-.0]);K.n=sl>.3?[-S1*.05,-.55,.8]:c;K.d=sl>.3?[0,.6,1]:nz([S1*.1,1-.6*Math.abs(c[1]),.9]);K.h[1-A.hand]={p:[-S1*.40,mx(.72,1.02,up),.20],n:[0,-.6,.6],d:[-S1*.8,.3,.5],v:O()};}
-   const S1=sd(A);/* legs: one knee up, or both tucked, or wide */K.ft=k==='two'||k==='rev'?[[-.13,.10*up-.02,-.16*up,.8],[.13,.13*up,-.10*up,.75]]:k==='legs'&&q<.55?(a.h?[[-.11,.0,-.18,.8],[.16,.34*ss(0,.2,q),.36,.1]]:[[-.16,.34*ss(0,.2,q),.36,.1],[.11,0,-.18,.8]]):S1>0?[[-.13,.20*up,.16*up,.2],[.13,-.02,-.24*up,.95]]:[[-.13,-.02,-.24*up,.95],[.13,.20*up,.16*up,.2]];}}
- else if(a.hang){/* both hands (or the one) on the ring, his legs go on swinging */const q=t-a.in,w=Math.exp(-q*.9),sw=Math.sin(q*7.2)*.34*w;A.sw=sw;const S1=sd(A),b=k==='rev'?-1:1;const c=k==='two'||k==='rev'?[0,1]:[A.hand];for(const i of[0,1]){const e=i?1:-1;if(c.includes(i))K.h[i]={p:[e*.13,a.ry-A.y+.02,a.rz*b],n:[0,-.25,b],d:[0,-.35,b],v:HANDS.fist};else K.h[i]={p:[e*.40,.78,.08],n:[0,-1,0],d:[e,.3,.2],v:O()};}K.lean=-sw*.45;K.sy=1.07;K.ft=[[-.13,.02+.05*w,sw*1.0-.02,.5+sw],[.13,.06*w,sw*1.15-.05,.55+sw]];K.hd=[0,.15];K.mouth=2;}
- else{/* down */const q=t-(a.off||a.in),d=ss(0,.3,q);for(const i of[0,1]){const e=i?1:-1;K.h[i]={p:[e*mx(.20,.36,d),mx(1.45,.80,d),mx(.34,.16,d)],n:[0,-1,.2],d:[e*.5,.1,.8],v:O()};}K.drop=.03;K.ft=[[-.13,.02,.03,.35],[.13,.02,-.02,.4]];if(a.kind==='rev'||a.kind==='s360')A.ry=a.kind==='rev'?A.ry:0;}
- K.hd=K.hd||(k==='rev'&&!a.in?[0,-.5]:null);}};
+   const S1=sd(A);/* legs: one knee up, or both tucked, or wide */K.ft=k==='clutch'||k==='tom'?[[-.13,.20*Math.sin(PI*ss(.2,.95,q)),-.14*up,.85],[.13,.24*Math.sin(PI*ss(.2,.95,q)),-.08*up,.8]]:k==='lib'||k==='cradle'?(S1>0?[[-.12,.26*up,.20*up,.1],[.13,-.04,-.20*up,.95]]:[[-.13,-.04,-.20*up,.95],[.12,.26*up,.20*up,.1]]):k==='two'||k==='rev'?[[-.13,.10*up-.02,-.16*up,.8],[.13,.13*up,-.10*up,.75]]:k==='legs'&&q<.55?(a.h?[[-.11,.0,-.18,.8],[.16,.34*ss(0,.2,q),.36,.1]]:[[-.16,.34*ss(0,.2,q),.36,.1],[.11,0,-.18,.8]]):S1>0?[[-.13,.20*up,.16*up,.2],[.13,-.02,-.24*up,.95]]:[[-.13,-.02,-.24*up,.95],[.13,.20*up,.16*up,.2]];}}
+ else if(a.hang){/* both hands (or the one) on the ring, his legs go on swinging */const q=t-a.in,w=Math.exp(-q*.9),sw=Math.sin(q*7.2)*.34*w;A.sw=sw;const S1=sd(A),b=BACKW.has(k)?-1:1;const c=BOTH.has(k)?[0,1]:[A.hand];for(const i of[0,1]){const e=i?1:-1;if(c.includes(i))K.h[i]={p:[e*.13,a.ry-A.y+.02,a.rz*b],n:[0,-.25,b],d:[0,-.35,b],v:HANDS.fist};else K.h[i]={p:[e*.40,.78,.08],n:[0,-1,0],d:[e,.3,.2],v:O()};}K.lean=-sw*.45;K.sy=1.07;K.ft=[[-.13,.02+.05*w,sw*1.0-.02,.5+sw],[.13,.06*w,sw*1.15-.05,.55+sw]];K.hd=[0,.15];K.mouth=2;}
+ else{/* down */const q=t-(a.off||a.in),d=ss(0,.3,q);for(const i of[0,1]){const e=i?1:-1;K.h[i]={p:[e*mx(.20,.36,d),mx(1.45,.80,d),mx(.34,.16,d)],n:[0,-1,.2],d:[e*.5,.1,.8],v:O()};}K.drop=.03;K.ft=[[-.13,.02,.03,.35],[.13,.02,-.02,.4]];}
+ K.hd=K.hd||(BACKW.has(k)&&!a.in?[0,-.22]:a.in?[0,.10]:(k==='s360'||k==='mill3')?[s*.35*Math.sin(PI*cl((t-tk)/ta,0,1)),-.05]:[0,-.16*ss(tk,tk+ta*.5,t)]);}};
 BPL.dunk=(W,A,H,d,v,to)=>{if(A.skill&&A.nodunk||!A.run||to<2.0||d<.75||d>3.7||(A.z-H.z)*H.f<.05||A.sta<.12)return false;const ux=(A.x-H.x)/d,uz=(A.z-H.z)/d,side=Math.abs(ux)>.80;
  /* somebody stands right between him and it: a layup instead, unless he's just been shaken off */for(const o of W.A){if(o.team===A.team||o===A)continue;const p=(o.x-A.x)*-ux+(o.z-A.z)*-uz,q=Math.abs((o.x-A.x)*uz-(o.z-A.z)*ux);if(p>.1&&p<d&&q<.45&&(hyp(o.vx,o.vz)<2||p<1.0)&&!(o.slow>W.t))return false;}
- const lm=A.lastT>W.t?A.last:'';const pro_=A.skill==null||A.skill>=1;let k=lm==='spin'?'s360':lm==='legs'&&d>1.8?'legs':side?'rev':d>2.4&&rnd()<.5?'mill':rnd()<.5?'two':'one';if(!pro_&&(k==='s360'||k==='legs'||k==='mill'))k='one';
- const ta=k==='two'||k==='one'||k==='rev'?.42:.50,off=.43,X=H.x+ux*off,Z=H.z+uz*off,D=Math.max(0,d-off),sp=cl(v,3.6,6),run=Math.max(0,D-sp*ta*.92),tk=cl(run/sp,.16,.55),h=sd(A);
+ const lm=A.lastT>W.t?A.last:'',near=W.near(A,o=>o.team!==A.team),open=!near||near[1]>1.35,pro_=(A.skill==null||A.skill>=1)&&open;/* the move before it says which; somebody close by: only the quick ones. Never one of the last three again while there is another */let L=side?(pro_&&d>1.5?['rev','rmill','rev']:['rev']):!pro_||d<1.45?['two','one','tom']:lm==='spin'?['s360','mill3']:lm==='legs'?['legs']:lm==='back'?['back']:lm==='hesi'?['clutch','lib']:lm==='cross'?['cradle','mill','tom']:['tom','mill','cradle','clutch','lib','two','one','back','legs','s360'];
+ const LD=A.lastD||(A.lastD=[]),F=L.filter(k=>!LD.includes(k));if(F.length)L=F;if(BPL.DKF)L=[BPL.DKF];/* tests */const k=L[Math.floor(rnd()*L.length)];LD.push(k);if(LD.length>3)LD.shift();
+ const ta=k==='two'||k==='one'||k==='rev'?.42:k==='tom'?.50:.58,off=.43,X=H.x+ux*off,Z=H.z+uz*off,D=Math.max(0,d-off),sp=cl(v,3.6,6),run=Math.max(0,D-sp*ta*.92),tk=cl(run/sp,.16,.55),h=sd(A);
  const a=A.act={k:'dunk',kind:k,t:0,s:h,h:A.hand,H,d,tk,ta,X,Z,face:Math.atan2(-ux,-uz),turn:14,fly:1,x0:A.x,z0:A.z};a.vx=(X-A.x)/(tk+ta);a.vz=(Z-A.z)/(tk+ta);A.hold=0;A.sta=Math.max(0,A.sta-.10);say(W,'ballWhoosh',A,.7);W.on('dunk0',A,a);return true;};
 const dunk=(W,A,a,dt)=>{const H=a.H,B=W.B,t=a.t;
  if(!a.in){A.vx=a.vx;A.vz=a.vz;if(!a.j&&t>=a.tk){a.j=1;/* as high as it takes to have the ball over the ring */const up=H.y+.20-NECK,ta=a.ta,q=ta*1.0;a.g=2*up/(q*q)/G();A.vy=2*up/q;A.y=.02;say(W,'ballStep',A,1.2);say(W,'ballWhoosh',A,1);}
   if(!A.has){/* somebody had it off him */a.in=a.off=t;a.fly=0;a.g=1;A.ry=0;return;}
   if(t>=a.tk+a.ta){a.in=t;/* down through it */B.p.set(H.x+(A.x-H.x)*.10,H.y+.09,H.z+(A.z-H.z)*.10);const q=B.p.clone();W.free(_a.set(0,-4.8,0),_b.set(0,0,0));B.p.copy(q);B.by=A;B.shot={A,d:a.d,three:false,H,green:true,e:0,con:0,k:'dunk',kind:a.kind};if(BPL.on)BPL.on.dunkName=DK[a.kind];W.on('shot',A,B.shot);H.bv+=6.5;BAL.say(W.S,'ballDunk',H,1);W.on('dunk',A,a);
-   a.kind==='s360'&&(A.ry=0);/* does he hold on? as long as the key is down; the computer: when it likes */a.hang=(A.brain?rnd()<.45:!a.up||A.net)?1:0;a.ry=H.y;a.rz=.43-BAL.RR;a.stop=A.brain?t+.3+rnd()*.5:t+1.6;if(a.hang){a.yh=H.y-1.52;a.hv=A.vy;A.vy=0;a.g=0;a.vx=a.vz=0;A.vx=A.vz=0;}else{a.g=1;A.vy=Math.min(A.vy,0);A.vx*=.25;A.vz*=.25;a.off=t;}}
+   (a.kind==='s360'||a.kind==='mill3')&&(A.ry=0);/* does he hold on? as long as the key is down; the computer: when it likes */a.hang=(A.brain?rnd()<.45:!a.up||A.net)?1:0;a.ry=H.y;a.rz=.43-BAL.RR;a.stop=A.brain?t+.3+rnd()*.5:t+1.6;if(a.hang){a.yh=H.y-1.52;a.hv=A.vy;A.vy=0;a.g=0;a.vx=a.vz=0;A.vx=A.vz=0;}else{a.g=1;A.vy=Math.min(A.vy,0);A.vx*=.25;A.vz*=.25;a.off=t;}}
   return;}
  if(a.hang){const q=t-a.in;A.vx=A.vz=0;A.vy=0;a.g=0;/* lets himself down to the length of his arms, then hangs with the ring */const y=H.y-1.50-.04*ss(0,.25,q)-Math.max(0,H.bend)*.20;A.y=mx(A.y,y,1-Math.exp(-14*dt));H.pull=.16;const kx=(H.x+(A.x-H.x)/(hyp(A.x-H.x,A.z-H.z)||1)*.43),kz=(H.z+(A.z-H.z)/(hyp(A.x-H.x,A.z-H.z)||1)*.43);A.x=mx(A.x,kx,.2);A.z=mx(A.z,kz,.2);if(q>.18&&(a.up||t>a.stop)||H.part&&q>1.6){a.hang=0;a.off=t;a.g=1;H.pull=0;H.bv-=1.5;BAL.say(W.S,'ballRim',H,.6,.8);}return;}
  H.pull=0;if(A.y<=0&&t-(a.off||a.in)>.05){A.act=null;A.yaw=nrm(A.yaw+A.ry);A.ry=0;a.face=null;}};
@@ -90660,15 +90681,15 @@ BPL.match=(H,q)=>{if(H.match)H.match.end();const{W,S,me}=H,n=q.n,full=!!(q.full&
  const at=(h,r,a)=>{let x=h.x+Math.sin(a)*r,z=h.z+h.f*Math.cos(a)*r;if(K){x=cl(x,-K.hw+.5,K.hw-.5);z=cl(z,K.z0+.5,K.z1-.5);}return[x,z];};M.at=at;M.far=(C.r3||5)+.55;
  const places=()=>{for(const t of[0,1]){M.T[t].forEach((A,i)=>{const off=t===M.pos,h=off?M.hoop(A):M.own(A),a=[0,-.95,.95][i];if(full&&M.fresh){/* from their own end */const o=M.own(M.T[M.pos][0]),h2=M.hoop(M.T[M.pos][0]),dz=Math.sign(h2.z-o.z);A.sp=off?[[0,-2.4,2.4][i],o.z+dz*(i?3.4:1.4)]:[[0,-2,2][i],h2.z-dz*(6.2-(i?1:0))];}else A.sp=at(h,off?M.far:M.far-1.35,a);});}};
  M.set=(pos,w)=>{M.sn++;if(w&&BPL.netWord)BPL.netWord(M,pos,w);M.pos=pos;M.ph='set';M.t=0;M.sc=24;M.clr=true;M.fresh=full;places();W.free(_a.set(0,0,0));W.B.shot=null;W.B.pass=null;for(const A of W.A){A.noT=0;A.cd=0;if(A.act&&A.act.k!=='yes'&&A.act.k!=='no'&&!(A.act.k==='dunk'&&A.y>.02))A.act=null;}W.B.stuck=1;W.B.p.set(0,-9,0);if(w)BPL.word(w,0);};
- M.freeze=()=>M.ph!=='live';M.canTake=()=>M.ph==='live';
+ M.freeze=()=>M.ph!=='live'&&M.ph!=='dead';/* after a basket he may run about */M.canTake=()=>M.ph==='live';
  M.turn=(t,w)=>{if(M.ph!=='live'||M.mir)return;cue('ballWhistle');M.set(t,w);};
- M.pre=dt=>{M.t+=dt;const B=W.B;if(M.ph==='set'){let all=true;for(const A of W.A){if(!A.sp)continue;const dx=A.sp[0]-A.x,dz=A.sp[1]-A.z,d=hyp(dx,dz);if(A.net){if(d>.6)all=false;continue;}A.want.run=d>1.2;A.want.prot=0;A.guardOn=false;const k=d>.14?cl(d/.8,.25,1)/d:0;A.want.x=dx*k;A.want.z=dz*k;if(d>.3)all=false;A.look=null;if(A.y<.01&&M.t>1.9&&d>.25){/* who is still on the way comes along faster */A.x+=dx*Math.min(1,dt*5);A.z+=dz*Math.min(1,dt*5);}}
-   if(M.mir)return;if((all&&M.t>.9)||M.t>2.8){const A=M.T[M.pos][0];/* check: the ball is thrown to him */M.ph='live';M.t=0;B.stuck=0;const o=M.T[1-M.pos][0];if(full){const ow=M.own(A);B.p.set(A.x,1.2,A.z+Math.sign(ow.z-A.z)*.5);}else BALP.toS(o,[0,.85,.4],B.p);B.v.set(0,0,0);B.held=null;W.take(A,'catch');cue('ballCheck');for(const a of W.A){a.want.x=a.want.z=0;a.th=.15+rnd()*.3;a.pl=null;}}return;}
+ M.pre=dt=>{M.t+=dt;const B=W.B;if(M.ph==='set'){let all=true;for(const A of W.A){if(!A.sp)continue;const dx=A.sp[0]-A.x,dz=A.sp[1]-A.z,d=hyp(dx,dz);if(A.net){if(d>.6)all=false;continue;}A.want.run=d>1.2;A.want.prot=0;A.guardOn=false;const k=d>.14?cl(d/.8,.25,1)/d:0;A.want.x=dx*k;A.want.z=dz*k;if(d>.3)all=false;A.look=null;if(A.y<.01&&M.t>1.1&&d>.25){/* who is still on the way comes along faster */A.x+=dx*Math.min(1,dt*5);A.z+=dz*Math.min(1,dt*5);}}
+   if(M.mir)return;if((all&&M.t>.6)||M.t>2.0){const A=M.T[M.pos][0];/* check: the ball is thrown to him */M.ph='live';M.t=0;B.stuck=0;const o=M.T[1-M.pos][0];if(full){const ow=M.own(A);B.p.set(A.x,1.2,A.z+Math.sign(ow.z-A.z)*.5);}else BALP.toS(o,[0,.85,.4],B.p);B.v.set(0,0,0);B.held=null;W.take(A,'catch');cue('ballCheck');for(const a of W.A){a.want.x=a.want.z=0;a.th=.15+rnd()*.3;a.pl=null;}}return;}
   if(M.ph==='live'&&M.mir){M.sc=Math.max(0,M.sc-dt);if(full)M.clk=Math.max(0,M.clk-dt);return;}if(M.ph==='live'){const A=B.held;/* the clocks */if(full){const c0=M.clk;M.clk-=dt;if(Math.ceil(M.clk)<Math.ceil(c0)&&M.clk<5&&M.clk>0)cue('ballCheck');if(M.clk<=0&&!B.shot){fin();return;}}if(!B.shot)M.sc-=dt;if(M.sc<=0){M.turn(1-M.pos,'24 seconds');return;}
    /* over the line */if(K){const p=A?A:B.p,o=A?.08:.14,low=A?A.y<.02:B.p.y<BAL.r+.06;if(low&&(Math.abs(p.x)>K.hw+o||p.z<K.z0-o||p.z>K.z1+o)){const t=A?A.team:(B.last?B.last.team:0);M.turn(1-t,'Out');return;}}else if(hyp(B.p.x-h0.x,B.p.z-h0.z)>9.5){M.turn(1-(B.last?B.last.team:0),'Out');return;}
    if(A&&!full&&!M.clr&&BPL.three(S,A.x,A.z,h0)){M.clr=true;}
    /* nobody gets it: rolled under something */if(!A&&B.still>2.5)M.turn(1-(B.last?B.last.team:0),'Out');}
-  else if(M.ph==='dead'){for(const A of W.A){if(A.brain||A.me){A.want.x=A.want.z=0;A.guardOn=false;A.man=null;}}if(M.t>(M.wait||1.5)&&!H.rep&&!M.mir)M.set(M.next);}};
+  else if(M.ph==='dead'){for(const A of W.A){if(A.brain){A.want.x=A.want.z=0;A.guardOn=false;A.man=null;}}if(M.t>(M.wait||1.5)&&!H.rep&&!(H.repIn>0)&&!M.mir)M.set(M.next);}};
  const fin=()=>{if(M.pts[0]===M.pts[1]){M.clk=60;M.ot++;cue('ballHorn');BPL.word('One more minute',0);M.set(rnd()<.5?0:1);return;}M.over();};
  M.over=()=>{M.ph='end';M.t=0;const w=M.pts[my]>M.pts[1-my];cue(full?'ballHorn':'ballWhistle');if(w)cue('ballWon');BPL.word(w?'You win!':'You lose!',w?1:0);const P=BPL.pro();P.w=P.w||[0,0,0];if(w&&(!M.q.ros||M.q.alone))P.w[M.lv]=(P.w[M.lv]||0)+1;saveProfile();for(const A of W.A)if(!A.net&&!(A.y>.02)){A.act={k:(A.team===my)===w?'yes':'no',t:0,both:1,T:1.6};A.want.x=A.want.z=0;}if(M.onOver)M.onOver(w);setTimeout(()=>{if(BPL.on===H&&H.match===M)BPL.menu(H);},1800);};
  M.inWord=(t,p,clean,kind)=>BPL.word(kind?(BPL.DK[kind]||'Dunk!'):t===my?(p===3?(full?'Three!':'Two!'):clean?'Swish!':'Good!'):(p===3&&full?'Three':'Basket'),t===my?1:0);
@@ -90681,12 +90702,12 @@ BPL.match=(H,q)=>{if(H.match)H.match.end();const{W,S,me}=H,n=q.n,full=!!(q.full&
   else if(ev==='shot'){x.ok=M.ph==='live'&&(full||M.clr);}
   else if(ev==='in'){if(M.ph!=='live')return;const t=full?S.hoops.indexOf(x.H):A.team,p=full?x.pts:x.pts-1;if(x.q&&x.q.ok===false){M.turn(1-A.team,'Take it back first');return;}M.pts[t]+=p;if(A.team===t){A.st.p+=p;if(A.from&&A.from!==A&&x.q.k)A.from.st.a++;}
    const win=!full&&M.pts[t]>=M.to,dk=x.q.k==='dunk';M.inWord(t,x.pts,x.clean,dk?x.q.kind||'two':'');M.lastIn=[t,x.pts,dk?x.q.kind||'two':'',x.clean?1:0];M.next=full?1-t:1-t;
-   if(win||full&&M.clk<=0){if(win)M.over();else fin();return;}M.ph='dead';M.t=0;M.wait=dk?1.0:1.35;if(!A.act&&!A.net)A.act={k:'yes',t:0};if(dk&&!BPL.netOn){M.repIn=.75;}}};
+   if(win||full&&M.clk<=0){if(win)M.over();else fin();return;}M.ph='dead';M.t=0;M.wait=dk?1.0:1.35;if(!A.act&&!A.net)A.act={k:'yes',t:0};if(!BPL.netOn&&BPL.repOn(A,dk))H.repIn=dk?.70:.35;}};
  M.pass=A=>{if(A.has){const T=mate(M,W,A,A===me?H:null);if(!T)return true;return BPL.pass(W,A,T);}const h=W.B.held;if(h&&h.team===A.team&&h!==A&&h.brain){if(BPL.pass(W,h,A)){return true;}return false;}return true;};{const p0=M.pass;M.pass=A=>{if(M.mir&&!A.has){BPL.netAsk();return true;}return p0(A);};}
  M.camYaw=(A,ty)=>{const B=W.B,mine=M.pos===my||M.ph!=='live';if(mine)return ty;const h=M.own(A),dx=B.p.x-h.x,dz=B.p.z-h.z;if(hyp(dx,dz)<1.3||B.p.y<0)return H.cam.y??ty;return Math.atan2(dx,dz);};
  M.hup=A=>{const o=W.B.held;return !!(o&&o.act&&['shot','fake','lay'].includes(o.act.k));};
  M.hud=E=>{const c=M.ph==='live'||M.ph==='set'?Math.ceil(M.sc):'',s=[M.pts[0],M.pts[1],full?clock(M.clk):'',c,M.pos,M.clr].join();if(s===M.hs)return;M.hs=s;E.g.innerHTML=`<div class="t ${my?'b':'a'}${M.pos===my?' on':''}"><em>You</em><b>${M.pts[my]}</b></div><div class="c">${full?`<b>${clock(M.clk)}</b>`:`<b>to ${M.to}</b>`}<i class="${M.sc<6?'lo':''}">${c===''?'–':c}</i></div><div class="t ${my?'a':'b'}${M.pos!==my?' on':''}"><b>${M.pts[1-my]}</b><em>Them</em></div>`;};
- M.end=()=>{for(const A of W.A.slice())if(A!==me&&!A.keepIn){if(A.bd)giveBack(A.bd);const i=W.A.indexOf(A);if(i>=0)W.A.splice(i,1);if(W.B.held===A){W.B.held=null;}}H.rep=null;W.m=null;H.match=null;me.team=0;const B=W.B;if(B.stuck||B.p.y<0){B.stuck=0;B.p.set(me.x,1,me.z);B.v.set(0,0,0);}B.shot=null;BPL.keysBar();if(BPL.el)BPL.el.g.innerHTML='';BPL.hud(H);};
+ M.end=()=>{H.repIn=0;for(const A of W.A.slice())if(A!==me&&!A.keepIn){if(A.bd)giveBack(A.bd);const i=W.A.indexOf(A);if(i>=0)W.A.splice(i,1);if(W.B.held===A){W.B.held=null;}}H.rep=null;W.m=null;H.match=null;me.team=0;const B=W.B;if(B.stuck||B.p.y<0){B.stuck=0;B.p.set(me.x,1,me.z);B.v.set(0,0,0);}B.shot=null;BPL.keysBar();if(BPL.el)BPL.el.g.innerHTML='';BPL.hud(H);};
  H.match=W.m=M;if(M.mir){W.B.shot=W.B.pass=null;}else M.set(M.pos);BPL.keysBar();BPL.hud(H);cue('ballWhistle');if(!M.mir)BPL.word(M.pos===my?'Your ball':'Their ball',0);return M;};
 const esc=s=>String(s).replace(/[<>&"]/g,c=>'&#'+c.charCodeAt(0)+';');
 /* the best one to throw it to: free, and for the player the one he's pushing towards */
@@ -90739,18 +90760,19 @@ const N3=(a,v)=>a.push(v.x,v.y,v.z),pack=A=>{const P=A.P,a=[A.x,A.z,P.hip[0],P.h
 const unpack=(A,F0,F1,k,Q)=>{const a=F0[0],b=F1[0];let i=0;const n=()=>{const v=mx(a[i],b[i],k);i++;return v;},v=o=>{o.set(n(),n(),n());};Q.x=n();Q.z=n();const P=Q.P;P.hip=[n(),n(),n()];P.yaw=a[i]+nrm(b[i]-a[i])*k;i++;P.lean=n();P.roll=n();P.sy=n();P.ub=[n(),n(),n()];P.head=[n(),n()];for(const h of P.hands){v(h.p);v(h.u);v(h.f);v(h.pole);}for(const f of P.feet){v(f.b);v(f.n);v(f.t);}P.hands[0].v=F0[1];P.hands[1].v=F0[2];P.mouth=F0[3];};
 const mkQ=()=>({x:0,z:0,P:{free:1,own:false,sy:1,hands:[0,1].map(()=>({p:V(),u:V(),f:V(),pole:V(),v:null,w:1})),feet:[0,1].map(()=>({b:V(),n:V(),t:V(),out:.30,ku:.25,kz:1,bend:.09}))}});
 BPL.pack=pack;BPL.unpack=(A,F0,F1,k,Q)=>unpack(A,F0,F1,k,Q);BPL.mkQ=mkQ;
-BPL.rec=(H,dt)=>{const M=H.match;if(!M||H.rep)return;const R_=M.rec=M.rec||[];if((M.rt=(M.rt||0)+dt)>=1/31){const B=H.W.B,F={d:M.rt,b:[B.p.x,B.p.y,B.p.z],q:B.q.clone(),hb:H.W.S.hoops.map(h=>h.bend),A:H.W.A.map(A=>[A,pack(A)])};M.rt=0;R_.push(F);while(R_.length>100)R_.shift();}
- if(M.repIn>0&&(M.repIn-=dt)<=0){const B=H.W.B,L=[];for(let i=R_.length-1,t=0;i>=0&&t<1.75;i--){L.unshift(R_[i]);t+=R_[i].d;}if(L.length<12||L[0].A.length!==H.W.A.length)return;const A=B.by||H.me,h=M.hoop(A),/* from the side he doesn't come from */x0=(L[0].A.find(q=>q[0]===A)||[0,[[h.x]]])[1],s=x0&&x0[0][0]>h.x?-1:1;H.rep={L,t:0,T:L.reduce((a,f)=>a+f.d,0),Q:new Map(),h,A,f:46,skip(){H.rep=null;},cam(H,dt,p,l){const S=H.S,k=H.rep.t/H.rep.T,a=s*mx(1.25,.95,k),r=mx(5.2,3.9,k);S.W(h.x+Math.sin(a)*r,mx(1.9,1.6,k),h.z+h.f*Math.cos(a)*r,p);S.W(mx(H.rep.bx??h.x,h.x,.5),mx(1.25,1.65,k),mx(H.rep.bz??h.z,h.z,.5),l);}};cue('ballWhoosh');}};
+/* which ones: profile.ball.g.rp 2 every basket of his own and everybody's dunks · 1 dunks · 0 none */BPL.repOn=(A,dk)=>{const v=P0().rp;return v===2?dk||!!A&&A===BPL.on?.me:v===1&&dk;};
+BPL.rec=(H,dt)=>{const M=H;if(H.rep)return;const R_=M.rbuf=M.rbuf||[];if((M.rt=(M.rt||0)+dt)>=1/31){const B=H.W.B,F={d:M.rt,b:[B.p.x,B.p.y,B.p.z],q:B.q.clone(),hb:H.W.S.hoops.map(h=>h.bend),A:H.W.A.map(A=>[A,pack(A)])};M.rt=0;R_.push(F);while(R_.length>100)R_.shift();}
+ if(M.repIn>0&&(M.repIn-=dt)<=0){M.repIn=0;const B=H.W.B,dk=H.lastShot!=='far',L=[];for(let i=R_.length-1,t=0;i>=0&&t<(dk?1.75:2.3);i--){L.unshift(R_[i]);t+=R_[i].d;}if(L.length<12||L[0].A.length!==H.W.A.length)return;const A=B.by||H.me,h=H.W.hoopFor(A),/* from the side he doesn't come from */x0=(L[0].A.find(q=>q[0]===A)||[0,[[h.x]]])[1],s=x0&&x0[0][0]>h.x?-1:1;/* a shot from further out: from the side, him and the basket in one picture */const X0=x0&&!dk?x0[0]:null,D=X0?hyp(X0[0]-h.x,X0[1]-h.z):0;H.rep={far:!dk,L,t:0,T:L.reduce((a,f)=>a+f.d,0),Q:new Map(),h,A,f:46,skip(){H.rep=null;},cam(H,dt,p,l){const S=H.S,k=H.rep.t/H.rep.T;if(X0){const mxx=mx(X0[0],h.x,.5),mz=mx(X0[1],h.z,.5),nx=-(h.z-X0[1])/D,nz=(h.x-X0[0])/D,sg=nx*-Math.sign(mxx||1)>0?1:-1,r=3.1+D*.62;S.W(mxx+nx*sg*r,1.75,mz+nz*sg*r,p);S.W(mx(mxx,H.rep.bx??mxx,.35),1.35,mx(mz,H.rep.bz??mz,.35),l);return;}const a=s*mx(1.25,.95,k),r=mx(5.2,3.9,k);S.W(h.x+Math.sin(a)*r,mx(1.9,1.6,k),h.z+h.f*Math.cos(a)*r,p);S.W(mx(H.rep.bx??h.x,h.x,.5),mx(1.25,1.65,k),mx(H.rep.bz??h.z,h.z,.5),l);}};cue('ballWhoosh');}};
 /* draws the kept frames instead of the game; true while it runs */
-BPL.repTick=(H,dt)=>{const r=H.rep;if(!r)return false;if(!r.L)return false;const k0=r.t/r.T;r.t+=dt*(k0>.35&&k0<.86?.32:.62);if(r.t>=r.T){H.rep=null;return false;}let t=r.t,i=0;while(i<r.L.length-2&&t>r.L[i+1].d){t-=r.L[i+1].d;i++;}const F=r.L[i],G=r.L[i+1],k=cl(t/Math.max(G.d,.001),0,1),S=H.S;
+BPL.repTick=(H,dt)=>{const r=H.rep;if(!r)return false;if(!r.L)return false;const k0=r.t/r.T;r.t+=dt*(r.far?.85:k0>.35&&k0<.86?.40:.80);if(r.t>=r.T){H.rep=null;return false;}let t=r.t,i=0;while(i<r.L.length-2&&t>r.L[i+1].d){t-=r.L[i+1].d;i++;}const F=r.L[i],G=r.L[i+1],k=cl(t/Math.max(G.d,.001),0,1),S=H.S;
  F.A.forEach(([A,p],j)=>{const g=G.A[j];if(!p||!g||!g[1]||g[0]!==A)return;let Q=r.Q.get(A);if(!Q)r.Q.set(A,Q=mkQ());unpack(A,p,g[1],k,Q);const T=A===H.me?hsAv():A.T;if(T)BALP.draw(Q,S,T,A===H.me?avatar:A.g,dt*.4);});
  const B={p:_a.set(mx(F.b[0],G.b[0],k),mx(F.b[1],G.b[1],k),mx(F.b[2],G.b[2],k)),q:F.q.clone().slerp(G.q,k)};r.bx=B.p.x;r.bz=B.p.z;BAL.show(S,B,H.bm);S.hoops.forEach((h,j)=>{if(h.part){h.part.rotation.x=h.f*cl(mx(F.hb[j],G.hb[j],k),-.2,.6);h.part.updateMatrix();h.part.updateWorldMatrix(true,true);h.bw=1;}});return true;};
 /* ================= the panel (G) ================= */
-const P0=()=>{const p=BPL.pro();p.g=p.g&&typeof p.g==='object'?p.g:{};const g=p.g;if(![1,2,3].includes(g.n))g.n=1;if(![0,1,2].includes(g.lv))g.lv=1;if(![11,21].includes(g.to))g.to=11;if(![2,4,6].includes(g.min))g.min=4;if(g.full==null)g.full=1;return g;};
+const P0=()=>{const p=BPL.pro();p.g=p.g&&typeof p.g==='object'?p.g:{};const g=p.g;if(![1,2,3].includes(g.n))g.n=1;if(![0,1,2].includes(g.lv))g.lv=1;if(![11,21].includes(g.to))g.to=11;if(![2,4,6].includes(g.min))g.min=4;if(g.full==null)g.full=1;if(![0,1,2].includes(g.rp))g.rp=2;return g;};
 const seg=(k,v,L)=>`<div class="sg">${L.map(([x,t])=>`<button data-k="${k}" data-v="${x}"${x===v?' class="on"':''}>${t}</button>`).join('')}</div>`;
 BPL.menu=H=>{const E=BPL.el,M=H.match;if(!E||H.menu)return;H.menu=1;H.K.clear();H.rb=0;const draw=()=>{const g=P0(),two=H.S.hoops.length>1,fl=two&&!!g.full,o=H.match&&H.match.ph==='end'?H.match:null,w=BPL.pro().w||[0,0,0];
   E.p.innerHTML=(o?`<h3>${o.pts[o.my]>o.pts[1-o.my]?'You win':'You lose'} <b>${o.pts[o.my]} : ${o.pts[1-o.my]}</b></h3><table><tr><th></th><th>Points</th><th>Rebounds</th><th>Assists</th><th>Steals</th><th>Blocks</th></tr>${o.all.map(A=>`<tr class="t${A.team}"><td>${esc(A.nm)}</td><td>${A.st.p}</td><td>${A.st.r}</td><td>${A.st.a}</td><td>${A.st.s}</td><td>${A.st.b}</td></tr>`).join('')}</table>`:`<h3>Play a game</h3>`)
-   +(BPL.netRow?BPL.netRow(H):'')+(two?`<label>Court</label>${seg('full',fl?1:0,[[1,'Whole court'],[0,'One basket']])}`:'')+`<label>Players</label>${seg('n',g.n,[[1,'1 v 1'],[2,'2 v 2'],[3,'3 v 3']])}`+(fl?`<label>Minutes</label>${seg('min',g.min,[[2,'2'],[4,'4'],[6,'6']])}`:`<label>Play to</label>${seg('to',g.to,[[11,'11'],[21,'21']])}`)+`<label>Level</label>${seg('lv',g.lv,LV.map((l,i)=>[i,l.n]))}<small>Won: ${LV.map((l,i)=>l.n+' '+(w[i]||0)).join(' · ')}</small><div class="bt"><button data-go="1" class="go">${o?'Play again':H.match?'Start over':'Play'}</button>${H.match&&!o?'<button data-go="2">End game</button>':''}<button data-go="0">${H.match&&!o?'Back':'Shoot around'}</button></div>`;
+   +(BPL.netRow?BPL.netRow(H):'')+(two?`<label>Court</label>${seg('full',fl?1:0,[[1,'Whole court'],[0,'One basket']])}`:'')+`<label>Players</label>${seg('n',g.n,[[1,'1 v 1'],[2,'2 v 2'],[3,'3 v 3']])}`+(fl?`<label>Minutes</label>${seg('min',g.min,[[2,'2'],[4,'4'],[6,'6']])}`:`<label>Play to</label>${seg('to',g.to,[[11,'11'],[21,'21']])}`)+`<label>Level</label>${seg('lv',g.lv,LV.map((l,i)=>[i,l.n]))}<label>Replays</label>${seg('rp',g.rp,[[2,'My baskets'],[1,'Dunks'],[0,'Off']])}<small>Won: ${LV.map((l,i)=>l.n+' '+(w[i]||0)).join(' · ')}</small><div class="bt"><button data-go="1" class="go">${o?'Play again':H.match?'Start over':'Play'}</button>${H.match&&!o?'<button data-go="2">End game</button>':''}<button data-go="0">${H.match&&!o?'Back':'Shoot around'}</button></div>`;
   for(const b of E.p.querySelectorAll('button'))b.onclick=()=>{try{cue('uiTick'in CUE?'uiTick':'ballCheck');}catch(e){}if(b.dataset.k){P0()[b.dataset.k]=+b.dataset.v;saveProfile();draw();return;}const go=+b.dataset.go;if(go===0&&H.match&&H.match.ph==='end'||go===2)(BPL.endGame||(H=>H.match.end()))(H);BPL.menuOff();if(go===1)BPL.play(H);else if(!H.match&&!H.W.B.held)BPL.fetch(H.W,H.me);};};H.menuDraw=draw;draw();E.p.hidden=false;if(document.pointerLockElement)document.exitPointerLock();};
 BPL.play=H=>{const g=P0(),fl=H.S.hoops.length>1&&!!g.full,q={n:g.n,lv:g.lv,full:fl,to:fl?g.min:g.to};if(BPL.netPlay&&BPL.netPlay(H,q))return;BPL.match(H,q);};
 BPL.menuOff=()=>{const H=BPL.on;if(BPL.el)BPL.el.p.hidden=true;if(!H||!H.menu)return;H.menu=0;H.mo=H.t;if(!H.gone&&!document.pointerLockElement)lockPointer();};
@@ -90861,10 +90883,10 @@ BMN.work=(P,now)=>{again(P);work(P,now);};BMN.over=()=>hovC&&hovC.b.isConnected&
 /* ---- cards ---- */
 BMN.price=e=>{const x=e.kind==='item'&&e.x||ITEM_BY[(/^item:(.+)/.exec(e.act||'')||[])[1]];return e.price;};
 /* L = entries into el; keeps the cards that are there already */
-BMN.cards=(el,L,o={})=>{const key=L.map(picKey).join(',')+'|'+(o.big||'');if(el._k!==key){el._k=key;for(const c of el._c||[]){c.P.used=0;c.P.draw=null;}el.textContent='';el._c=L.map((e,i)=>{const b=document.createElement('div'),P=BMN.pic(e);b.className='bmC';b.innerHTML=`<button class="bmB" type="button"><canvas width="${PIC_W}" height="${PIC_H}"></canvas><b>${esc(e.name)}</b><i></i></button>`;const cv=b.querySelector('canvas'),x=cv.getContext('2d'),c={b,P,cv,x,e,i};P.used=1;P.e.model=P.e.model||e.model;
-      c.draw=()=>{x.clearRect(0,0,PIC_W,PIC_H);x.drawImage(P.cv,0,0);};P.draw=c.draw;if(P.n||P.flat===2)c.draw();b._c=c;el.appendChild(b);return c;});if(BMN.top){el.scrollTop=0;el.scrollLeft=0;BMN.top=0;}}
+BMN.cards=(el,L,o={})=>{const key=L.map(e=>(e.head?'#':'')+picKey(e)).join(',')+'|'+(o.big||'');if(el._k!==key){el._k=key;for(const c of el._c||[]){c.P.used=0;c.P.draw=null;}el.textContent='';el._c=L.map((e,i)=>{const b=document.createElement('div'),P=BMN.pic(e);b.className='bmC';b.innerHTML=`<button class="bmB" type="button"><canvas width="${PIC_W}" height="${PIC_H}"></canvas><b>${esc(e.name)}</b><i></i></button>`;const cv=b.querySelector('canvas'),x=cv.getContext('2d'),c={b,P,cv,x,e,i};P.used=1;P.e.model=P.e.model||e.model;
+      c.draw=()=>{x.clearRect(0,0,PIC_W,PIC_H);x.drawImage(P.cv,0,0);};P.draw=c.draw;if(P.n||P.flat===2)c.draw();b._c=c;/* a line over a group of cards (-3kin) */if(e.head){c.h=document.createElement('h4');c.h.className='bmK';el.appendChild(c.h);}el.appendChild(b);return c;});if(BMN.top){el.scrollTop=0;el.scrollLeft=0;BMN.top=0;}}
   else for(const c of el._c)if(c.P.draw!==c.draw){/* another of the three menus showed the same pictures in between */c.P.draw=c.draw;c.P.used=1;if(c.P.n||c.P.flat===2)c.draw();}
-  el._c.forEach((c,i)=>{const e=c.e=L[i],B=c.b;B.classList.toggle('on',!!e.on);const n=B.querySelector('i'),poor=!CREATIVE&&/^(item|door|win):/.test(e.act||'')&&ITEM_PRICE(e)>(state.credits||0)&&!stored(e.act.split(':')[1]);B.classList.toggle('poor',poor&&e.sell==null);if(n.textContent!==(e.price||''))n.textContent=e.price||'';
+  el._c.forEach((c,i)=>{const e=c.e=L[i],B=c.b;B.classList.toggle('on',!!e.on);B.classList.toggle('lock',!!e.lock);if(c.h&&e.head){const t=`<b>${esc(e.head.n)}</b>${e.head.t?`<span>${esc(e.head.t)}</span>`:''}`;if(c.h._t!==t)c.h.innerHTML=c.h._t=t;}const n=B.querySelector('i'),poor=!CREATIVE&&/^(item|door|win):/.test(e.act||'')&&ITEM_PRICE(e)>(state.credits||0)&&!stored(e.act.split(':')[1]);B.classList.toggle('poor',poor&&e.sell==null);if(n.textContent!==(e.price||''))n.textContent=e.price||'';
     const s=(e.sub||'')+'',q=B.querySelector('em');if(s&&!q){const m=document.createElement('em');m.textContent=s;B.firstChild.appendChild(m);}else if(q&&q.textContent!==s)s?q.textContent=s:q.remove();
     const S=e.sell!=null?(e.apart&&!CREATIVE?'Take apart':'Sell ₵'+fmt(e.sellP)):'',z=B.querySelector('.bmS');if(S&&!z){const t=document.createElement('button');t.className='bmS';t.type='button';t.dataset.act='sell:'+e.sell;t.textContent=S;B.appendChild(t);}else if(z&&z.textContent!==S)z.textContent=S;B.firstChild.setAttribute('aria-pressed',!!e.on);});
   el._see=1;};
@@ -90920,7 +90942,7 @@ BMN.headPaint=(r,V)=>{const h=r.querySelector('h3');if(h&&h.textContent!==V.titl
   const H=r.querySelector('.bmH'),key=V.chips.map(c=>c.name+(c.on?'*':'')).join('|')+V.opts;if(H._k!==key){H._k=key;const x=H.scrollLeft,same=H._n===V.chips.map(c=>c.name).join();H._n=V.chips.map(c=>c.name).join();H.innerHTML=V.opts;for(const c of V.chips){const b=document.createElement('button');b.textContent=c.name;b.className=c.on?'on':'';if(c.go)b._go=c.go;else b.dataset.act=c.act;H.appendChild(b);}H.hidden=!H.childNodes.length;H.scrollLeft=same?x:0;}
   const E_=r.querySelector('.bmE');E_.hidden=!V.em;E_.textContent=V.em;};
 /* what glows: in his hand, or open on the right */
-const isOn=to=>{const[k,a,b]=to.split(':'),A=BMN.at;if(k==='i')return tool==='item'&&itemType===a;if(k==='t')return BMN.holds(a);if(k==='c')return A.k==='cat'&&A.cat===a;return(A.k==='room'||A.k==='cat')&&A.cat===a&&A.room===b&&tool!=='item'||b==='doors'&&tool==='door'&&!beltFence()||b==='windows'&&tool==='window';};
+const isOn=to=>{const[k,a,b]=to.split(':'),A=BMN.at;if(A.k==='kin'&&A.to===to)return true;if(k==='i')return tool==='item'&&itemType===a;if(k==='t')return BMN.holds(a);if(k==='c')return A.k==='cat'&&A.cat===a;return(A.k==='room'||A.k==='cat')&&A.cat===a&&A.room===b&&tool!=='item'||b==='doors'&&tool==='door'&&!beltFence()||b==='windows'&&tool==='window';};
 function name(){const o=el.querySelector('.bmN');if(!hot){if(noLot()){o.innerHTML='<b>Lot</b>';o.classList.add('on');return;}o.textContent='';o.classList.remove('on');return;}const to=hot.dataset.to,n=hot.dataset.n||hot.title||hot.getAttribute('aria-label'),[k,a]=to.split(':'),x=k==='i'&&ITEM_BY[a],open=BMN.open(to);
   o.innerHTML=`<b>${esc(x?x.name:n)}</b>${open&&x?`<i>${CREATIVE?'Free':'₵'+fmt(x.price||0)}</i>`:''}${open?'':'<em>Locked</em>'}`;o.classList.add('on');}
 /* the list goes with the picture: what isn't in this one gives way to its first room */
@@ -91145,6 +91167,33 @@ BMN.V.desk={paint,in:(A,c,id)=>roomsOf(RAIL.find(q=>q[0]===A.id)).some(q=>q.cat=
 /* the numbers: his shelf; with the mouse on a card, they put the card there */
 keysFirst(e=>{if(e.type!=='keydown'||fp||BMN.kind()!=='desk'||!pan||pan.hidden||e.ctrlKey||e.altKey||e.metaKey||!$('menuWrap').hidden||e.target.closest?.('input,textarea,select'))return;const i=KEYS.indexOf(e.code);if(i<0)return;e.preventDefault();e.stopImmediatePropagation();const c=BMN.over();if(c&&actOf(c.e)&&pan.contains(c.b)){putSlot(i,actOf(c.e));toast(`${c.e.name} · key ${(i+1)%10}`,true);}else useSlot(i);});
 }
+/* ---------- the house menu: every type of the thing that was clicked, with all its styles (13zy-bmenu-3kin) ----------
+   (the user's wish of 2 Jan 2027.) A click on a thing in the drawn house takes it in hand as before, and the cards show what there is of it: for each type a line (name, price, how many in storage) and under it a card for every style.
+   Chips over the cards: All, and each type alone. BMN.at = {k:'kin', to, cat, room, sub}: to = what was clicked ('i:bed', 'r:house:windows'), sub = one type.
+   KIN: things of the same kind that are items of their own ('i:tvset' → the wall television too); what isn't in it is its only type. ROOMS: rooms that are one kind of thing (windows, mirrors, pillars ...); a real room (Kitchen) shows its things as ever.
+   A card of a style: act 'item:bed' as any, with e.sty = the style's id; BMN.pick keeps that style for the thing (styKeep, 12w8b) and takes it in hand, looking as on its picture. Only when the house is the chosen menu. Test: tools/build/kin.js. */
+{
+const KIN=['mlampf mlampt mlampa','clight cspot ledceil','tvset tvwall','jukebox recplayer radio musbox','chair barstool bench','sofa2 sofa','kcounter kcounter1','bathtub','wardrobe stdrawer','nightstand stdrawer','cupboard stcab','bench chair','pine gtree pltree','gtree pine pltree','flowers pldrift plrose plgrass plring','campfire fireplace','chicken coop turkey cow bull','coop chicken','table pabuffet','microwave coffeemaker','stove hood','bathmat rug'].map(s=>s.split(' ')),
+ ROOMS=new Set('windows stairs pillars chimneys mirrors paintings houseplants gardenplants fountains lights storage cars rockets road party sports'.split(' '));
+const all=()=>{const m=new Map();for(const[c]of BCATS)for(const r of BMN.rooms(c))for(const e of r.list)if(!m.has(e.x.id))m.set(e.x.id,e);return m;};
+/* the types, as entries of the rooms */
+const types=A=>{const[k,a,b]=A.to.split(':'),M=all();if(k==='r'){const r=BMN.rooms(a).find(q=>q.id===b);return r?r.list:[];}
+  return(KIN.find(l=>l[0]===a)||KIN.find(l=>l.includes(a))||[a]).filter((v,i,l)=>l.indexOf(v)===i).sort((p,q)=>(q===a)-(p===a)).map(id=>M.get(id)).filter(Boolean);};
+const held=e=>e.kind==='item'?tool==='item'&&itemType===e.x.id:e.kind==='win'?tool==='window'&&windowType===e.x.id:tool==='door'&&doorType===e.x.id;
+const cardsOf=e=>{const x=e.x,E=entryOf(e),n=stored(x.id),head={n:x.name,t:[E.price,n?`${n} in storage`:''].filter(Boolean).join(' · ')};if(!x.sty||x.sty.styles.length<2)return[{...E,sub:E.sub}];
+  const L=styLast(x),on=held(e);return x.sty.styles.map((s,i)=>{const cur=s.id===L.s,ok=styOpen(s),rec=cur?styNew(x):{type:x.id,lk:{s:s.id}};return{...E,key:E.act+'~'+s.id,sty:s.id,name:s.name||x.name,price:ok?E.price:'',sub:ok?'':styWhy(s).replace(/^./,c=>c.toUpperCase()),lock:!ok,look:JSON.stringify(rec.lk||0),model:()=>x.make(rec),on:on&&cur,head:i?null:head};});};
+const v0=BMN.view;BMN.view=()=>{const A=BMN.at;if(A.k!=='kin')return v0();const T=types(A),one=T.find(e=>e.x.id===A.sub),[k,a]=A.to.split(':');
+  const title=k==='r'?BMN.rooms(a).find(r=>r.id===A.room)?.name||'':T[0]?.x.name||'',chips=T.length>1?[{go:{...A,sub:null},name:'All',on:!one},...T.map(e=>({go:{...A,sub:e.x.id},name:e.x.name,on:e===one}))]:[];
+  const cards=(one?[one]:T).flatMap(cardsOf);/* plain things after one with styles: a line of their own, or they'd look like its styles */cards.forEach((c,i)=>{if(!c.sty&&i&&cards[i-1].sty)c.head={n:T.length>1?'More':'',t:''};});return{title,chips,cards,opts:'',em:cards.length?'':'Nothing here yet'};};
+const g0=BMN.go;BMN.go=(at,quiet)=>{if(at.k==='kin'){BELT.cat=at.cat;BELT.room=at.room;BELT.sub=null;BELT.view='cat';BELT.home=null;}g0(at,quiet);};
+const t0=BMN.to;BMN.to=to=>{const[k,a,b]=to.split(':');if(BMN.kind()!=='house'||!BMN.open(to))return t0(to);
+  if(k==='r'&&ROOMS.has(b)&&BMN.rooms(a).find(r=>r.id===b)?.list.some(e=>e.x.sty)){if(tool!=='look'&&tool!=='pick')setTool('look');BMN.go({k:'kin',to,cat:a,room:b,sub:null});return;}
+  if(k==='i'){const r=BMN.roomOf(a),e=r&&all().get(a);if(e){const was=held(e),A=BMN.at;/* clicked again: out of his hand, the list stays */BMN.go({k:'kin',to,cat:r.cat,room:r.room,sub:null},1);if(!(was&&!(A.k==='kin'&&A.to===to)))BMN.pick(entryOf(e));return;}}
+  return t0(to);};
+const p0=BMN.pick;BMN.pick=e=>{if(!e.sty)return p0(e);const m=/^(item|win):(.+)/.exec(e.act),x=m[1]==='item'?ITEM_BY[m[2]]:WIN_BY[m[2]],s=x.sty.by[e.sty];if(!styOpen(s)){toast(styWhy(s).replace(/^./,c=>c.toUpperCase()));return;}
+  const h=m[1]==='item'?tool==='item'&&itemType===x.id:tool==='window'&&windowType===x.id;if(h&&e.on){setTool('look');return;}STY.take=null;if(styLast(x).s!==e.sty)styKeep(x,styLook(x,{type:x.id,lk:{s:e.sty}}));
+  if(h){hoverKey='~';updateHover();cue('tap');renderTray();}else p0({...e,sty:null,on:false});};
+}
 /* ---------- putting down cars and road things without a fight ----------
    def.weeds = flowers, sticks and pebbles don't stop it: freeOk(…,weeds) (04) lets it stand there and weedsOut(rec) (called where a thing is put down, 06) takes them away in the same undo step.
    Any thing that can't stand somewhere out in the open says why beside the mouse (whyNot → walTag, 12wa5), not only after a click.
@@ -91155,13 +91204,13 @@ var weedsOut,roadSnap;
 {
 /* (some of them are defined in files after this one) */queueMicrotask(()=>{for(const id of['beetle','racestart','racegate','racecone','carramp','roadsign','roadlight','roadblock',/* fields and farm animals too: a new planet has a tuft every few steps, a first field fitted nowhere */...Object.keys(SEED_T),'apple','banana','cocoa','chicken','cow','bull','turkey','beehive'])if(ITEM_BY[id])ITEM_BY[id].weeds=1;});
 const v=new THREE.Vector3();
-weedsOut=rec=>{const d=new THREE.Vector3(...rec.p),r=styRad(rec)*(rec.sz||1);for(const[k,it]of Object.entries(state.items))if(!it.lot&&!it.y&&it!==rec&&WEEDS.has(it.type)&&v.set(...it.p).distanceTo(d)*R<r+radRec(it)-.05){delete state.items[k];removeObj('items',k);}};
+weedsOut=rec=>{const d=new THREE.Vector3(...rec.p),r=styRad(rec)*(rec.sz||1);for(const[k,it]of Object.entries(state.items))if(!it.lot&&!it.y&&it!==rec&&WEEDS.has(it.type)&&v.set(...it.p).distanceTo(d)*R<r+radRec(it)-.05&&NTA.put(k,it)/* they step aside (13zy-nature-aside) */)removeObj('items',k);};
 const NAME={pine:'A tree',boulder:'A rock',wreck:'Your rocket',wplant:'A plant',stick:'A stick',pebble:'A pebble'};
 const whyNot=()=>{const def=ITEM_BY[itemType],me=moving?.key;if(!def)return'';
  if(moving?moving.copy>0&&state.credits<moving.copy:stored(itemType)<=0&&state.credits<(def.price||0))return'Not enough credits';
  if(def.bridge)return hover.why==='short'?'Both ends must reach land':'Bridges go over water';if(def.wet||def.pipe||def.sbelt||def.fac||def.stairs||def.ceil||itemType==='rkpark'||storeHere())return'';
  const r=styRad({type:itemType,...(moving?.rec||{})})*(moving?.rec.sz||1);let b=null,bd=0;
- for(const k in state.items){const it=state.items[k];if(it.lot||it.y||k===me||ITEM_BY[it.type]?.over||def.weeds&&WEEDS.has(it.type))continue;const q=r+radRec(it)-.05-v.set(it.p[0],it.p[1],it.p[2]).distanceTo(hover.dir)*R;if(q>bd){bd=q;b=it;}}
+ for(const k in state.items){const it=state.items[k];if(it.lot||it.y||k===me||ITEM_BY[it.type]?.over||def.weeds&&WEEDS.has(it.type)||natGives(it))continue;const q=r+radRec(it)-.05-v.set(it.p[0],it.p[1],it.p[2]).distanceTo(hover.dir)*R;if(q>bd){bd=q;b=it;}}
  if(b){const N=NAME[b.type]||ITEM_BY[b.type]?.name||'Something';return`${N} ${/s$/.test(N)?'are':'is'} in the way`;}if(waterDist(hover.dir)<=r*.6)return'Too close to the water';return'A lot is in the way';};
 const u0=updateHover;let k0='',s0='';updateHover=function(){u0.apply(this,arguments);if(tool!=='item'||!hover||!hover.free||!hover.bad||fp){k0='';return;}if(k0!==hoverKey){k0=hoverKey;s0=whyNot();}if(s0){hover.tell=s0;walTag(s0,1);}};
 /* ---- the road itself where one looks for it ---- */
@@ -98780,7 +98829,7 @@ if(fn(globalThis.LINE_WIRE))globalThis.LINE_WIRE(LINE);
    CO.tick = functions(dt) for every frame while a line is open, CO.pulse = functions for four times a second, also in a covered window (a worker's clock: a hidden window draws nothing). CO.when(event, fn): 'start' (role) 'join' (id) 'leave' (id, why) 'look' (id, look) 'rk' (id, rocket) 'say' (id, text) 'there' (he has landed) 'end' (why, role).
    CO.see() = what the screens show (13zy-co-7screen), CO.watch(fn) is told when it changed. CO.now() = the host's clock. CO.C = cleaners. CO.V = this version of the game (build.py writes it): only equal ones play together.
    Kept (CO.S): the code of one's own planet (the same every day, so friends can come back), one's name, the planets visited. Only in the Windows app; elsewhere nothing of this shows (CO.test = 1 before the start: everywhere, for tests). */
-var CO={role:null,id:'h',st:null,why:null,k:0,V:'6f55fff294d3',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
+var CO={role:null,id:'h',st:null,why:null,k:0,V:'1b1fbc5f3935',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
 {
 const KEY='neon-orbit-friends-settings',MAX=8;
 /* ================= cleaners ================= */
@@ -98958,7 +99007,7 @@ const rec1=(t,k,r)=>{if(typeof k!=='string'||!KEY.test(k)||k in{}/* named like s
 const lakes=w=>{w=C.obj(w);if(!w)return null;const ok=(a,a0,m)=>vec(a,4)&&unit(a)&&a[3]>=a0&&a[3]<=m,L=q=>Array.isArray(q)?q:[];let n=0;return{...w,v:C.int(w.v,1,9,6),lakes:L(w.lakes).filter(a=>ok(a,.05,120)).slice(0,80),rivers:L(w.rivers).filter(r=>Array.isArray(r)&&r.length>1&&r.length<=80&&r.every(a=>ok(a,0,40))&&(n+=r.length)<=900).slice(0,80)};};
 /* painted paths: a stroke's points are one text (12w8), once round a big planet 20,000 letters, more than a text may have otherwise */
 const strokes=v=>{if(!Array.isArray(v))return undefined;const o=[];let n=0;for(let s of v.slice(0,2000)){s=C.obj(s);const p=s&&s.p;if(typeof p!=='string'||p.length>90000||!/^[A-Za-z0-9+/]+={0,2}$/.test(p)||(n+=p.length)>3e6)continue;s=C.val({...s,p:''},60,3);if(!C.obj(s)||!fin(s.w))continue;cut(s,{w:[.05,30],f:[0,1]});s.p=p;o.push(s);}return o;};
-const one1=(k,v)=>{if(!ONE.includes(k))return undefined;if(v===null||v===undefined)return null;if(k==='paths')return strokes(v);v=C.val(v,60000,7);if(v===undefined)return undefined;switch(k){case'size':return C.num(v,8,400,20);case'theme':return['earth','cyber','desert','noir'].includes(v)?v:'earth';case'name':return C.txt(v,24)||'Planet';case'water':return lakes(v)||undefined;case'landing':return unit(v)||undefined;case'wild':{const w=C.obj(v);if(!w||!Array.isArray(w.k)||w.k.length<3||!w.k.every(Number.isFinite)||!Number.isFinite(w.s))return undefined;const x={};for(const c in C.obj(w.x)||{})if(/^[0-9a-z]{1,6}$/.test(c)&&typeof w.x[c]==='string')x[c]=w.x[c];return{...w,x};}case'tuck':return C.obj(v)||undefined;default:return typeof v==='number'||typeof v==='string'?v:undefined;}};
+const one1=(k,v)=>{if(!ONE.includes(k))return undefined;if(v===null||v===undefined)return null;if(k==='paths')return strokes(v);v=C.val(v,k==='tuck'?400000:60000,7);if(v===undefined)return undefined;switch(k){case'size':return C.num(v,8,400,20);case'theme':return['earth','cyber','desert','noir'].includes(v)?v:'earth';case'name':return C.txt(v,24)||'Planet';case'water':return lakes(v)||undefined;case'landing':return unit(v)||undefined;case'wild':{const w=C.obj(v);if(!w||!Array.isArray(w.k)||w.k.length<3||!w.k.every(Number.isFinite)||!Number.isFinite(w.s))return undefined;const x={};for(const c in C.obj(w.x)||{})if(/^[0-9a-z]{1,6}$/.test(c)&&typeof w.x[c]==='string')x[c]=w.x[c];return{...w,x};}case'tuck':return C.obj(v)||undefined;default:return typeof v==='number'||typeof v==='string'?v:undefined;}};
 /* the parcel → {st the planet, n, h, s}, or null */const MOST={lots:400,doors:6000,windows:9000,bridges:600,fills:600,plines:3000};
 COW.open=d=>{d=C.obj(d);const t=d&&C.obj(d.t);if(!t||!Number.isInteger(d.n))return null;const st={v:2,items:{},lots:{},walls:{},floors:{},doors:{},windows:{},storage:{},bridges:{},fills:{},plines:{},water:{v:6,lakes:[],rivers:[]}};let n=0;
   const o=C.obj(t['*'])||{};for(const k of ONE)if(Object.hasOwn(o,k)){const v=one1(k,o[k]);if(v!=null)st[k]=v;}if(!st.size)return null;
@@ -98988,7 +99037,7 @@ let WX={};const wildX=b=>{const a=state.wild.x||{},D=[...new Set([...Object.keys
 const put=(t,k,r)=>{
   if(t==='*'){const o=state[k],s=JSON.stringify(r),was=JSON.stringify(o);if(s===was||r===null&&o===undefined)return;
     if(k==='wild'){WX=r&&r.x||{};if(!o||!r||o.s!==r.s||o.k.join()!==r.k.join()){big=1;if(r)state.wild={...r,x:{...WX}};else delete state.wild;return;}wildX(WX);return;}
-    if(r===null)delete state[k];else state[k]=r;if(k==='size'||k==='theme')big=1;else if(k==='water')wet=1;else if(k==='paths')path1=1;else if(k==='name'&&WORLDS.friend)WORLDS.friend.name=r;return;}
+    const t0=k==='tuck'?state.tuck||{}:0;if(r===null)delete state[k];else state[k]=r;if(t0&&state.wild){const t1=state.tuck||{},S=new Set();for(const q in{...t0,...t1})if(q.startsWith('wz')&&(q in t0)!==(q in t1))S.add(parseInt(q.slice(2),36));for(const c of S)WCL.again(c);}if(k==='size'||k==='theme')big=1;else if(k==='water')wet=1;else if(k==='paths')path1=1;else if(k==='name'&&WORLDS.friend)WORLDS.friend.name=r;return;}
   const M=state[t]||(state[t]={}),o=Object.hasOwn(M,k)?M[k]:undefined;
   if(t==='items'){if(k==='myrocket'||own(o)&&o)return;if(r===null){if(k.startsWith('wz'))WCL.back(k);else if(o){delete M[k];redo.add(k);}return;}if(o&&JSON.stringify(o)===JSON.stringify(r))return;const old=o&&{...o};M[k]=o?into(o,r):r;const f=COW.on[r.type];if(old&&f&&old.type===r.type&&objs.items.has(k)){try{if(f(k,M[k],old)===true)return;}catch(e){console.error('friends',r.type,e);}}redo.add(k);return;}
   /* a window's wings, a door that stays open: nothing to build */if((t==='windows'||t==='doors')&&o&&r&&COW.on[t]){if(JSON.stringify(o)===JSON.stringify(r))return;const old={...o};into(o,r);if(COW.on[t](k,o,old)===true)return;}
@@ -100397,7 +100446,6 @@ const apply=(by,w)=>{const g=GS(by),y=judge(by,w);if(y)return y;const log=w.u&&g
   if(log){const m=Math.abs(log.cr);c=Math.max(-m,Math.min(m,Math.round(w.cr)));if(c*log.cr>0)c=0;for(const t in w.st){const l=-(log.st[t]||0);w.st[t]=l<0?Math.max(l,Math.min(0,w.st[t])):Math.min(l,Math.max(0,w.st[t]));if(stored(t)+w.st[t]<0)return'first';}}else c=Math.max(b.lo,Math.min(b.hi,Math.round(w.cr)));
   if(crFree())c=0;if(c>0&&state.credits<c)return'money';
   const before=w.c.map(([t,k])=>textAt(t,k));
-  for(const[t,k,r,h,o]of w.c)if(t==='lots'&&r&&(!o||J([o.c,o.ex,o.w,o.h])!==J([r.c,r.ex,r.w,r.h])))clearNature(r);
   for(const[t,k,r]of w.c)if(t==='wild'){const X=state.wild&&(state.wild.x||(state.wild.x={}));if(!X)continue;if(r===null)delete X[k];else X[k]=r;WCL.again(parseInt(k,36));}
   for(const[t,k,r]of w.c)if(t!=='wild')I.put(t,k,t==='*'||r===null?r:JSON.parse(J(r)));
   for(const t in w.st)if(w.st[t]){const n=stored(t)+w.st[t];if(n>0)state.storage[t]=n;else delete state.storage[t];}
@@ -101452,7 +101500,7 @@ COMR.stat=()=>({on:COMR.on,g:COMR.g,n:N,m:B.mode,up:UP,dn:DN,need:NEED,eyes:B.ey
    POSSESSION n goes up by one whenever the ball changes hands in the running game. Whoever has the ball, or has just thrown it, moves it himself (N.mine) till a higher n comes; so dribbling, shooting, stealing and catching never wait for the line.
    Bodies are the numbers the replay keeps (pack), shown a little behind (snd.dl), what was done comes up at the same moment. Who only looks on sees ball and computer players too (look). Tests: tools/ball/net.py. */
 {const{cl,mx,nrm}=BALP,V=()=>new THREE.Vector3(),_a=V(),_b=V(),hyp=Math.hypot,now=()=>performance.now(),SND=new Map(),HZ=20,NID=/^(h|[1-7]|b[0-5])$/,KEYOK=v=>typeof v==='string'&&/^[\w|,.:;~+\-#@^ ]{1,90}$/.test(v);
-const ACTS=['','shot','lay','dunk','fake','steal','block','stumble','pass','cross','back','legs','spin','hesi','stepb','catch','pick','yes','no'],CUES=['ballFloor','ballWood','ballHand','ballCatch','ballRim','ballBoard','ballGlass','ballSteel','ballNet','ballChain','ballStep','ballSqueak','ballLand','ballWhoosh','ballDunk'],FREE=new Set([0,1,4,5,6,7,8,9]);
+const ACTS=['','shot','lay','dunk','fake','steal','block','stumble','pass','cross','back','legs','spin','hesi','stepb','catch','pick','yes','no','swap'],CUES=['ballFloor','ballWood','ballHand','ballCatch','ballRim','ballBoard','ballGlass','ballSteel','ballNet','ballChain','ballStep','ballSqueak','ballLand','ballWhoosh','ballDunk'],FREE=new Set([0,1,4,5,6,7,8,9]);
 const order=i=>i==='h'?0:+i,up=()=>CO.role&&(CO.role==='host'?CO.home1():CO.at()&&COV.there()),on=()=>CO.on()&&up();
 /* ================= bodies as whole numbers ================= */
 const Q_=[1e3,1e3,1e3,1e3,1e3,1e3,1e3,1e3,1e3,1e3,1e3,1e3,1e3,1e3];for(let i=0;i<2;i++)Q_.push(1e3,1e3,1e3,100,100,100,100,100,100,100,100,100);for(let i=0;i<2;i++)Q_.push(1e3,1e3,1e3,100,100,100,100,100,100);const NB=Q_.length,HEAD=10;
@@ -101486,7 +101534,7 @@ const begin=H=>{const{W,me}=H,B=W.B;me.nid=CO.id;const N=H.net={run:false,n:0,mi
  W.take=(A,how)=>{const N=H.net;t0(A,how);if(!N)return;if(N.run){N.n++;N.by=null;}else if(A===me){N.mine={n:N.n,t:now()};B.net=0;if(!N.quiet)N.tk=1;}};
  const P=idx(here(H.key)),r=P.find(s=>s.L&&s.L.r);if(r){N.R=r;N.n=r.L.n;drop(H);}else if(!P.length||order(CO.id)<order(P[0].by))N.run=true;return N;};
 /* the ball isn't mine any more */
-const drop=H=>{const{W,me}=H,B=W.B,N=H.net;N.mine=null;if(me.has){me.has=null;me.ry=0;if(me.act&&['shot','lay','fake','pass','cross','back','legs','spin','hesi','stepb','catch','pick'].includes(me.act.k)&&!me.act.rel)me.act=null;}if(B.held===me)B.held=null;B.shot=null;B.pass=null;};
+const drop=H=>{const{W,me}=H,B=W.B,N=H.net;N.mine=null;if(me.has){me.has=null;me.ry=0;if(me.act&&['shot','lay','fake','pass','cross','swap','back','legs','spin','hesi','stepb','catch','pick'].includes(me.act.k)&&!me.act.rel)me.act=null;}if(B.held===me)B.held=null;B.shot=null;B.pass=null;};
 const end=H=>{const{W,me}=H,N=H.net;if(!N)return;if(H.match&&H.match.mir)H.match.end();H.net=null;BPL.netOn=false;for(const A of W.A.slice())if(A.fr)out(W,A);W.B.net=0;if(W.B.held&&W.B.held!==me)W.B.held=null;if(!W.B.held)BPL.fetch(W,me);};
 const figure=id=>{for(const X of COP.all())if(X.id===id)return X;return null;};
 const out=(W,A)=>{const i=W.A.indexOf(A);if(i>=0)W.A.splice(i,1);const X=figure(A.nid);if(X)X.bal=null;if(W.B.held===A){W.B.held=null;const H=BPL.on,N=H&&H.net;if(N&&N.run&&H.W===W){W.B.net=0;W.B.v.set(0,0,0);if(!H.match)BPL.fetch(W,H.me);}}};
@@ -104914,25 +104962,61 @@ addEventListener('keydown',e=>{const t=e.target;if(t&&t.closest&&t.closest('inpu
   if(e.code==='KeyC'){if(fp.slide)return;if(CRH.on){crTry();return;}if(!canCr()||mousePanel()||!$('inv').hidden||!$('menuWrap').hidden||!$('pins').hidden||!$('diary').hidden)return;if(SLD.go())return;CRH.on=true;CRH.hold=performance.now();try{sample('foley-fabric-slide',{g:.3,rate:1.2,dur:.2});}catch(x){}}});
 addEventListener('keyup',e=>{if(e.code==='AltLeft'||e.raw==='AltLeft')e.preventDefault();if(e.code==='KeyC'&&CRH.on&&CRH.hold&&performance.now()-CRH.hold>380)crTry();if(e.code==='KeyC')CRH.hold=0;});
 }
-/* ---------- wild things step aside for a big statue ----------
-   The user's wish: trees, bushes and rocks don't stop a statue from growing (or from being put down big): they disappear while it stands on them, and when it's moved, made smaller, sold or put away they're back exactly as they were.
-   Kept in the world: state.tuck = {key: the thing's record}. natAside() looks who has to go and who can come back; every commit asks it (so undo, moving and destroying work by themselves), and the size slider while it's dragged.
-   natGive(skip) (asked by freeOk and freeBlocker, 04 and 05): wild things don't count as being in the way. ---------- */
-var NTA={grow:0},natGive=()=>NTA.grow>0;
+/* ---------- nature steps aside for what is built ----------
+   The user's rule (2 Jan 2027, first only for big statues): whatever you build may stand on trees, bushes, rocks, flowers, sticks and pebbles. They disappear while it stands there, and when it is moved, made smaller, sold, rubbed out or undone
+   they are back exactly as they were. It goes for things in the open, lots (also pulled bigger), paths and roads, poles, the rocket parking lot and connectors. Only what the player takes away himself (axe, pickaxe, destroy tool) is gone for good.
+   Kept in the world: state.tuck = {key: the thing's record, or 1 for one of a big planet's as it grew (12p5 works it out again)}. Always a new object when it changes: 12p5 (tuckOf) and friends (13zy-co-2world) go by that.
+   natAside(), asked by every commit (so undo, moving and pasting need nothing of their own) and while a statue is pulled bigger: 1 what is new or stands somewhere else since the last time makes what is under it step aside; 2 whatever has nothing over it any more comes back.
+     What stood somewhere before this rule keeps its neighbours: only a change counts (NTA.seen, looked at when a world comes and before each step of building: begin → snapState).
+   natGives(r, plant) = r makes room (plant: what is put down is a plant or rock itself: then only what grew by itself gives way, not what was planted). Asked by freeOk, freeBlocker, lotWhy (04, 05), bridgeOk, poles (13zx-pline), pulling (12wa7).
+   With friends only the host's game does it; a guest sees it a moment later. Test: tools/items/aside.js ---------- */
+var NTA={seen:null,st:null,plant:0,KIND:new Set(['pine','gtree','wplant','stick','pebble','boulder'])};
+var natGives=(r,plant=NTA.plant)=>!!r&&!r.bp&&NTA.KIND.has(r.type)&&(!plant||isWild(r));
 var natAside;
 {
-const nat=r=>!r.lot&&!r.bp&&ITEM_BY[r.type]?.cat==='wild'&&!!r.p,big=r=>!r.bp&&!r.y&&(r.sz||1)>1&&STATUES.has(r.type),_d=new V3(),_e=new V3();
-const spot=r=>{let d;if(r.lot){const F=LF.get(r.lot);if(!F)return null;const c=itemC(r);d=lp(F,c[0],c[1],0).normalize();}else d=new V3(...r.p).normalize();return{d,r:styRad(r)*r.sz};};
-const on=(S,r)=>{_d.fromArray(r.p).normalize();for(const s of S)if(s.d.distanceTo(_d)*R<s.r+radRec(r)-.05)return true;return false;};
-natAside=function(){if(!state||!state.items)return;const S=[];for(const k in state.items){const r=state.items[k];if(big(r)){const s=spot(r);if(s)S.push(s);}}
-  if(!S.length&&!state.tuck)return;const T=state.tuck||{};let n=0;
-  if(S.length)for(const k in state.items){const r=state.items[k];if(nat(r)&&on(S,r)){T[k]=r;delete state.items[k];removeObj('items',k);n++;}}
-  for(const k in T){const r=T[k];if(state.items[k]||!ITEM_BY[r.type]){delete T[k];continue;}if(S.length&&on(S,r))continue;/* somebody may have built there meanwhile: it waits until that's gone too */_e.fromArray(r.p).normalize();if(!clear(_e,r))continue;delete T[k];state.items[k]=r;addObj('items',k,r);n++;}
-  if(Object.keys(T).length)state.tuck=T;else delete state.tuck;return n;};
-/* nothing built stands there now (other wild things may be as near as they were) */
-const clear=(d,r)=>{for(const k in state.items){const q=state.items[k];if(q.lot||q.y||!q.p||nat(q)||ITEM_BY[q.type]?.over)continue;if(d.distanceTo(_d.fromArray(q.p).normalize())*R<radRec(r)*.8+radRec(q)-.05)return false;}for(const F of LF.values())if(insideLot(F,d,radRec(r)*.8))return false;return true;};
-const g0=freeOkSz;freeOkSz=function(key,rec){NTA.grow+=STATUES.has(rec.type)?1:0;try{return g0.apply(this,arguments);}finally{NTA.grow-=STATUES.has(rec.type)?1:0;}};
-const c0=commit;commit=function(){try{natAside();}catch(e){console.error('natAside',e);}return c0.apply(this,arguments);};
+const V=()=>new V3(),_d=V(),guest=()=>CO.role==='guest',J=JSON.stringify,stat=r=>STATUES.has(r.type)&&(r.sz||1)>1;
+const rN=r=>r.type==='wplant'&&r.v===4?.6*(r.sc||1):radRec(r);/* a bush is wider than a flower */
+const free=r=>!!r&&!!r.p&&!r.y&&!r.lot&&!!ITEM_BY[r.type]&&!ITEM_BY[r.type].pipe&&!isWild(r);
+/* one thing that stands: where (a direction), how wide; a big statue on a lot reaches over its edge */
+const spot=(k,r)=>{let d;if(r.lot){const F=LF.get(r.lot);if(!F)return null;const c=itemC(r);d=lp(F,c[0],c[1],0).normalize();}else d=V().fromArray(r.p).normalize();return{k,d,r:radRec(r)+(BR[r.type]?Math.max(0,BR[r.type][0]/2-radRec(r)):0),nat:NTA.KIND.has(r.type),pk:r.type==='rkpark'?r:0,f:r.type==='rkpark'&&V().fromArray(r.f)};};
+const over=(s,d,n,k)=>{if(s.k===k||s.nat&&!isWild(n))return false;const w=s.d.distanceTo(d)*R;return w<s.r+rN(n)-.05&&(!s.pk||rkpOnDeck(s.d,s.f,s.pk,d,rN(n)));};
+/* a path: what stands on it. Sticks and small stones may lie on a garden path */
+const PW=s=>PATH_BY[s.m]?.mk?{wplant:.1,stick:0,pebble:0,pine:.45,gtree:.45,boulder:.5}:{wplant:.1,pine:.1,gtree:.1,boulder:.3};
+const inFill=(id,d)=>{const f=state.fills?.[id],S=fillShapes.get(id);if(!f||!S||!f.levels?.includes(0))return false;const q=fillUV(S,d);return!!q&&q[0]>-.05&&q[0]<1.05&&q[1]>-.05&&q[1]<1.05;};
+const poles=()=>state.plines&&Object.keys(state.plines).length?PLINE.stands(state):[];
+/* what is there, each with a word that changes when it moves or grows */
+const sigs=()=>{const M=new Map();for(const k in state.items){const r=state.items[k];if(free(r)){if(!r.bp)M.set('i'+k,r.type==='beetle'||r.type==='wreck'?r.type:r.p.join()+radRec(r).toFixed(2));}else if(r&&r.lot&&!r.y&&stat(r))M.set('i'+k,[r.lot,r.i,r.j,r.gx,r.gy,radRec(r).toFixed(2)].join());}
+ for(const id in state.lots||{}){const l=state.lots[id];M.set('l'+id,J([l.c,l.ex,l.w,l.h]));}
+ for(const s of state.paths||[])if(!s.e)M.set('p'+J(s),s);for(const d of poles())M.set('o'+d.x.toFixed(5)+d.y.toFixed(5)+d.z.toFixed(5),d);for(const id in state.fills||{})if(state.fills[id].levels?.includes(0))M.set('f'+id,J([state.fills[id].a,state.fills[id].b]));return M;};
+const look=()=>{NTA.st=state;NTA.seen=state&&state.items?sigs():null;};
+/* everything a new thing can push aside: [does it stand there (direction, record, key)?, its middle, how far it reaches] */
+const pushOf=(k,v)=>{const c=k[0],id=k.slice(1);
+ if(c==='i'){const r=state.items[id];if(!r||r.type==='wreck')return null;const s=spot(id,r);return s&&[(d,n,q)=>over(s,d,n,q),s.d,s.r];}
+ if(c==='l'){const F=prepLot(state.lots[id]);return[(d,n)=>insideLot(F,d,natR(n)),F.c,Math.hypot(F.w,F.h)*T/2+1];}
+ if(c==='o')return[(d,n)=>v.distanceTo(d)*R<.45+rN(n),v,.6];
+ if(c==='f'){const S=fillShapes.get(id);if(!S)return null;const m=S.at(.5,.5,0).normalize();return[(d,n)=>inFill(id,d),m,Math.max(...[[0,0],[1,0],[0,1],[1,1]].map(([u,w])=>S.at(u,w,0).normalize().distanceTo(m)*R))+1];}
+ const q=pathComp(v,R),W=PW(v);let m=V();for(let i=0;i<=q.n;i++)m.add(q.P[i]);if(!m.lengthSq())return null;m.normalize();let far=0;for(let i=0;i<=q.n;i++)far=Math.max(far,q.P[i].distanceTo(m)*R);
+ return[(d,n)=>{const w=W[n.type];if(w==null)return false;for(let i=0;i<=q.n;i++)if(d.distanceTo(q.P[i])*R<q.hw+w)return true;return false;},m,far+q.hw+1];};
+/* is there still something over it? */
+const world=()=>{const S=[];for(const k in state.items){const r=state.items[k];if(r&&(free(r)&&r.type!=='wreck'/* the rocket landed between them, it holds nothing back */||r.lot&&!r.y&&stat(r))){const s=spot(k,r);if(s)S.push(s);}}if(state.paths&&state.paths.length)pathSync();const P=[];for(const s of state.paths||[])if(!s.e){const p=pushOf('p',s);if(p)P.push(p);}return{S,O:poles(),P};};
+const covered=(W,d,r,k)=>{for(const s of W.S)if(over(s,d,r,k))return true;for(const[id,F]of LF)if(state.lots[id]&&insideLot(F,d,natR(r)))return true;for(const o of W.O)if(o.distanceTo(d)*R<.45+rN(r))return true;
+ for(const[f,m,far]of W.P)if(d.distanceTo(m)*R<far+1&&f(d,r)){const a=pathAtDir(d),p=a&&a.D>0&&state.paths[a.i];if(!p||!p.e)return true;/* rubbed out there */}for(const id of fillShapes.keys())if(inFill(id,d))return true;return false;};
+/* for tests: what holds it back */NTA.by=k=>{const W=world(),r=state.tuck[k],q=r===1?WCL.rec(k):r,d=V().fromArray(q.p).normalize();return[W.S.filter(s=>over(s,d,q,k)).map(s=>s.k+' '+state.items[s.k].type),[...LF].filter(([id,F])=>state.lots[id]&&insideLot(F,d,natR(q))).map(x=>x[0]),W.O.length,pathAtDir(d),(state.paths||[]).length].map(x=>JSON.stringify(x)).join();};
+const count=n=>{if(typeof XPB!=='undefined'&&XPB.st===state)XPB.n+=n;/* nobody built these (12zs) */};
+/* away with one (pulling a wall, 12wa7): false = not here */
+NTA.put=(k,r)=>{if(guest())return false;state.tuck={...state.tuck,[k]:WCL.slim(r)};delete state.items[k];return true;};
+natAside=function(){if(!state||!state.items||guest())return 0;const was=NTA.st===state?NTA.seen:null,now=sigs(),T={...state.tuck};let n=0,ch=0;NTA.st=state;NTA.seen=now;
+ if(was){const P=[];for(const[k,v]of now){const w=was.get(k);if(w===undefined||k[0]!=='p'&&k[0]!=='o'&&w!==v){const p=pushOf(k,v);if(p){p.lot=k[0]==='l';P.push(p);}}}
+  if(P.length){for(const k in state.items){const r=state.items[k];if(!r||r.lot||r.y||!r.p||!natGives(r,0)&&!(isWild(r)&&!r.bp))continue;_d.fromArray(r.p).normalize();const give=natGives(r,0);
+    if(!P.some(([f,m,far],i)=>_d.distanceTo(m)*R<far+1.6&&(give||P[i].lot)&&f(_d,r,k)))continue;T[k]=WCL.slim(r);delete state.items[k];removeObj('items',k);n--;ch=1;}
+   /* on a big planet, where you aren't just now */for(const[f,m,far]of P)for(const[k,d,r]of WCL.away(m,far+1.6))if(!(k in T)&&f(d,r,k)){T[k]=1;WCL.skip(k);ch=1;}}}
+ const pl=k=>T[k]!==1&&!isWild(T[k])?0:1,L=Object.keys(T).sort((a,b)=>pl(a)-pl(b));/* what somebody planted first: it covers the rest */if(L.length){const W=world();for(const k of L){if(state.items[k]){delete T[k];ch=1;continue;}const r=T[k]===1?WCL.rec(k):T[k];if(!r||!ITEM_BY[r.type]){delete T[k];ch=1;continue;}_d.fromArray(r.p).normalize();if(covered(W,_d,r,k))continue;
+   delete T[k];ch=1;const q=WCL.give(k,r);if(q){state.items[k]=q;addObj('items',k,q);n++;if(free(q)){const s=spot(k,q);if(s)W.S.push(s);}}}}
+ if(ch){if(Object.keys(T).length)state.tuck=T;else delete state.tuck;WCL.wet=1;count(n);}return n;};
+/* a world that comes, and each step of building */
+{const e0=enterWorld;enterWorld=function(){const r=e0.apply(this,arguments);try{look();}catch(e){console.error('nature aside',e);}return r;};}
+{const s0=snapState;snapState=function(){if(NTA.st!==state)try{look();}catch(e){console.error('nature aside',e);}return s0.apply(this,arguments);};}
+{const c0=commit;commit=function(){try{natAside();}catch(e){console.error('natAside',e);}return c0.apply(this,arguments);};}
 }
 /* ---------- the ninja's headband (13zy-ninja-band) ---------- an easter egg: whoever starts the War Zone or the Maze with nothing but Japanese weapons in his class (NIN.JP; at least one; grenades, potions and food don't matter) ties a headband round his head.
    NO TEXT ANYWHERE MAY SAY HOW: the achievement 'ninja' is called "Secret" and has no picture until it's earned (its name and icon are getters).

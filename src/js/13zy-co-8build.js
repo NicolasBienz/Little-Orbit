@@ -162,7 +162,6 @@ const apply=(by,w)=>{const g=GS(by),y=judge(by,w);if(y)return y;const log=w.u&&g
   if(log){const m=Math.abs(log.cr);c=Math.max(-m,Math.min(m,Math.round(w.cr)));if(c*log.cr>0)c=0;for(const t in w.st){const l=-(log.st[t]||0);w.st[t]=l<0?Math.max(l,Math.min(0,w.st[t])):Math.min(l,Math.max(0,w.st[t]));if(stored(t)+w.st[t]<0)return'first';}}else c=Math.max(b.lo,Math.min(b.hi,Math.round(w.cr)));
   if(crFree())c=0;if(c>0&&state.credits<c)return'money';
   const before=w.c.map(([t,k])=>textAt(t,k));
-  for(const[t,k,r,h,o]of w.c)if(t==='lots'&&r&&(!o||J([o.c,o.ex,o.w,o.h])!==J([r.c,r.ex,r.w,r.h])))clearNature(r);
   for(const[t,k,r]of w.c)if(t==='wild'){const X=state.wild&&(state.wild.x||(state.wild.x={}));if(!X)continue;if(r===null)delete X[k];else X[k]=r;WCL.again(parseInt(k,36));}
   for(const[t,k,r]of w.c)if(t!=='wild')I.put(t,k,t==='*'||r===null?r:JSON.parse(J(r)));
   for(const t in w.st)if(w.st[t]){const n=stored(t)+w.st[t];if(n>0)state.storage[t]=n;else delete state.storage[t];}

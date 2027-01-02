@@ -50,7 +50,7 @@ PLINE.at=r=>power(netOf(r));PLINE.lotNet=l=>nets().find('L:'+l)||none;PLINE.line
 const dst=(a,b)=>a.distanceTo(b)*R,arc=(a,b)=>a.angleTo(b)*R;
 /* once per question: the lots, the things in the open, the other lines' poles */
 const world=PLINE.world=(skip,plain,B)=>{/* B: one from just before, only the poles are looked at anew */const W=B?{F:B.F,O:B.O,P:[]}:{F:[...LF].map(([id,F])=>({id,F,r:Math.hypot(F.w,F.h)*T/2+1.6})),O:[],P:[]};
-  if(!B)for(const k in state.items){const r=state.items[k];if(r.lot||r.y||!r.p||WEEDS.has(r.type)||ITEM_BY[r.type]?.over||r.type==='pine'&&!plain&&isWild(r)&&W.O.length>4000)continue;const z=r.type==='wreck';W.O.push([vec(r.p),z?2:/* a rocket's legs reach 1.46 m */BR[r.type]?BR[r.type][0]/2:radRec(r),k,z]);}
+  if(!B)for(const k in state.items){const r=state.items[k];if(r.lot||r.y||!r.p||natGives(r,0)/* 13zy-nature-aside */||ITEM_BY[r.type]?.over)continue;const z=r.type==='wreck';W.O.push([vec(r.p),z?2:/* a rocket's legs reach 1.46 m */BR[r.type]?BR[r.type][0]/2:radRec(r),k,z]);}
   const L=all();for(const k in L)if(k!==skip){for(const n of L[k].n)W.P.push(vec(n));for(const e of[L[k].a,L[k].b])if(e&&e.k!=='p')W.P.push(vec(e.p));}return W;};
 const nearTo=(W,m,r)=>({F:W.F.filter(q=>dst(q.F.c,m)<q.r+r),O:W.O.filter(q=>dst(q[0],m)<q[1]+r+1),P:W.P.filter(q=>dst(q,m)<r+1)});
 /* '' or what keeps a pole from standing at d */

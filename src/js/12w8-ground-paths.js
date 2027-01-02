@@ -113,7 +113,7 @@ function pathTex2(){if(PTEX.job)return PTEX.job;const S=PTEX.size=GFX.q==='low'?
 /* ---- keeping the map right: called after anything that may have changed the strokes, the water, the lots ---- */
 const pathN=Rr=>Math.max(128,Math.min(1024,Math.ceil(Rr*22/64)*64));
 function pathList(){const L=state&&Array.isArray(state.paths)&&pathOk()?state.paths:[];return PB.live?[...L,PB.live]:L;}
-function pathSync(all){const L=pathList();if(!L.length&&!(PMAP&&PMAP.C.length)){PATH_U.uPOn.value=PB.on?1:0;if(PMAP&&PMAP.R!==R){pathDrop(PMAP);PMAP=null;PATH_U.uPm.value=null;}return;}
+function pathSync(all){/* other water (another planet, a lake dug while there were no paths): what each tile knew of it is old */if(PMAP&&(all||PMAP.wo!==(state&&state.water))){for(const T of PMAP.tiles)T.wet=null;if(PMAP.wo!==(state&&state.water)){if(PMAP.wo)all=true;PMAP.wo=state&&state.water;}}const L=pathList();if(!L.length&&!(PMAP&&PMAP.C.length)){PATH_U.uPOn.value=PB.on?1:0;if(PMAP&&PMAP.R!==R){pathDrop(PMAP);PMAP=null;PATH_U.uPm.value=null;}return;}
   if(PMAP&&(PMAP.R!==R||PMAP.st!==PATH_ST())){pathDrop(PMAP);PMAP=null;pathKerbClear();}if(!PMAP){PMAP=pathMap(R,pathN(R));PMAP.st=PATH_ST();}pathTex2();
   const D=pathSet(PMAP,L,state.water||{lakes:[],rivers:[]},all);PATH_U.uPm.value=PMAP.cube;PATH_U.uPs.value=PMAP.tab;PATH_U.uPN.value=PMAP.n;PATH_U.uPOn.value=L.length||PB.on?1:0;pathKerbs(D);}
 const PATH_ST=()=>(state.visit||'home'+active);/* not here(): this runs at boot, before file 14 */
@@ -210,14 +210,11 @@ function pathDown(e){if(!pathOk()){toast('The ground here can\'t be painted');re
 function pathMove(e){aim(pointer);const d=pickSphere();if(!d||!PB.raw)return;PB.hov=d;PB.line=!!(e&&e.shiftKey);const l=PB.raw[PB.raw.length-1],g=l.distanceTo(d)*R;if(g<.05)return;if(g>.6&&!PB.line)PB.raw.push(...pathArc(l,d));else PB.raw.push(d);PB.dirty=1;}
 function pathUp(){if(!PB.raw)return;pathLive();const s=PB.live;PB.live=null;PB.raw=null;const P=s.P;delete s.P;s.p=pathPack(P);
   if(s.e){/* the eraser went where nothing was painted: nothing to remember */const q=pathComp(s,R);let hit=false;const M=PMAP;pathSync();if(M&&PMAP)for(const p of q.P){for(const o of[0,-.95,.95]){const v=new V3().crossVectors(p,q.T[0]).multiplyScalar(o*q.hw/R).add(p).normalize(),a=pathAtDir(v);if(a&&a.D>-.4){hit=true;break;}}if(hit)break;}if(!hit){pathSync();return;}}
-  begin();changed();state.paths=[...(state.paths||[]),s];if(s.e)pathTidy();else pathWeeds(s);pathSync();commit();}
+  begin();changed();state.paths=[...(state.paths||[]),s];if(s.e)pathTidy();pathSync();commit();}
 function pathCancel(){PB.raw=null;PB.live=null;pathSync();}
 /* strokes the eraser has wholly taken away needn't be kept, nor the eraser's own once nothing painted is left before them */
 function pathTidy(){const L=state.paths,M=PMAP;pathSync();const alive=new Set();const v=new V3();L.forEach((s,i)=>{if(s.e)return;const c=pathComp(s,R);for(let k=0;k<=c.n;k++)for(const o of[0,-.5,.5,-.9,.9]){v.crossVectors(c.P[k],c.T[k]).multiplyScalar(o*c.hw/R).add(c.P[k]).normalize();const a=pathAtDir(v);if(a&&a.D>-.15){alive.add(i);return;}}});
   let any=false;const out=L.filter((s,i)=>{if(s.e)return any;if(alive.has(i)){any=true;return true;}return false;});if(out.length!==L.length)state.paths=out;if(!state.paths.length)delete state.paths;}
-/* little wild plants under a new path are trodden down; a road, a crossing or parking bays also clear the wild trees and rocks that would stand on it (one undo step with the paint) */
-function pathWeeds(s){const c=pathComp(s,R),road=!!PATH_BY[s.m]?.mk,W=road?{wplant:.1,stick:0,pebble:0,pine:.45,boulder:.5}:{wplant:.1};let n=0;for(const[k,it]of Object.entries(state.items)){if(it.lot||W[it.type]==null||it.type!=='wplant'&&!isWild(it))continue;const p=new V3(...it.p);let on=false;for(let i=0;i<=c.n&&!on;i++)on=p.distanceTo(c.P[i])*R<c.hw+W[it.type];if(on){if(W[it.type]>.2)n++;delete state.items[k];removeObj('items',k);}}
-  if(n)toast(`Cleared ${n} tree${n>1?'s':''} and rock${n>1?'s':''} for the road`.replace('tree and rock','tree or rock'),true);}
 function pathPick(d){const a=pathAtDir(d);return a&&a.D>-.12?a.i:null;}
 /* change the chosen stroke */
 function pathEdit(f){const s=(state.paths||[])[PB.sel];if(!s)return;if(!PB.ed){begin();changed();PB.ed=1;}const n={...s};f(n);if(n.s)delete n.f;else if(n.f==null)n.f=.35;state.paths=state.paths.map((x,i)=>i===PB.sel?n:x);pathSync();clearTimeout(PB.et);PB.et=setTimeout(()=>{PB.ed=0;commit();},400);}

@@ -80,7 +80,6 @@
 | *When* | What the screen says |
 |---|---|
 | *This ground can't be painted* | The ground here can't be painted |
-| *Plants were in the way* | Cleared [how many] tree[s] and rock[s] for the road |
 | *You want to change one* | Click a path to change it. |
 | *There are none* | No paths here yet. Paint one first. |
 

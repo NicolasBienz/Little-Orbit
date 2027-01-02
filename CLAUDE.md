@@ -35,6 +35,7 @@ Playing
 - Normal play gives nothing for free: no gifts, no endless money. Creative is a game of its own with its own saves. A farm the player didn't build gives nothing. New games start wild. Play goes to the player's own planet, unless he chose another one or space on the rocket screen (13zy-play-lands).
 - Right click = Interact, E = crafting alone, I = the inventory. A right click on a tree never swaps what you hold: axe = chop, else 2 leaves. Ctrl does nothing on land (no roll). Whoever gives the right button another meaning asks `useHere()` (08) first.
 - Clicking a thing selects it; its looks open only with Customize on. What a click does stands in the thing's own panel, not in a hint line. The copy icon and pasting cost the real price; 50 blueprints.
+- Building goes over nature: trees, bushes, rocks, flowers step aside for what is put there and come back when it goes (13zy-nature-aside). In the house menu a click on a thing in the picture shows all its types and styles.
 - Three build menus (conveyor belt, house picture, workbench), chosen in Settings; none is ever removed.
 - Weather and seasons change slowly (a year at home lasts 3 h). Letters lie in a real mailbox by the first lot, no inbox in the Tab menu. Every label can be taken off its lot. In third person the camera goes under water with him. Looking at a planet for 5 s shows plain text beside it. Energy made and used per hour stands under the health, only on the player's own planet.
 - Closing the building menu: he stands where he was when it was opened. Raised view on lots: off until the player switches it on (L); WASD only, never click to walk; stepping on or off counts after 3 s; the map stays still. Pausing never moves the view, in first person his body isn't drawn then. Sleep is until a full hour, never a number of hours.
@@ -48,6 +49,8 @@ Playing
 - Restaurant: a label on the lot (click the lot, switch Restaurant), never a premade building; guests spawn outside, come in, sit down and all the rest, walls or none; a closed room can be Private; it opens by itself when all is there; workers are bought once, each dearer than the last, no wages; price follows the food's level, buffs and ingredients; it earns on any planet while you're online; one cooking film makes a batch that is stored as one plate.
 - Nothing of a shop, hotel, zoo or fair pays by standing there (`TRADE`, 12v): money comes only from customers who came in and paid. Store, Hotel, Zoo are labels on lots like the restaurant, never premade buildings.
 - Every animal is solid, eats with an animation (the food in the picture) and lives like one of its kind in its habitat; feeding by hand earns nothing. Big planets are as full of trees, rocks, bushes and flowers as small ones (12p5).
+- Basketball: he dribbles with either hand, the free arm hangs loose, a neck never turns further than a neck, one spin and then a dribble; replays after baskets, and he is never stuck after one.
+- The planets in the sky never stand in one line and never move at one speed: the outer ones are slower. The alien helper asks for nothing but coins.
 - The iceberg: 60 minutes of drilling shared by everyone. Cool Ass Monkey lives on New Home only and is never a companion.
 
 Fights

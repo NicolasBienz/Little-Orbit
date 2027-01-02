@@ -1,6 +1,6 @@
 # The script of Little Orbit
 
-Everything that anybody says in the game, and everything there is to read in it: 8,657 lines on 202 pages. Click a folder, then a page. Every page has links at its top and bottom: back to this index, and to the page before and after.
+Everything that anybody says in the game, and everything there is to read in it: 8,652 lines on 202 pages. Click a folder, then a page. Every page has links at its top and bottom: back to this index, and to the page before and after.
 
 - [Where it happens](#where-it-happens)
 - [Find a line](#find-a-line)
@@ -15,7 +15,7 @@ Everything that anybody says in the game, and everything there is to read in it:
 | Folder | What happens there | Pages | Lines |
 |---|---|---|---|
 | [Cutscenes](00-cutscenes/README.md) | The films, from the opening story to the endings | 13 | 163 |
-| [Provisional Home](01-provisional-home/README.md) | Your first planet, where you crash into the sea. It won't last | 5 | 66 |
+| [Provisional Home](01-provisional-home/README.md) | Your first planet, where you crash into the sea. It won't last | 5 | 62 |
 | [New Home](02-new-home/README.md) | Your own planet. You build, and others come to visit | 7 | 173 |
 | [Pip's planet](03-pips-planet/README.md) | A farm. Pip has jobs, stories and a fair, and becomes a friend | 12 | 431 |
 | [Intergalactic Corner Store](04-corner-store/README.md) | A neon city round a whole planet: markets, building lots, clients | 9 | 411 |
@@ -28,7 +28,7 @@ Everything that anybody says in the game, and everything there is to read in it:
 | [War Zone](11-war-zone/README.md) | A war with water pistols against the Spartans | 15 | 404 |
 | [The Maze](12-the-maze/README.md) | Stone corridors, purple monsters, the Depths and the Red Monster | 9 | 210 |
 | [Your own business](13-your-own-business/README.md) | Restaurant, store, hotel, zoo, theme park and parties on your own lots | 7 | 406 |
-| [Everywhere](14-everywhere/README.md) | Letters, books, television, songs, signs, the Diary, messages on the screen | 32 | 1,900 |
+| [Everywhere](14-everywhere/README.md) | Letters, books, television, songs, signs, the Diary, messages on the screen | 32 | 1,899 |
 
 ## Find a line
 

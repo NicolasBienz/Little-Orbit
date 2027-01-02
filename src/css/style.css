@@ -69,10 +69,6 @@ body.fp #bHelp,body.intro #bHelp{display:none}
 #fpbar{position:fixed;top:12px;left:50%;transform:translateX(-50%);display:none;gap:12px;align-items:center;padding:6px 8px 6px 14px;z-index:3;font-size:14px;color:var(--mut);width:max-content;max-width:calc(100% - 24px)}
 body.fp #fpbar{display:flex}
 #fpbar button{min-height:38px;padding:4px 14px;border-radius:6px;border:1px solid var(--line);color:#fff;flex:none}
-#aBub{position:fixed;left:0;top:0;display:none;pointer-events:none;z-index:3;background:#fff;color:#222;border-radius:16px;padding:6px 12px;font-size:24px;line-height:1.2;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,.25);transform:translate(-50%,-100%)}
-#aBub::after{content:"";position:absolute;left:50%;bottom:-9px;margin-left:-8px;border:8px solid transparent;border-top-color:#fff;border-bottom:0}
-#aBub small{font-size:14px;color:#555;margin:0 6px 0 1px}
-body.fp #aBub.on{display:block}
 #bpTip{position:fixed;left:50%;top:calc(50% + 22px);transform:translateX(-50%);display:none;pointer-events:none;z-index:3;background:rgba(10,20,40,.82);border:1px solid #5ab8ff;color:#dbeeff;font-size:14px;padding:6px 12px;border-radius:6px;text-align:center;max-width:80vw}
 body.fp #bpTip.on{display:block}#bpTip b{color:#8fd0ff}#bpTip .keys{display:flex;gap:14px;justify-content:center;margin-top:5px}#bpTip .keys span{display:flex;align-items:center;gap:6px}#bpTip kbd{display:inline-grid;place-items:center;min-width:20px;height:22px;border:1.5px solid #dbeeff;border-radius:5px;font:700 12px system-ui;padding:0 4px}#bpTip svg{width:16px;height:22px}body.inrocket #bpTip,body.scoping #bpTip,body.flying #bpTip{display:none!important}
 #cross{position:fixed;left:50%;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;display:none;pointer-events:none;z-index:3}
@@ -402,7 +398,7 @@ body.fp #alienWarn,body.intro #alienWarn{display:none}
 
 /* the alien's speech bubble, pinned over its head */
 #alsB{position:fixed;z-index:14;transform:translate(-50%,-100%) scale(.6);pointer-events:none;background:#fff;color:#111;font-size:38px;line-height:1;padding:10px 16px 12px;border-radius:22px;border:3px solid #111;box-shadow:4px 4px 0 #111;opacity:0;transition:transform .18s cubic-bezier(.3,1.6,.5,1),opacity .15s}
-body.alscene #bpTip,body.alscene #aBub,body.alscene #cross{display:none}
+body.alscene #bpTip,body.alscene #cross{display:none}
 #alsB.on{opacity:1;transform:translate(-50%,-100%) scale(1)}
 #alsB:after{content:'';position:absolute;left:50%;bottom:-14px;margin-left:-10px;border:10px solid transparent;border-top:14px solid #111}
 /* answer choices in the dialogue box */

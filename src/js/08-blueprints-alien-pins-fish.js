@@ -59,7 +59,7 @@ function updateBpTip0(el){
   const left=bpLeft(B.rec.bp),can=Object.keys(left).some(k=>(profile.res[k]||0)>0);
   const A=B.rec.bp.alien;if(A){const q=alienQ(),pos=q.findIndex(j=>j.key===B.key&&j.kind===B.kind),left2=Math.max(0,Math.ceil((state.alien.t0+60000*(pos+1)-Date.now())/1000));
     el.innerHTML=`<b>${esc(bpName(B.kind,B.rec))}</b> · the alien helper is on it<br>${pos===0?'Building':'Queued'} · ready in about ${left2>=60?Math.ceil(left2/60)+' min':left2+' s'}`;el.classList.add('on');return;}
-  el.innerHTML=`<b>${esc(bpName(B.kind,B.rec))} blueprint</b> · needs ${needTxt(left)}<br>${can?'Click to add materials':'Gather the materials first'}${alienShy()?'':' · '+(alienReady()?`H: pay the alien ₵${fmt(alienPrice(B.kind,B.rec))}`:'the alien needs '+alienWants())}`;el.classList.add('on');}
+  el.innerHTML=`<b>${esc(bpName(B.kind,B.rec))} blueprint</b> · needs ${needTxt(left)}<br>${can?'Click to add materials':'Gather the materials first'}${alienShy()?'':' · '+`H: pay the alien ₵${fmt(alienPrice(B.kind,B.rec))}`}`;el.classList.add('on');}
 /* ---------- the alien helper: pay coins and he builds a blueprint for you, one minute per thing ---------- */
 /* on Provisional Home (the user's rule) he's a stranger still: no giving, hiring, picking up or taking along, only N to talk to him (12q5), and he has no mouth to answer with */
 const alienShy=()=>!CREATIVE&&here()==='home';
@@ -67,13 +67,12 @@ function alienTalk(){if(!alienP||!fp)return;SQ.mode='stand';SQ.t=2.5;SQ.dart=nul
   toast('You try talking to the alien. No answer. Makes sense, he doesn’t have a mouth',true);}
 const alienPrice=(kind,rec)=>Math.max(10,kind==='doors'?(DOOR_BY[rec.type]?.price||100):priceOf(kind,rec));
 const alienQ=()=>{if(!state.alien)state.alien={q:[],t0:0};return state.alien.q;};
-const ALIEN_FOOD=3,alienReady=()=>{alienQ();return!!state.alien.hammer&&(state.alien.food||0)>=ALIEN_FOOD;};
-const alienWants=()=>{alienQ();const A=state.alien,w=[];if((A.food||0)<ALIEN_FOOD)w.push(`${ALIEN_FOOD-(A.food||0)} food`);if(!A.hammer)w.push('a hammer');return w.join(' and ');};
+/* he asks for nothing but coins: no food, no hammer, he has his own (the user, 2 Jan 2027). Old saves keep state.alien.food/hammer, nobody reads them */
 const jobRec=j=>bpRec(j.kind,j.key);
 function jobDir(j){const r=jobRec(j);if(!r)return null;if(j.kind==='items'&&!r.lot)return new V3(...r.p);
   const w=j.kind==='doors'?state.walls[j.key]:r,F=w&&LF.get(w.lot);if(!F)return null;
   return(j.kind==='walls'||j.kind==='doors'?lp(F,...wallP(w,.5),0):lp(F,w.i+.5,w.j+.5,0)).normalize();}
-function hireAlien(kind,key){const rec=bpRec(kind,key);if(!rec?.bp||alienShy())return;if(!alienReady())return toast(`The alien needs ${alienWants()} before he can build · walk up to him and click him to give it`);if(rec.bp.alien)return toast('The alien helper is already on it');
+function hireAlien(kind,key){const rec=bpRec(kind,key);if(!rec?.bp||alienShy())return;if(rec.bp.alien)return toast('The alien helper is already on it');
   const c=alienPrice(kind,rec);if(state.credits<c)return toast(`The alien wants ₵${fmt(c)} · you have ₵${fmt(state.credits)}`);
   const q=alienQ();if(!q.length)state.alien.t0=Date.now();bpRefund(rec.bp);rec.bp.have={};rec.bp.alien=1;rec.bp.paid=c;state.credits-=c;q.push({kind,key});
   undoStack.length=0;redoStack.length=0;bpRedraw(kind,key,rec);commit();
@@ -195,9 +194,9 @@ function alienStep(to,dt,stop=0,wet=false,spd=3.4){to=alienOutOfRocket(to);{cons
   alienP.copy(nx);alienF=to.clone().sub(alienP);return ang-st<=stop+1e-6;}
 /* the alien lives on Provisional Home; once that blows up, it's out in the debris (12h), not on any world */
 function alienHere(){try{return here()==='home'&&!profile.homeBoom||here()==='nhome'&&!!profile.alienSaved;}catch(e){return false;}}
-/* the first time you're on New Home after rescuing him: he moves in, with the hammer he never let go of */
-function alienMoveIn(){if(!profile.alienSaved||profile.alienMoved||here()!=='nhome')return;profile.alienMoved=1;saveProfile();alienQ();state.alien.hammer=1;try{save();}catch(e){}
-  setTimeout(()=>toast('👽 The alien has moved in! He still has his hammer: give him food and he\'ll build blueprints for you (H)',true),1200);}
+/* the first time you're on New Home after rescuing him: he moves in, with his hammer */
+function alienMoveIn(){if(!profile.alienSaved||profile.alienMoved||here()!=='nhome')return;profile.alienMoved=1;saveProfile();alienQ();
+  setTimeout(()=>toast('👽 The alien has moved in! He builds blueprints for you (H)',true),1200);}
 function alienUpdate(dt,t){AT.U.uIdle.value+=dt;if(!state)return;if(PET&&PET.carry==='alien'&&alien.visible){/* in your arms (12q5): he only looks about */alien.visible=true;if(fp)alienP=fp.p.clone();SQ.mv=0;SQ.last=null;alienPose(dt,t,false);return;}const home=alienHere(),comp=compWith('alien');alien.visible=home||comp&&compShown()||compAbroad();if(home)alienMoveIn();if(!alien.visible){alienP=null;return;}if(comp&&!alienP)alienP=compSpot(1);let chk=false;alienTickT-=dt;if(home&&alienTickT<=0){alienTickT=.5;alienTick();chk=true;}
   if(!alienP||alienP.lengthSq()<.5){alienP=state.alien&&state.alien.at?new V3(...state.alien.at).normalize():alienHome();alienPath=null;SQ.anchor=null;}
   const sceneOn=home&&alsUpdate(dt);/* the alien's request (12h) takes over while it runs */
@@ -222,26 +221,12 @@ function alienUpdate(dt,t){AT.U.uIdle.value+=dt;if(!state)return;if(PET&&PET.car
   /* he floats: a slow bob, a little higher while he darts or sits up tall, never touching down */SQ.up=(SQ.up||0)+(((SQ.mode==='stand'?.1:0)+SQ.mv*.07)-(SQ.up||0))*Math.min(1,dt*8);
   const gy=petAlienY(),h=gy+.56+.06*Math.sin(t*2.1)+.015*Math.sin(t*5.3)+SQ.up;alien.position.copy(alienP).multiplyScalar(R+h);
   alien.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V3().crossVectors(alienP,alienFace),alienP,alienFace));
-  const U=alien.userData;U.shadow.position.y=gy-h+.02;U.hm.visible=home&&!!state.alien?.hammer;{/* head flicks: snap to a new way to look every so often */SQ.lookT-=dt;if(SQ.lookT<=0&&SQ.mv<.3){SQ.lookT=.22+Math.random()*.6;SQ.look=(Math.random()-.5)*1.7;SQ.tilt=(Math.random()-.5)*.35;}if(SQ.mv>.3){SQ.look=0;SQ.tilt=0;}
+  const U=alien.userData;U.shadow.position.y=gy-h+.02;U.hm.visible=home;{/* head flicks: snap to a new way to look every so often */SQ.lookT-=dt;if(SQ.lookT<=0&&SQ.mv<.3){SQ.lookT=.22+Math.random()*.6;SQ.look=(Math.random()-.5)*1.7;SQ.tilt=(Math.random()-.5)*.35;}if(SQ.mv>.3){SQ.look=0;SQ.tilt=0;}
   const k=Math.min(1,dt*24);U.body.rotation.y+=(SQ.look*.3-U.body.rotation.y)*k;U.body.rotation.z+=(SQ.tilt*.3-U.body.rotation.z)*k;
   U.body.scale.set(1,1,1);}
-  if(home&&!alienShy()&&!alienReady())U.body.rotation.x=.18;else U.body.rotation.x=SQ.mv*.26+(1-SQ.mv)*(SQ.mode==='groom'?.32+.07*Math.sin(t*24):SQ.mode==='stand'?-.16:.04*Math.sin(t*7.5));if(working)U.body.rotation.x+= .15*Math.sin(t*7);alienPose(dt,t,working);if(U.tip){const k=1+.12*Math.sin(t*3.2);U.tip.scale.setScalar(k);ALIEN_PL.userData.k=.6+.35*Math.sin(t*3.2);}}
-/* speech bubble over his head when you walk up to him and he still needs food or a hammer */
-function alienBubble(){const el=$('aBub');if(!fp||!alienHere()||alienShy()||alienReady()){el.classList.remove('on');return;}
-  const head=alien.position.clone().addScaledVector(alien.position.clone().normalize(),1.3),dist=camera.position.distanceTo(alien.position);
-  const v=head.clone().project(camera);if(dist>6||v.z>1||Math.abs(v.x)>1.1||Math.abs(v.y)>1.1){el.classList.remove('on');return;}
-  const now=performance.now();if(now-(alienBubble.t||0)>200){alienBubble.t=now;const dir=alien.position.clone().addScaledVector(alien.position.clone().normalize(),.6).sub(camera.position),L=dir.length();
-    const rc=new THREE.Raycaster(camera.position.clone(),dir.normalize(),.1,L-.4);alienBubble.hid=rc.intersectObjects([groups.walls,groups.items,groups.lots,planet],true).some(h=>h.object.material?.transparent!==true);}
-  if(alienBubble.hid){el.classList.remove('on');return;}
-  const A=state.alien,f=ALIEN_FOOD-(A.food||0),html=(f>0?`🍗<small>×${f}</small>`:'')+(A.hammer?'':'🔨');
-  if(el.innerHTML!==html)el.innerHTML=html;el.style.left=((v.x+1)/2*innerWidth)+'px';el.style.top=((1-v.y)/2*innerHeight)+'px';el.classList.add('on');}
+  U.body.rotation.x=SQ.mv*.26+(1-SQ.mv)*(SQ.mode==='groom'?.32+.07*Math.sin(t*24):SQ.mode==='stand'?-.16:.04*Math.sin(t*7.5));if(working)U.body.rotation.x+= .15*Math.sin(t*7);alienPose(dt,t,working);if(U.tip){const k=1+.12*Math.sin(t*3.2);U.tip.scale.setScalar(k);ALIEN_PL.userData.k=.6+.35*Math.sin(t*3.2);}}
 function alienAt(maxD){const h=ray.intersectObject(alien,true)[0];return h&&h.distance<maxD;}
-function alienSay(){if(!alienHere())return aliSay('Glad');const q=alienQ(),A=state.alien,r=profile.res;
-  if(!alienReady()){const gave=[];const f=Math.min(ALIEN_FOOD-(A.food||0),r.food||0);if(f>0){r.food-=f;A.food=(A.food||0)+f;gave.push(`${f} food`);}
-    if(!A.hammer&&(r.hammer||0)>0){r.hammer--;A.hammer=1;gave.push('your hammer');}
-    if(gave.length){saveProfile();renderInv();commit();}
-    if(alienReady()){aliSay('Glad');return toast(`You gave him ${gave.join(' and ')} · Zib zib! He is ready to build for coins`,true);}aliSay(gave.length?'Ask':'Sad');
-    return toast(gave.length?`You gave him ${gave.join(' and ')} · he still needs ${alienWants()}`:`The alien looks hungry and has no tools · he needs ${alienWants()} (craft a hammer in your inventory)`,!!gave.length);}
+function alienSay(){if(!alienHere())return aliSay('Glad');const q=alienQ();
   aliSay(q.length?'Busy':'Glad');if(!q.length)return toast('Zib zib! Nice planet you have here',true);
   const left=Math.max(0,Math.ceil((state.alien.t0+60000-Date.now())/1000));toast(`Zib! Building ${bpName(q[0].kind,jobRec(q[0]))} · ${left}s left`+(q.length>1?` · ${q.length-1} more in my queue`:''),true);}
 /* ---------- map pins: mark places in the editor, find them while walking ---------- */

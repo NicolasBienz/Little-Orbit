@@ -692,6 +692,21 @@
    "why": "how a repetition at the gym went",
    "file": "^13zy-dev-2gym",
    "ctx": "=H\\.say$"
+  },
+  {
+   "why": "the names of the keys, and a choice in the window",
+   "file": "^13zy-ball-3play2",
+   "ctx": "=BPL\\.KEYS"
+  },
+  {
+   "why": "code: which things in the build menu belong together",
+   "file": "^13zy-bmenu-3kin",
+   "ctx": "=KIN$"
+  },
+  {
+   "why": "a choice in the window of a game",
+   "file": "^13zy-ball-5match",
+   "ctx": "hole>seg"
   }
  ],
  "lines": {
