@@ -1,6 +1,6 @@
 /* ---------- basketball: the ball, the hoop's ring and net, the room it is played in ----------
    Files: -0core (here) · -1things (ball, hoops, courts in the build menu) · -2body (how a player moves) · -3play (he plays: keys, camera, shooting) · -4moves (dunks) · -5match (computer players, rules, score) · 13zy-co-ball (friends).
-   Everything is reckoned in the metres of the thing it is played at (S, a "space"): x across, y up from its floor, z along; flat on a lot, bent round the planet for a hoop in the open.
+   Everything is reckoned in the metres of the thing it is played at (S, a "space"): x across, y up from its floor, z along; flat on a lot, laid over the round ground in the open (BAL.curve), drawn and played alike.
      BAL.space(o, rec) → S {o, rec, flat, W(x,y,z,out) → the world, F(x,z,Object3D) a frame standing there, L(world) → [x,y,z], hoops:[{x,y,z,f the way its board faces (+1 = +z), net, bend}], K a court's measures or null, floor its height}
    A ball B: {p, v, w spin, q, held, last who touched it}. BAL.fly(S,B,dt,ev) moves a free one: floor, ring, board, post, net; ev(name, strength, hoop) for 'floor' 'rim' 'board' 'net' 'in'.
    BAL.aim(from, hoop, angle) → the speed that drops it through the middle. Measures are real ones times .74 (Little is 1.4 m tall). */
@@ -11,14 +11,31 @@ cues({ballFloor:'impact-medium-soft .34 r1.05 ~.05 d.20 + impact-heavy-soft .22 
  ballNet:'swish-soft .50 r1.25 ~.05 + foley-fabric-slide .22 r1.5 d.25',ballChain:'gd-links .30 r1.5 d.35 + kn-impact-metal-light-003 .14 r1.4',ballSqueak:'car-squeal .035 r2.5 ~.12 d.09 o.1|.25|.4',ballStep:'impact-light-soft .10 r.9 ~.1 d.12',ballDunk:'kn-impact-metal-heavy-001 .42 r.78 d.7 + impact-heavy-firm .40 + sub-creak1 .10 r1.5 d.5 @.06',ballGreen:'notification-success-pluck .20 r1.12',ballWhoosh:'whoosh-medium-soft .16 r1.3 ~.06',ballLand:'impact-medium-soft .24 r.8 ~.06 d.18'});
 {const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),PI=Math.PI,cl=(x,a,b)=>Math.max(a,Math.min(b,x)),_a=V(),_b=V(),_c=V(),_d=V(),_q=new THREE.Quaternion(),_m=new THREE.Matrix4();
 /* ================= the room ================= */
-BAL.space=(o,rec)=>{o.updateMatrixWorld(true);const Q=o.getWorldQuaternion(new THREE.Quaternion()),O=o.getWorldPosition(V()),X=V(1,0,0).applyQuaternion(Q),Y=V(0,1,0).applyQuaternion(Q),Z=V(0,0,1).applyQuaternion(Q),flat=!!rec.lot,K=BAL.kind(rec),r0=O.length(),iq=Q.clone().invert(),up=O.clone().normalize();
+/* In the open everything follows the ground. BAL.curve(type) = the same metres laid over a ball of radius R: z round the planet, x to its side, y up; in the thing's own place (its middle at 0,0,0).
+   g(x,z) the ground, n(x,z) straight up there, u(x,z) the way things stand there: near a basket everything stands the way the basket does, so ring, board, ball and players fit together as on a lot. */
+const CRV={};BAL.curve=type=>{const r=R,k=type+r;if(CRV[k])return CRV[k];const K=BAL.COURT&&BAL.COURT[type],one=type==='ballhoop',ss=(a,b,x)=>{x=cl((x-a)/(b-a),0,1);return x*x*(3-2*x);};
+ const n=(x,z,o=V())=>o.set(Math.sin(x/r),Math.cos(x/r)*Math.cos(z/r),Math.cos(x/r)*Math.sin(z/r)),H=K?K.hoops.map(h=>({x:h.x,z:h.z,u:n(h.x,h.z)})):one?[{x:0,z:.62,u:V(0,1,0)}]:[],nn=V();
+ const u=(x,z,o=V())=>{n(x,z,o);for(const h of H){const d=Math.hypot(x-h.x,z-h.z);if(d<2.8){const k=1-ss(1,2.8,d);o.addScaledVector(nn.copy(h.u).sub(o),k).normalize();}}return o;};
+ return CRV[k]={r,n,u,g:(x,z,o=V())=>{n(x,z,o).multiplyScalar(r);o.y-=r;return o;},drop:one?.62*.62/(2*r):0};};
+/* is the way d on the court rec in the open, or within w metres of it? */
+BAL.onCourt=(rec,d,w=0)=>{_a.fromArray(rec.p).normalize();_b.fromArray(rec.f||[0,0,1]);_b.addScaledVector(_a,-_b.dot(_a)).normalize();_c.crossVectors(_a,_b);const z=R*Math.atan2(d.dot(_b),d.dot(_a)),x=R*Math.asin(cl(d.dot(_c)/d.length(),-1,1));return Math.abs(x)<6+w&&Math.abs(z)<(rec.type==='balfull'?11:6)+w;};
+/* a finished shape laid over the planet: cut into pieces small enough first (o.drop: what lies under the ground is left out) */
+BAL.bendG=(ge,type)=>{const C=BAL.curve(type),L=.42*Math.sqrt(C.r/10),A=ge.attributes,N=Object.keys(A),D=N.map(k=>Array.from(A[k].array)),S=N.map(k=>A[k].itemSize),pi=N.indexOf('position'),P=D[pi];let n=A.position.count,I=ge.index?Array.from(ge.index.array):Array.from({length:n},(_,i)=>i);const len=(a,b)=>Math.hypot(P[a*3]-P[b*3],P[a*3+2]-P[b*3+2]);
+ {const q=[];for(let i=0;i<I.length;i+=3)if(!(P[I[i]*3+1]<.002&&P[I[i+1]*3+1]<.002&&P[I[i+2]*3+1]<.002))q.push(I[i],I[i+1],I[i+2]);I=q;}
+ for(let it=0;it<9;it++){const M=new Map(),mid=(a,b)=>{if(len(a,b)<=L)return-1;const k=a<b?a*4e6+b:b*4e6+a;let m=M.get(k);if(m===undefined){m=n++;D.forEach((d,j)=>{for(let c=0;c<S[j];c++)d.push((d[a*S[j]+c]+d[b*S[j]+c])/2);});M.set(k,m);}return m;},q=[];
+  for(let i=0;i<I.length;i+=3){const a=I[i],b=I[i+1],c=I[i+2],x=mid(a,b),y=mid(b,c),z=mid(c,a),w=(x>=0)+(y>=0)+(z>=0);if(!w)q.push(a,b,c);else if(w===3)q.push(a,x,z,x,b,y,z,y,c,x,y,z);else if(w===1)x>=0?q.push(a,x,c,x,b,c):y>=0?q.push(a,b,y,a,y,c):q.push(a,b,z,z,b,c);else x<0?q.push(a,b,y,a,y,z,z,y,c):y<0?q.push(a,x,z,x,b,z,z,b,c):q.push(a,x,c,x,b,y,x,y,c);}
+  I=q;if(!M.size)break;}
+ const g=V(),u=V(),m=V(),Q=new THREE.Quaternion(),UP=V(0,1,0);for(let i=0;i<n;i++){const x=P[i*3],y=P[i*3+1],z=P[i*3+2];C.g(x,z,g);C.u(x,z,u);P[i*3]=g.x+u.x*y;P[i*3+1]=g.y+u.y*y;P[i*3+2]=g.z+u.z*y;const j=N.indexOf('normal');if(j>=0){const d=D[j];m.set(d[i*3],d[i*3+1],d[i*3+2]).applyQuaternion(Q.setFromUnitVectors(UP,u));d[i*3]=m.x;d[i*3+1]=m.y;d[i*3+2]=m.z;}}
+ N.forEach((k,j)=>{const a=A[k],T=a.array.constructor;ge.setAttribute(k,new THREE.BufferAttribute(T===Float32Array?new T(D[j]):T.from(D[j],v=>Math.round(v)),S[j],a.normalized));});ge.setIndex(new THREE.BufferAttribute(n>65535?new Uint32Array(I):new Uint16Array(I),1));ge.boundingBox=ge.boundingSphere=null;ge.computeBoundingSphere();ge.computeBoundingBox();};
+BAL.space=(o,rec)=>{o.updateMatrixWorld(true);const Q=o.getWorldQuaternion(new THREE.Quaternion()),O=o.getWorldPosition(V()),X=V(1,0,0).applyQuaternion(Q),Y=V(0,1,0).applyQuaternion(Q),Z=V(0,0,1).applyQuaternion(Q),flat=!!rec.lot,K=BAL.kind(rec),iq=Q.clone().invert(),C=flat?null:BAL.curve(rec.type),r0=C&&C.r,hu=V(),hq=new THREE.Quaternion(),hm=new THREE.Matrix4(),hx=V(),hz=V();
  const S={o,rec,flat,K,O,Q,X,Y,Z,floor:K?.020:0,hoops:K?K.hoops.map(h=>({...h})):[{x:0,z:.62,f:1}]};
- /* in the open: straight on over the round ground from the hoop's foot */
- S.W=flat?(x,y,z,w=V())=>w.copy(O).addScaledVector(X,x).addScaledVector(Y,y+S.floor).addScaledVector(Z,z):(x,y,z,w=V())=>{const d=Math.hypot(x,z);if(d<1e-5)return w.copy(up).multiplyScalar(r0+y);const a=d/r0;w.copy(X).multiplyScalar(x/d).addScaledVector(Z,z/d);w.addScaledVector(up,-w.dot(up)).normalize();return w.multiplyScalar(Math.sin(a)).addScaledVector(up,Math.cos(a)).multiplyScalar(r0+y);};
- S.L=flat?w=>{_a.copy(w).sub(O).applyQuaternion(iq);return[_a.x,_a.y-S.floor,_a.z];}:w=>{const l=w.length(),c=cl(w.dot(up)/l,-1,1),a=Math.acos(c);_a.copy(w).addScaledVector(up,-w.dot(up));if(_a.lengthSq()<1e-10)return[0,l-r0,0];_a.normalize();return[_a.dot(X)*a*r0,l-r0,_a.dot(Z)*a*r0];};
- S.F=(x,z,f=new THREE.Object3D())=>{S.W(x,0,z,f.position);if(flat)f.quaternion.copy(Q);else{_b.copy(f.position).normalize();_q.setFromUnitVectors(up,_b);f.quaternion.copy(_q).multiply(Q);}return f;};
- S.up=(x,z,w=V())=>flat?w.copy(Y):S.W(x,0,z,w).normalize();
- for(const h of S.hoops){h.y=BAL.H-(K?S.floor:0);h.bend=0;h.bv=0;h.net=null;}return S;};
+ S.W=flat?(x,y,z,w=V())=>w.copy(O).addScaledVector(X,x).addScaledVector(Y,y+S.floor).addScaledVector(Z,z):(x,y,z,w=V())=>{C.g(x,z,w);C.u(x,z,hu);return w.addScaledVector(hu,y+S.floor).applyQuaternion(Q).add(O);};
+ /* back: as if everything stood straight up, then put right by how far off that lands */
+ const back=(w,o)=>{const l=w.length();o[0]=r0*Math.asin(cl(w.x/l,-1,1));o[1]=l-r0-S.floor;o[2]=r0*Math.atan2(w.z,w.y);return o;};
+ S.L=flat?w=>{_a.copy(w).sub(O).applyQuaternion(iq);return[_a.x,_a.y-S.floor,_a.z];}:w=>{const t=back(_a.copy(w).sub(O).applyQuaternion(iq).setY(_a.y+r0),[0,0,0]),q=t.slice(),e=[0,0,0];for(let i=0;i<4;i++){C.g(q[0],q[2],_a);C.u(q[0],q[2],hu);back(_a.addScaledVector(hu,q[1]+S.floor).setY(_a.y+r0),e);for(let j=0;j<3;j++)q[j]+=t[j]-e[j];}return q;};
+ S.F=(x,z,f=new THREE.Object3D())=>{S.W(x,0,z,f.position);if(flat)f.quaternion.copy(Q);else{C.u(x,z,hu);hz.set(0,-Math.sin(z/r0),Math.cos(z/r0));hz.addScaledVector(hu,-hz.dot(hu)).normalize();hx.crossVectors(hu,hz);f.quaternion.setFromRotationMatrix(hm.makeBasis(hx,hu,hz)).premultiply(Q);}return f;};
+ S.up=(x,z,w=V())=>flat?w.copy(Y):C.u(x,z,w).applyQuaternion(Q);
+ for(const h of S.hoops){h.y=BAL.H-(K?S.floor:0)+(C?C.drop:0);h.bend=0;h.bv=0;h.net=null;}return S;};
 /* what is played on: a court's hoops and lines (-1things), null = one hoop by itself */
 BAL.kind=rec=>BAL.COURT&&BAL.COURT[rec.type]||null;
 /* ================= a ball ================= */
@@ -33,27 +50,37 @@ BAL.fly=(S,B,dt,ev=()=>{})=>{const r=BAL.r,n=Math.max(1,Math.ceil(dt/.004)),h=dt
    /* the piece that holds the ring */if(Math.abs(dx)<.05+r&&Math.abs(dy)<.02+r&&-dz*H.f>RR&&-dz*H.f<BAL.BZ+.02){const v=hitN(B,_a.set(Math.sign(dx)*.3||.3,1,0).normalize(),.004,.4,.3);if(v>.3)ev('rim',v,H);}
    /* the post behind it */if(H.pole!=null){const pz=H.z-H.f*H.pole,ex=B.p.x-H.x,ez=B.p.z-pz,e=Math.hypot(ex,ez),pr=(H.pr||.06)+r;if(e<pr&&e>1e-4&&B.p.y<H.y+.3){const v=hitN(B,_a.set(ex/e,0,ez/e),pr-e,.55,.3);if(v>.4)ev('rim',v*.6,H);}}
    /* through it, from above */if(d<RR&&py>H.y&&B.p.y<=H.y&&B.v.y<0){B.thru=H;B.thrT=0;ev('in',-B.v.y,H);}
-   /* the net holds it a little and guides it to its middle */if(B.thru===H&&dy<0){if(dy>-.40&&d<RR+.05){const k=dy/-.40,m=RR-.02-.085*k-r*.62;B.v.y*=1-3.2*h;B.v.x*=1-4*h;B.v.z*=1-4*h;if(d>m){B.v.x-=dx/d*30*(d-m)*h*4;B.v.z-=dz/d*30*(d-m)*h*4;}}else B.thru=null;}
+   /* the net holds it a little and guides it to its middle */if(B.thru===H&&dy<0){if(dy>-.40&&d<RR+.05){const k=dy/-.40,m=RR-.02-.085*k-r*.62;B.v.y*=1-5.5*h;B.v.x*=1-4*h;B.v.z*=1-4*h;if(d>m){B.v.x-=dx/d*30*(d-m)*h*4;B.v.z-=dz/d*30*(d-m)*h*4;}}else B.thru=null;}
    else if(dy<-.02&&dy>-.34&&d<RR+.02&&d>.06){/* from outside against the net */const k=14*h;B.v.x+=dx/d*k*.6;B.v.z+=dz/d*k*.6;if(H.net)H.net.poke=1;}}}
  _a.copy(B.w);const s=_a.length();if(s>.01)B.q.premultiply(_q.setFromAxisAngle(_a.multiplyScalar(1/s),Math.min(s,40)*dt)).normalize();B.still=B.v.lengthSq()<.02&&B.p.y<r+.01?B.still+dt:0;};
 /* a throw from p that falls through the ring's middle: th = how steep it leaves (radians) */
 BAL.aim=(p,c,th,out=V())=>{const dx=c.x-p.x,dz=c.z-p.z,d=Math.max(.02,Math.hypot(dx,dz)),dy=c.y-p.y,g=BAL.G;let q=d*Math.tan(th)-dy;while(q<.08&&th<1.5){th+=.03;q=d*Math.tan(th)-dy;}const v=Math.sqrt(g*d*d/(2*Math.cos(th)**2*q));return out.set(dx/d*Math.cos(th)*v,Math.sin(th)*v,dz/d*Math.cos(th)*v);};
 /* air takes a little: how much faster so it still arrives (found by trying) */
 BAL.shot=(p,c,th)=>{const v=BAL.aim(p,c,th),w=V(),q=V();let k=1;for(let it=0;it<4;it++){q.copy(p);w.copy(v).multiplyScalar(k);let t=0;while(t<4&&!(w.y<0&&q.y<=c.y)){w.y-=BAL.G*.004;w.multiplyScalar(1-.05*.004);q.addScaledVector(w,.004);t+=.004;}const d=Math.hypot(c.x-p.x,c.z-p.z),g=Math.hypot(q.x-p.x,q.z-p.z);if(d<.05)break;k*=1+(d-g)/d*.5;}return v.multiplyScalar(k);};
-/* ================= the net ================= cords as a picture on a skin of 12 x 6 points, each on a spring, the lower ones trailing the upper ones */
-const NU=12,NR=6,NL=.37,netTex={};const netPic=k=>netTex[k]||(netTex[k]=(()=>{const c=cv(512,256,(x,w,h)=>{x.clearRect(0,0,w,h);x.lineCap='round';const n=12,m=5,dx=w/n,dy=h/m,ln=(a,b,c,d)=>{x.beginPath();x.moveTo(a,b);x.lineTo(c,d);x.stroke();};const C=k==='chain'?['#20242c','#c9d2dc']:k==='red'?['#1a120c','#d8432f']:['#1a120c','#fffaf0'];
+/* ================= the net ================= cords as a picture on a skin. Every row of it is a hoop of its own, which can go down and up (y), get wider (w) and swing to the side (x, z), each tied to the ones above and below it, so a tug at the bottom runs through it like a wave.
+   The ball inside makes it bulge and drags it down; once it's out the end whips up, folds open and falls back. All of it has limits: however fast the ball comes, or from where, the net can't get wild. */
+const NU=12,NR=9,NL=.37,netTex={};const netPic=k=>netTex[k]||(netTex[k]=(()=>{const c=cv(512,256,(x,w,h)=>{x.clearRect(0,0,w,h);x.lineCap='round';const n=12,m=5,dx=w/n,dy=h/m,ln=(a,b,c,d)=>{x.beginPath();x.moveTo(a,b);x.lineTo(c,d);x.stroke();};const C=k==='chain'?['#20242c','#c9d2dc']:k==='red'?['#1a120c','#d8432f']:['#1a120c','#fffaf0'];
   for(const[wd,col]of[[17,C[0]],[9,C[1]]]){x.strokeStyle=col;x.lineWidth=wd;if(k==='chain')x.setLineDash(wd===17?[]:[11,9]);for(let j=0;j<m;j++)for(let i=-1;i<=n;i++){const o=(j%2)*.5;ln((i+o)*dx,j*dy,(i+o+.5)*dx,(j+1)*dy);ln((i+o+1)*dx,j*dy,(i+o+.5)*dx,(j+1)*dy);}x.setLineDash([]);if(k!=='chain')for(let i=0;i<=n;i++){x.beginPath();x.arc((i+.5)*dx,h-8,wd*.55,0,7);x.fillStyle=col;x.fill();}}});
   const t=tex(c);t.wrapS=THREE.RepeatWrapping;t.anisotropy=8;return new THREE.MeshToonMaterial({map:t,gradientMap:toonGrad,transparent:false,alphaTest:.42,side:THREE.DoubleSide});})());
 const netR=k=>BAL.RR-.006-.088*Math.pow(k,.62)+.014*Math.max(0,k-.75)*4*.5;
-BAL.net=kind=>{const g=new THREE.BufferGeometry(),n=(NU*2+1)*(NR+1),P=new Float32Array(n*3),U=new Float32Array(n*2),I=[],W=NU*2+1,N={g,P0:null,off:new Float32Array(n*3),vel:new Float32Array(n*3),on:0,poke:0};
- for(let j=0;j<=NR;j++)for(let i=0;i<W;i++){const a=i/(W-1)*PI*2,k=j/NR,r=netR(k),o=(j*W+i)*3;P[o]=Math.cos(a)*r;P[o+1]=-k*NL;P[o+2]=Math.sin(a)*r;U[(j*W+i)*2]=i/(W-1);U[(j*W+i)*2+1]=1-k;if(j<NR&&i<W-1){const q=j*W+i;I.push(q,q+1,q+W,q+1,q+W+1,q+W);}}
- N.P0=P.slice();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('uv',new THREE.BufferAttribute(U,2));g.setIndex(I);g.computeVertexNormals();const m=N.m=new THREE.Mesh(g,netPic(kind||'rope'));m.castShadow=true;m.userData.soft=1;m.userData.noInk=1;
- /* bp: the ball's middle from the ring's, or null */
- N.tick=(dt,bp)=>{const near=bp&&bp.y<.16&&bp.y>-NL-.3&&Math.hypot(bp.x,bp.z)<BAL.RR+.2;if(near||N.poke)N.on=1.6;N.poke=0;if(N.on<=0)return;N.on-=dt;const A=g.attributes.position.array,O=N.off,S=N.vel,st=Math.max(1,Math.ceil(dt/.008)),h=dt/st,rb=BAL.r+.012;
-  for(let s=0;s<st;s++)for(let j=1;j<=NR;j++)for(let i=0;i<W-1;i++){const o=(j*W+i)*3,u=((j-1)*W+i)*3;for(let c=0;c<3;c++){const pull=O[u+c]*.94-O[o+c];S[o+c]+=(pull*420-O[o+c]*(c===1?95:60)-S[o+c]*7.5)*h;O[o+c]+=S[o+c]*h;}
-   if(near){const x=N.P0[o]+O[o]-bp.x,y=N.P0[o+1]+O[o+1]-bp.y,z=N.P0[o+2]+O[o+2]-bp.z,d=Math.hypot(x,y,z);if(d<rb&&d>1e-4){const e=(rb-d)/d;O[o]+=x*e;O[o+1]+=y*e*.6;O[o+2]+=z*e;S[o]*=.8;S[o+2]*=.8;S[o+1]+=(bp.vy||0)*h*9;}}}
-  const dead=N.on<=0;for(let j=0;j<=NR;j++)for(let i=0;i<W;i++){const o=(j*W+i)*3,q=(j*W+(i%(W-1)))*3;for(let c=0;c<3;c++){if(dead)O[q+c]=S[q+c]=0;A[o+c]=N.P0[o+c]+O[q+c];}}g.attributes.position.needsUpdate=true;};
- /* the flick as the ball is out of it: its end jumps up */N.flick=v=>{N.on=1.8;for(let j=2;j<=NR;j++)for(let i=0;i<W-1;i++)N.vel[(j*W+i)*3+1]+=v*(j/NR)*(1+.3*Math.sin(i));};return N;};
+BAL.net=kind=>{const g=new THREE.BufferGeometry(),W=NU*2+1,n=W*(NR+1),P=new Float32Array(n*3),U=new Float32Array(n*2),I=[],ch=kind==='chain',N={g,on:0,poke:0};
+ for(let j=0;j<=NR;j++)for(let i=0;i<W;i++){const k=j/NR,q=j*W+i;U[q*2]=i/(W-1);U[q*2+1]=1-k;if(j<NR&&i<W-1)I.push(q,q+1,q+W,q+1,q+W+1,q+W);}
+ const Y=new Float32Array(NR+1),VY=new Float32Array(NR+1),D=new Float32Array(NR+1),VD=new Float32Array(NR+1),X=new Float32Array(NR+1),VX=new Float32Array(NR+1),Z=new Float32Array(NR+1),VZ=new Float32Array(NR+1),lim=(x,a,b)=>x<0?a*Math.tanh(x/a):b*Math.tanh(x/b),CS=Array.from({length:W},(_,i)=>{const a=i/(W-1)*Math.PI*2;return[Math.cos(a),Math.sin(a),Math.cos(a*4),Math.sin(a*3+1)];});let T=0,was=0,ph=0;
+ const draw=()=>{for(let j=0;j<=NR;j++){const k=j/NR,u=lim(Y[j],-.085,.26)*(j?1:0),up=Math.max(0,u),w=lim(D[j],-.05,.085)+up*.20,sx=lim(X[j],-.15,.15),sz=lim(Z[j],-.15,.15),r=netR(k)+w,f=up*.28*k;for(let i=0;i<W;i++){const c=CS[i],o=(j*W+i)*3,q=r+f*c[2]*.55;P[o]=c[0]*q+sx;P[o+1]=Math.min(.012,-k*NL+u+f*c[3]*.8);P[o+2]=c[1]*q+sz;}}};
+ draw();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('uv',new THREE.BufferAttribute(U,2));g.setIndex(I);g.computeVertexNormals();g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,-.15,0),.6);const m=N.m=new THREE.Mesh(g,netPic(kind||'rope'));m.castShadow=true;m.userData.soft=1;m.userData.noInk=1;/* never joined with the other net into one still shape (13zx-0machkit, joinOn) */m.onBeforeRender=()=>{};
+ /* bp: the ball's middle from the ring's {x,y,z,vx,vy,vz}, or null */
+ N.tick=(dt,bp)=>{const rb=BAL.r+.010,d=bp?Math.hypot(bp.x,bp.z):9,near=bp&&bp.y<rb&&bp.y>-NL-.30&&d<BAL.RR+.15;if(near||N.poke)N.on=Math.max(N.on,1.9);N.poke=0;if(N.on<=0)return;N.on-=dt;const st=Math.max(1,Math.ceil(dt/.004)),h=dt/st,dp=ch?10:7.5,inn=near&&d<BAL.RR-.01;let low=0;
+  for(let s=0;s<st;s++){for(let j=1;j<=NR;j++){const k=j/NR,a=j-1,c=j<NR?j+1:j;/* each row pulls at the one above it as hard as that one at it, and all of it is damped: so a swing can only get smaller (pulled from above alone it grew from row to row: that was the net going wild) */
+    VY[j]+=((Y[a]+Y[c]-2*Y[j])*5600-Y[j]*55+(VY[a]+VY[c]-2*VY[j])*7-VY[j]*dp)*h;VD[j]+=((D[a]+D[c]-2*D[j])*1500-D[j]*330+(VD[a]+VD[c]-2*VD[j])*7-VD[j]*10)*h;VX[j]+=((X[a]+X[c]-2*X[j])*3000-X[j]*20+(VX[a]+VX[c]-2*VX[j])*6-VX[j]*dp)*h;VZ[j]+=((Z[a]+Z[c]-2*Z[j])*3000-Z[j]*20+(VZ[a]+VZ[c]-2*VZ[j])*6-VZ[j]*dp)*h;
+    if(near){const ry=-k*NL+lim(Y[j],-.085,.26),e=ry-bp.y;if(Math.abs(e)<rb){const q=Math.sqrt(rb*rb-e*e),x=bp.x-X[j],z=bp.z-Z[j],l=Math.hypot(x,z),r=netR(k)+D[j];
+      if(inn){const o=l+q-r;if(o>0){/* wider, and over to where the ball is */const c=Math.min(o,.02);D[j]+=c*.6;VD[j]=Math.max(VD[j],0);if(l>.01){X[j]+=x/l*c*.5;Z[j]+=z/l*c*.5;}VY[j]+=(Math.max(-5,Math.min(3,bp.vy||0))-VY[j])*Math.min(1,h*16);if(j===NR)low=1;}}
+      else{const o=r+q-l;if(o>0&&l>.01){const c=Math.min(o,.012);X[j]-=x/l*c*k;Z[j]-=z/l*c*k;}}}}
+    /* hanging at its full length it's taut: that stops a fall instead of throwing it up again */if(Y[j]<.01&&VY[j]<0&&!near)VY[j]*=Math.exp(-140*h);
+    Y[j]+=VY[j]*h;D[j]+=VD[j]*h;X[j]+=VX[j]*h;Z[j]+=VZ[j]*h;}}
+  for(const[a,b,x]of[[Y,VY,.6],[D,VD,.12],[X,VX,.25],[Z,VZ,.25]])for(let j=1;j<=NR;j++){if(!(Math.abs(a[j])<x)){a[j]=a[j]>0?x:a[j]<0?-x:0;b[j]=0;}}
+  if(N.on<=0){for(const a of[Y,VY,D,VD,X,VX,Z,VZ])a.fill(0);N.on=0;}draw();g.attributes.position.needsUpdate=true;g.computeVertexNormals();};
+ /* the ball is out of it: the end flies up, v = how fast it came */N.flick=(v=4)=>{N.on=Math.max(N.on,2.1);const q=cl(v/4,.5,1.15)*(ch?.6:.92);for(let j=1;j<=NR;j++){const k=j/NR;VY[j]=Math.max(0,VY[j])*.3+q*3.3*k*k;VD[j]+=q*1.3*k*k;VX[j]+=(j%2?.05:-.03)*q;}};
+ /* as it is now, for tests */N.at=()=>({y:Array.from(Y),w:Array.from(D),x:Array.from(X),z:Array.from(Z)});return N;};
 /* ================= its look ================= six balls; the same picture for the thing in the build menu and the one in play */
 const BL={};BAL.LOOK={classic:['Classic','#e07a2c','#1c1310'],leather:['Old leather','#9a5a2c','#3a2012'],street:['Street','#d8432f','#fff2da'],two:['Two colours','#3f74d8','#fff2da'],gold:['Golden','#e9b033','#5a3510'],night:['Midnight','#2a2a38','#ffd23f']};
 /* seams worked out on the ball itself: two rings and the two curves between them */
@@ -62,7 +89,8 @@ BAL.pic=k=>BL[k]||(BL[k]=(()=>{const[,c,s]=BAL.LOOK[k]||BAL.LOOK.classic,W=768,H
   const P=pan?A:B;for(let n=0;n<3;n++)I.data[q+n]=Math.min(255,(P[n]*(1-m)+Z[n]*m)*(m>.5?1:g));I.data[q+3]=255;}x.putImageData(I,0,0);const t=tex(o);t.anisotropy=8;return t;})());
 const BG=()=>BAL.geo||(BAL.geo=new THREE.SphereGeometry(BAL.r,36,24));
 BAL.mesh=look=>{const g=new THREE.Group(),m=new THREE.Mesh(BG(),new THREE.MeshToonMaterial({map:BAL.pic(look),gradientMap:toonGrad}));m.castShadow=true;g.add(m);const i=new THREE.Mesh(BG(),INK_THIN);i.userData.ink=1;g.add(i);g.userData.m=m;return g;};
-BAL.show=(S,B,g)=>{S.W(B.p.x,B.p.y,B.p.z,g.position);S.F(B.p.x,B.p.z,fr);g.quaternion.copy(fr.quaternion).multiply(B.q);};const fr=new THREE.Object3D();
+/* in somebody's hands it's drawn where his body is (he stands straight, the ground round him doesn't) */
+BAL.show=(S,B,g)=>{S.W(B.p.x,B.p.y,B.p.z,g.position);S.F(B.p.x,B.p.z,fr);if(!S.flat){const A=B.held||B.hd,t=performance.now();if(B.held){B.hd=B.held;B.hk=1;}else if(B.hk>0)B.hk=Math.max(0,B.hk-(t-(B.ht||t))/260);B.ht=t;if(A&&A.x!=null&&B.hk>0){S.F(A.x,A.z,fr2);_a.set(B.p.x-A.x,B.p.y,B.p.z-A.z).applyQuaternion(fr2.quaternion).add(fr2.position);g.position.lerp(_a,B.hk*cl(2.4-Math.hypot(B.p.x-A.x,B.p.z-A.z),0,1));}}g.quaternion.copy(fr.quaternion).multiply(B.q);};const fr2=new THREE.Object3D(),fr=new THREE.Object3D();
 /* ================= its sounds ================= quieter with the distance from the eye */
 BAL.say=(S,n,p,g=1,rate=1)=>{S.W(p.x,p.y,p.z,_d);const d=_d.distanceTo(camera.position),k=g/(1+Math.max(0,d-2.5)*.14);if(k>.03)try{cue(n,{g:k,rate});}catch(e){}};
 }

@@ -14,8 +14,8 @@ const V=()=>new V3(),_d=V(),guest=()=>CO.role==='guest',J=JSON.stringify,stat=r=
 const rN=r=>r.type==='wplant'&&r.v===4?.6*(r.sc||1):radRec(r);/* a bush is wider than a flower */
 const free=r=>!!r&&!!r.p&&!r.y&&!r.lot&&!!ITEM_BY[r.type]&&!ITEM_BY[r.type].pipe&&!isWild(r);
 /* one thing that stands: where (a direction), how wide; a big statue on a lot reaches over its edge */
-const spot=(k,r)=>{let d;if(r.lot){const F=LF.get(r.lot);if(!F)return null;const c=itemC(r);d=lp(F,c[0],c[1],0).normalize();}else d=V().fromArray(r.p).normalize();return{k,d,r:radRec(r)+(BR[r.type]?Math.max(0,BR[r.type][0]/2-radRec(r)):0),nat:NTA.KIND.has(r.type),pk:r.type==='rkpark'?r:0,f:r.type==='rkpark'&&V().fromArray(r.f)};};
-const over=(s,d,n,k)=>{if(s.k===k||s.nat&&!isWild(n))return false;const w=s.d.distanceTo(d)*R;return w<s.r+rN(n)-.05&&(!s.pk||rkpOnDeck(s.d,s.f,s.pk,d,rN(n)));};
+const spot=(k,r)=>{let d;if(r.lot){const F=LF.get(r.lot);if(!F)return null;const c=itemC(r);d=lp(F,c[0],c[1],0).normalize();}else d=V().fromArray(r.p).normalize();return{k,d,r:radRec(r)+(BR[r.type]?Math.max(0,BR[r.type][0]/2-radRec(r)):0),nat:NTA.KIND.has(r.type),pk:r.type==='rkpark'||BAL.COURT[r.type]?r:0,f:r.type==='rkpark'&&V().fromArray(r.f)};};
+const over=(s,d,n,k)=>{if(s.k===k||s.nat&&!isWild(n))return false;const w=s.d.distanceTo(d)*R;return w<s.r+rN(n)-.05&&(!s.pk||(BAL.COURT[s.pk.type]?BAL.onCourt(s.pk,d,rN(n)):0)||s.pk.type==='rkpark'&&rkpOnDeck(s.d,s.f,s.pk,d,rN(n)));};
 /* a path: what stands on it. Sticks and small stones may lie on a garden path */
 const PW=s=>PATH_BY[s.m]?.mk?{wplant:.1,stick:0,pebble:0,pine:.45,gtree:.45,boulder:.5}:{wplant:.1,pine:.1,gtree:.1,boulder:.3};
 const inFill=(id,d)=>{const f=state.fills?.[id],S=fillShapes.get(id);if(!f||!S||!f.levels?.includes(0))return false;const q=fillUV(S,d);return!!q&&q[0]>-.05&&q[0]<1.05&&q[1]>-.05&&q[1]<1.05;};
