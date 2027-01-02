@@ -9,9 +9,9 @@
 *Pip stands at the top:*
 
 - Pip · Pip's planet
-- ● online · [what he is doing]
-- *on your own planet:* [Pip]'s planet hangs in your sky. Place a 🔭 Telescope (Home tab) and click it to watch it live.
-- 🚀 To visit: rocket level 1 ([✓, or not yet]). Climb into your rocket, choose [his planet] and sit down in the pilot's chair.
+- online · [what he is doing]
+- *on your own planet:* [Pip]'s planet hangs in your sky. Place a Telescope (Home tab) and click it to watch it live.
+- To visit: rocket level 1 ([done, or not yet]). Climb into your rocket, choose [his planet] and sit down in the pilot's chair.
 - *when you are with him:* You're on [Pip]'s planet. Haul your rocket ashore with a rope, then climb in to fly on.
 - Further out there's a black-and-white world called Inkwell (unlock it on the rocket screen).
 - *in the Windows game, over all of it:* Play together
@@ -20,7 +20,7 @@
 
 *Profiles:*
 
-- Your own page, as your friends see it
+- *Under your own portrait:* View your profile
 - *You play without signing in:* Other players show up here when you play signed in to your Claude account.
 - *Signed in, for a moment:* Looking for other players…
 - *and nobody else has played yet:* No other players yet. When friends play your Little Orbit, their profiles appear here.
@@ -29,12 +29,12 @@
 
 | *When* | What it says |
 |---|---|
-| *At the top* | 👤 Your profile |
-| *or, when you look at a friend's* | 👤 [name]'s profile |
-| *Under the name* | Level [which] · 🚀 rocket level [which] |
+| *At the top* | Your profile |
+| *or, when you look at a friend's* | [name]'s profile |
+| *Under the name* | Level [which] · rocket level [which] |
 | *No profession* | No profession yet · pick one in Customize |
 | *somebody else has none* | No profession yet |
-| *No achievement chosen* | 📌 Pin an achievement in the Achievements tab to show it here |
+| *No achievement chosen* | Pin an achievement in the Achievements tab to show it here |
 | *You have none of the tools you could hold* | Craft or find a tool to hold one here |
 | *At the bottom, when you are signed in* | Friends who play Little Orbit can see this page. |
 | *and when you are not* | Saved in this browser only: friends will see this page once you play signed in to your Claude account. |

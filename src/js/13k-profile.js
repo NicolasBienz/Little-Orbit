@@ -38,7 +38,7 @@ function profClean(d,id){if(!d||typeof d!=='object')return null;const hex=v=>typ
   return{id:String(id||''),lv:Math.round(num(d.lv,1,999,1)),rkl:Math.round(num(d.rkl,0,99,0)),styles:(Array.isArray(d.styles)?d.styles:[]).filter(s=>PS_BY[s]).slice(0,2),look,rk,kind:kinds.includes(d.kind)?d.kind:'intact',
     bg:profBgId(d.bg),tool:PROF_TOOLS.includes(d.tool)?d.tool:null,pin:ACH_BY[d.pin]&&ach[d.pin]?d.pin:null,ach,t:num(d.t,0,1e13,0)};}
 /* Pip, the farmer next door (14), has a page too */
-function profPip(){return{id:'pip',npc:1,name:FRIEND.name,lv:9,rkl:2,styles:['manager','miner'],look:{model:'classic',shirt:'#3f7fd8',shorts:'#2f5a2a',skin:'#c8946a',hair:'#d9822b',eyeSize:.9,pupil:'dot'},
+function profPip(){return{id:'pip',npc:1,name:FRIEND.name,lv:9,rkl:2,styles:['manager','miner'],look:{model:'classic',shirt:'#3f7fd8',shorts:'#2f5a2a',skin:'#c8946a',hair:'#d9822b',eyeSize:.9,pupil:'dot',hat:'straw'},
   rk:{model:'intact',body:null,paint:'#3f9a4a',fin:'matte',wings:'classic',win:'classic',ant:'classic',st:[{k:'🍀',a:.5,y:1.2,s:.18}]},kind:'intact',bg:'home',tool:null,pin:'outerwild',
   ach:{moon:Date.UTC(2026,8,14),outerwild:Date.UTC(2026,10,2)}};}
 async function profLoadList(){if(!cloud){PROF.list=[];return PROF.list;}
@@ -78,22 +78,22 @@ function profStyleChips(P){if(!P.styles.length)return P.me?'<span class="pfNone"
   return P.styles.map(id=>`<span class="pfStyle" style="--ac:${psCol(id)}"><i>${psBadge(id)}</i>${PS_BY[id].name}</span>`).join('');}
 function profDate(t){try{return new Date(t).toLocaleDateString();}catch(e){return'';}}
 function profAchHTML(P){const me=profile.ach||{},them=P.ach||{},mine=!!P.me,n=o=>ACH.filter(a=>o[a.id]).length,nm=esc(profName(P)),pin=profCard().pin;
-  const cell=(o,a)=>o[a.id]?`<span class="pfC got" title="Unlocked ${profDate(o[a.id])}">✓<small>${profDate(o[a.id])}</small></span>`:'<span class="pfC no" title="Not yet">🔒</span>';
+  const cell=(o,a)=>o[a.id]?`<span class="pfC got" title="Unlocked ${profDate(o[a.id])}"><i class="tmOk"></i><small>${profDate(o[a.id])}</small></span>`:'<span class="pfC no" title="Not yet"><i class="tmLock"></i></span>';
   let h=mine?`<p class="pfSum">${n(me)} of ${ACH.length} unlocked · pin one to show it on your profile</p>`
     :`<p class="pfSum"><b>${nm}</b> ${n(them)} of ${ACH.length} · <b>You</b> ${n(me)} of ${ACH.length}</p>`;
   h+=`<div class="pfAr pfHd"><span></span><span></span>${mine?'<b>You</b><span></span>':`<b>${nm}</b><b>You</b>`}</div>`;
   for(const a of achList()){const got=mine?me[a.id]:them[a.id]||me[a.id];
-    h+=`<div class="pfAr${got?' got':''}"><i>${got?a.icon:'🔒'}</i><div class="pfAt"><b>${esc(a.name)}</b>${a.desc?`<span>${esc(a.desc)}</span>`:''}</div>${mine?cell(me,a):cell(them,a)+cell(me,a)}`
-      +(mine?(me[a.id]?`<button class="pfPinB${pin===a.id?' on':''}" data-ppin="${a.id}" aria-pressed="${pin===a.id}">${pin===a.id?'📌 Pinned':'📌 Pin'}</button>`:'<span></span>'):'')+'</div>';}
+    h+=`<div class="pfAr${got?' got':''}"><i>${got?a.icon:'<u class="tmLock"></u>'}</i><div class="pfAt"><b>${esc(a.name)}</b>${a.desc?`<span>${esc(a.desc)}</span>`:''}</div>${mine?cell(me,a):cell(them,a)+cell(me,a)}`
+      +(mine?(me[a.id]?`<button class="pfPinB${pin===a.id?' on':''}" data-ppin="${a.id}" aria-pressed="${pin===a.id}">${pin===a.id?'Pinned':'Pin'}</button>`:'<span></span>'):'')+'</div>';}
   return h;}
-function profRender(el,P){el.classList.add('pf');const mine=!!P.me,c=profCard(),pin=P.pin&&ACH_BY[P.pin],lvR=roman(P.lv),tool=P.tool;
-  el.innerHTML=`<div class="pfTabs" role="tablist"><button role="tab" data-pft="main" aria-selected="${PROF.tab==='main'}">👤 Profile</button><button role="tab" data-pft="ach" aria-selected="${PROF.tab==='ach'}">🏆 Achievements</button></div>
+function profRender(el,P){el.classList.add('pf');const mine=!!P.me,c=profCard(),pin=P.pin&&ACH_BY[P.pin],tool=P.tool;
+  el.innerHTML=`<div class="pfTabs" role="tablist"><button role="tab" data-pft="main" aria-selected="${PROF.tab==='main'}">Profile</button><button role="tab" data-pft="ach" aria-selected="${PROF.tab==='ach'}">Achievements</button></div>
     <div class="pfMain"${PROF.tab==='main'?'':' hidden'}>
       <div class="pfCard" style="background-image:url(${profBgUrl(P.bg)})"><div class="pf3dHost"></div>
-        <div class="pfInfo"><div class="pfHead"><span class="pfLv" title="Level ${P.lv}">${lvR}</span><div><b class="pfName"></b><small>Level ${P.lv}${P.rkl?` · 🚀 rocket level ${P.rkl}`:''}</small></div></div>
+        <div class="pfInfo"><div class="pfHead"><span class="pfLv" title="Level ${P.lv}">${P.lv}</span><div><b class="pfName"></b><small>Level ${P.lv}${P.rkl?` · rocket level ${P.rkl}`:''}</small></div></div>
           <div class="pfStyles">${profStyleChips(P)}</div>
           ${tool?`<div class="pfHold">${profToolIcon(tool,P.tl)} Holding: ${PROF_TOOL_NAME[tool]}</div>`:''}
-          ${pin?`<div class="pfPin"><i>${pin.icon}</i><div><small>Pinned achievement</small><b>${esc(pin.name)}</b>${pin.desc?`<span>${esc(pin.desc)}</span>`:''}</div></div>`:mine?'<div class="pfPin empty">📌 Pin an achievement in the Achievements tab to show it here</div>':''}</div></div>
+          ${pin?`<div class="pfPin"><i>${pin.icon}</i><div><small>Pinned achievement</small><b>${esc(pin.name)}</b>${pin.desc?`<span>${esc(pin.desc)}</span>`:''}</div></div>`:mine?'<div class="pfPin empty">Pin an achievement in the Achievements tab to show it here</div>':''}</div></div>
       ${mine?`<div class="pfEdit"><div class="pfRow"><span>Background</span><div class="pfBgs">${PROF_BGS.map(([id,nm])=>`<button data-pbg="${id}" aria-pressed="${profBgId(c.bg)===id}" title="${nm}"><img src="${profBgThumb(id)}" alt=""><small>${nm}</small></button>`).join('')}</div></div>
         <div class="pfRow"><span>Holding</span><div class="pfTools"><button data-ptool="" aria-pressed="${!profTool()}">Nothing</button>${PROF_TOOLS.filter(profOwns).map(k=>`<button data-ptool="${k}" aria-pressed="${profTool()===k}">${profToolIcon(k)} ${PROF_TOOL_NAME[k]}</button>`).join('')}${PROF_TOOLS.some(profOwns)?'':'<span class="pfNone">Craft or find a tool to hold one here</span>'}</div></div>
         <p class="pfNote">${cloud?'Friends who play Little Orbit can see this page.':'Saved in this browser only: friends will see this page once you play signed in to your Claude account.'}</p></div>`:''}
@@ -113,21 +113,23 @@ function profBox(){let el=$('profBox');if(el)return el;el=document.createElement
 async function profOpenMine(){const el=profBox();$('pinExtra').appendChild(el);el.hidden=false;profRender(el,profMine());if(uid){await profNames([uid]);if(el.isConnected&&!el.hidden)el.querySelector('.pfName').textContent=profName(profMine());}}
 {const f0=pinTab;pinTab=function(p){const r=f0.apply(this,arguments);const on=p==='prof';$('pins').classList.toggle('wide',p==='char'||on);const el=$('profBox');if(on)profOpenMine();else if(el)el.hidden=true;return r;};}
 /* someone else's page, from Friends */
-function profViewEl(){let el=$('profView');if(el)return el;el=document.createElement('section');el.id='profView';el.className='panel';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','Profile');
-  el.innerHTML='<header><h2 class="pvT"></h2><button class="pvX">Close</button></header><div class="pvBody"></div>';document.body.appendChild(el);
+function profViewEl(){let el=$('profView');if(el)return el;el=document.createElement('section');el.id='profView';el.className='emPage';el.hidden=true;el.setAttribute('role','region');el.setAttribute('aria-label','Profile');
+  el.innerHTML='<header><button class="pvX" aria-label="Back"><i></i></button><h3 class="pvT"></h3></header><div class="pvBody"></div>';$('frPage').after(el);/* in the Friends window, in place of its list */
   el.querySelector('.pvX').onclick=profViewClose;el.querySelector('.pvBody').addEventListener('click',profClick);return el;}
 async function profView(P){const el=profViewEl(),b=el.querySelector('.pvBody');PROF.view=P;el.hidden=false;try{document.exitPointerLock();}catch(e){}
-  const title=()=>{el.querySelector('.pvT').textContent=P.me?'👤 Your profile':`👤 ${profName(P)}'s profile`;};title();profRender(b,P);
+  const title=()=>{el.querySelector('.pvT').textContent=P.me?'Your profile':`${profName(P)}'s profile`;};title();profRender(b,P);TMN.view();
   await profNames([P.id,uid]);if(PROF.view===P&&!el.hidden){title();b.querySelector('.pfName')&&(b.querySelector('.pfName').textContent=profName(P));}}
 function profViewClose(){const el=$('profView');if(el)el.hidden=true;PROF.view=null;try{canvas.focus();}catch(e){}}
 addEventListener('keydown',e=>{const el=$('profView');if(e.code==='Escape'&&el&&!el.hidden){e.preventDefault();e.stopImmediatePropagation();profViewClose();}},true);
 /* Friends (F): your page, Pip's, and the other players' */
 {const f0=renderFriends;renderFriends=function(){const r=f0.apply(this,arguments);const host=$('frBody');if(!host)return r;
-  const d=document.createElement('div');d.className='frProf';d.innerHTML=`<h3>👤 Profiles</h3><div class="frPr"><span>Your own page, as your friends see it</span><button data-pv="me">View your profile</button></div>
-    <div class="frPr"><span>${FRIEND.emoji} <b>${FRIEND.name}</b> · level 9</span><button data-pv="pip">View profile</button></div><div class="frPlayers"><p class="mnote">${cloud?'Looking for other players…':'Other players show up here when you play signed in to your Claude account.'}</p></div>`;
+  const d=document.createElement('div'),C=document.createElement('div');d.className='frProf';C.className='frPeople';C.append(profFace(profMine()),profFace(profPip()));d.append(C);
+  d.insertAdjacentHTML('beforeend',`<div class="frPlayers"><p class="mnote">${cloud?'Looking for other players…':'Other players show up here when you play signed in to your Claude account.'}</p></div>`);
   host.prepend(d);d.addEventListener('click',e=>{const b=e.target.closest('[data-pv]');if(!b)return;const k=b.dataset.pv;if(k==='me')profView(profMine());else if(k==='pip')profView(profPip());else{const P=(PROF.list||[]).find(q=>q.id===k);if(P)profView(P);}});
   if(cloud)profFriendsList(d.querySelector('.frPlayers'));return r;};}
 async function profFriendsList(box){const L=await profLoadList();await profNames(L.map(P=>P.id));if(!box.isConnected)return;
   if(!L.length){box.innerHTML='<p class="mnote">No other players yet. When friends play your Little Orbit, their profiles appear here.</p>';return;}
-  box.innerHTML='';for(const P of L){const row=document.createElement('div');row.className='frPr';const s=document.createElement('span'),n=document.createElement('b');n.textContent=profName(P);
-    s.append(n,` · level ${P.lv}${P.styles.length?' · '+P.styles.map(id=>PS_BY[id].name).join(' + '):''}`);const b=document.createElement('button');b.dataset.pv=P.id;b.textContent='View profile';row.append(s,b);box.appendChild(row);}}
+  box.innerHTML='';for(const P of L)box.previousElementSibling.append(profFace(P));}
+/* one of them: his portrait (drawn by 13zy-tabmenu, TMN.step), name, level, professions */
+function profFace(P){const e=document.createElement('div'),f=document.createElement('span'),n=document.createElement('b'),s=document.createElement('small'),b=document.createElement('button');e.className='frPr';f.className='frFace';f._p=P;n.textContent=profName(P);s.textContent='level '+P.lv+(P.npc||P.me?'':P.styles.map(id=>' · '+PS_BY[id].name).join(''));
+  b.dataset.pv=P.me?'me':P.id;b.textContent=P.me?'View your profile':'View profile';e.append(f,n,s,b);return e;}
