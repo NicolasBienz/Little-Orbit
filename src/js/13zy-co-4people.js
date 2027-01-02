@@ -98,7 +98,7 @@ const MV_={p:new V3(),t:0,v:0};
 const blind=()=>{const T=TOON.av,p=avatar.position.clone(),q=avatar.quaternion.clone(),z=avatar.scale.x;try{const rt=selfPlace(avatar),st=selfPose(MV_.v,rt);if(!st.dv&&!st.sit&&!(st.zen>0)&&!st.headPitch)st.headPitch=(fp.pitch||0)*.55;keepSt(st,0);cap.p=avatar.position.clone();cap.q=avatar.quaternion.clone();cap.l=zenLift();}finally{avatar.position.copy(p);avatar.quaternion.copy(q);avatar.scale.setScalar(z);if(T)selfHide(SELF_HID);}};
 /* how fast he goes over the ground, for the two above */
 const pace=()=>{if(!fp||!fp.p)return;const t=COP.now(),d=(t-MV_.t)/1e3;if(d<=0)return;const v=MV_.t&&d<.5?Math.min(60,MV_.p.distanceTo(fp.p)*R/d):0;MV_.p.copy(fp.p);MV_.t=t;MV_.v+=(v-MV_.v)*Math.min(1,d*14);};
-const out=()=>typeof COT!=='undefined'&&COT.in(),same=id=>typeof COT==='undefined'||COT.same(id);/* out together: 9out-0trip */
+const out=()=>typeof COT!=='undefined'&&(COT.in()||COG.in()),same=id=>typeof COG==='undefined'||COG.near(id);/* out together: 9out-0trip, 9p-0place */
 const there=()=>typeof CO==='undefined'||!CO.role||out()||(CO.role==='host'?CO.home1():CO.at()),seen=()=>!!(fp&&fp.p&&!flight&&!intro&&state&&profile&&!fp.inRocket&&there());
 let off1=0;
 COP.mine=()=>{const t=Math.round(COP.now());if(!seen())return[t];if(!cap||cap.n!==fr||cap.p)try{blind();}catch(e){if(!COP.er2){COP.er2=1;console.error('friends: in first person',e);}if(!cap)return[t];}
