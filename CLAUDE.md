@@ -59,6 +59,12 @@ Fights
 - Purple monsters: no hits through walls, on walls as often as on the ground, a leg comes off in one melee hit, red "CRITICAL" on the head, hitmarker on a kill, the red beam over the boss's hall. Mini bosses are big and humanoid, their doors close; some chests bite.
 - Every weapon has its own attacks, speed and animations.
 
+Friends away from home (the user's answers, 2 January 2027; plan: tools/friends/TRIPS.md)
+- Every friend flies freely, each may be on another planet. Together they stand in the version of whoever got there first; everybody's own mine, factory and city stay untouched in his own game.
+- They work as a team. Money, XP, rank and finds go in full to everyone who helped at least a little: no damage to a boss or mini boss, or not one job or task done = nothing. Nobody is paid for standing near (War Zone and Maze too).
+- A planet or level he hasn't unlocked: only when a friend who has takes him along in his own rocket, never alone.
+- First Mining, Atlantis, the city, Inkwell, Bolon, Mecharis. Lumbra and Pip's planet were not chosen. Released piece by piece: free flying and being together everywhere first, then teamwork planet by planet.
+
 ## Where to read (notes/)
 
 | you touch | read |
