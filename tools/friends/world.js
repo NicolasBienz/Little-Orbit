@@ -18,7 +18,7 @@ W.FRDsame=()=>{const a=W._frO,b=drawn(),L=[];if(!a)return'nothing to compare wit
 const V=a=>new THREE.Vector3(...a).normalize();
 W.FRDwild=(a,r=18)=>{const d=a?V(a):fp.p.clone().normalize(),L=[];for(const k in state.items)if(k.startsWith('wz')&&V(state.items[k].p).distanceTo(d)*R<r)L.push(k);return L.sort().join();};
 W.FRDland=n=>{const L=[];for(let i=0;i<900&&L.length<n;i++){const y=1-2*(i*.618034%1),t=i*2.399963,q=Math.sqrt(1-y*y),d=new THREE.Vector3(Math.cos(t)*q,y,Math.sin(t)*q);if(waterDist(d,state.water)>5&&Object.values(state.items).every(r=>r.type!=='wreck'||V(r.p).distanceTo(d)*R>22)&&L.every(e=>e.distanceTo(d)*R>34))L.push(d);}return JSON.stringify(L.map(d=>d.toArray().map(x=>+x.toFixed(5))));};
-W.FRDlot=a=>{const c=V(a),rec={c:c.toArray(),ex:basisAt(c)[0].toArray(),w:5,h:5};begin();changed();const n=clearNature(rec),id='L'+Date.now().toString(36);state.lots[id]=rec;rebuild();commit();return id+' '+n;};
+W.FRDlot=a=>{const c=V(a),rec={c:c.toArray(),ex:basisAt(c)[0].toArray(),w:5,h:5};begin();changed();const n=0,id='L'+Date.now().toString(36);state.lots[id]=rec;rebuild();commit();return id+' '+n;};
 W.FRDtree=a=>{const d=V(a),q=t=>Object.entries(state.items).filter(([k,r])=>k.startsWith('wz')&&r.type===t&&(t!=='wplant'||r.v===4)).sort((x,y)=>V(x[1].p).distanceTo(d)-V(y[1].p).distanceTo(d))[0],T=q('pine'),B=q('wplant');if(T)T[1].t0=Date.now();if(B)B[1].lt=Date.now();save();return JSON.stringify([T&&T[0],B&&B[0]]);};
 W.FRDkeep=()=>{const o={};for(const k of STORE.keys())if(!/friends-settings|settings$/.test(k))o[k]=sum(STORE.raw.get(k)||'');return JSON.stringify(o);};
 /* two objects: every place where they differ, 'path: before > after' */

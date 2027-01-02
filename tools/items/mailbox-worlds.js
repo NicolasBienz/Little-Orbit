@@ -1,6 +1,6 @@
 /* The mailbox on both planets of his own and away from them, and what it costs a frame (after lot.js, mailbox-play.js): r.sh file tools/items/mailbox-worlds.js → one line each, "ok" or "NOT" */
 (()=>{const O=[],ok=(n,v)=>O.push((v?'ok ':'NOT ')+n),box=()=>Object.values(state.items).filter(r=>r.type==='mailbox');
-const addLot=()=>{const c=new V3(-.4,.7,.5).normalize(),e=basisAt(c)[0],r={c:c.toArray(),ex:e.toArray(),w:6,h:6};clearNature(r);state.lots.wl1=r;rebuild();commit();MBX.placeTick(1);};
+const addLot=()=>{const c=new V3(-.4,.7,.5).normalize(),e=basisAt(c)[0],r={c:c.toArray(),ex:e.toArray(),w:6,h:6};state.lots.wl1=r;rebuild();commit();MBX.placeTick(1);};
 try{if(MBX.pg.on)MAIL.shut();STEP(20,.05);MBMAIL(3);MBGO(0,1.3);STEP(5,.05);ok('one on New Home',box().length===1);
 const T=(n,f)=>{const a=[];for(let k=0;k<5;k++){const t=performance.now();for(let i=0;i<n;i++)f();a.push((performance.now()-t)/n);}return a.sort((x,y)=>x-y)[2];};
 const near=T(400,()=>MBX.tick(.016));fp.p.negate();fp.f.applyAxisAngle(fp.p,.1);MBX.tick(.5);const far=T(400,()=>MBX.tick(.016));O.push(`ms a frame: near ${near.toFixed(4)}, far ${far.toFixed(4)}`);ok('costs under .1 ms',near<.1&&far<.1);fp.p.negate();

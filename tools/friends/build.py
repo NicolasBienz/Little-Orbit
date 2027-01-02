@@ -14,7 +14,7 @@ W.bCr=()=>Math.round(state.credits);
 W.bTake=()=>{const n=TL.length;return n;};
 /* a dry free place r metres round for a lot of w x h, the i-th */
 W.bSpot=(w,h,i=0)=>{let n=0;for(let a=0;a<1400;a++){const y=1-2*((a*.618034+.13)%1),t=a*2.399963,q=Math.sqrt(1-y*y),d=new THREE.Vector3(Math.cos(t)*q,y,Math.sin(t)*q),r={c:d.toArray(),ex:basisAt(d)[0].toArray(),w,h};if(Math.abs(y)<.97&&lotValid(r)&&Object.values(state.lots).every(l=>V(l.c).distanceTo(d)*R>(w+h)*T*.7+l.w*T)&&n++>=i)return r;}return null;};
-W.bLot=(w=5,h=5,i=0)=>{const rec=bSpot(w,h,i);if(!rec)return'no room';begin();changed();crTake(lotPrice(w,h));clearNature(rec);const id='L'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);state.lots[id]=rec;rebuild();commit();return id;};
+W.bLot=(w=5,h=5,i=0)=>{const rec=bSpot(w,h,i);if(!rec)return'no room';begin();changed();crTake(lotPrice(w,h));const id='L'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);state.lots[id]=rec;rebuild();commit();return id;};
 /* walls round w x h tiles of a lot, as the wall tool lays them */
 W.bRoom=(lot,x0,y0,x1,y1,style='log',l=0)=>{const L=[];for(let i=x0;i<x1;i++)L.push({lot,i,j:y0,d:0,l,style},{lot,i,j:y1,d:0,l,style});for(let j=y0;j<y1;j++)L.push({lot,i:x0,j,d:1,l,style},{lot,i:x1,j,d:1,l,style});const N=L.filter(w=>!state.walls[wk(w.lot,w.i,w.j,w.d,w.l)]);begin();if(!wallsPay(N))return'no money';changed();for(const w of N)state.walls[wk(w.lot,w.i,w.j,w.d,w.l)]=w;houseRedo();commit();return N.length;};
 W.bFloor=(lot,x0,y0,x1,y1,style)=>{begin();changed();let n=0;for(let i=x0;i<x1;i++)for(let j=y0;j<y1;j++){const f={lot,i,j,l:0,style};floorMark(f);const k=fk(lot,i,j,0);state.credits+=(state.floors[k]?.pd||0)-(f.pd||0);state.floors[k]=f;n++;}houseRedo();commit();return n;};

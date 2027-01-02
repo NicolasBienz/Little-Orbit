@@ -6,7 +6,7 @@ const pull=(o,k)=>{const P=PULL.go(o,k),y=P.why||P.W&&P.W.why||'';PULL.end(P);re
 const at=(x,y)=>{const e=basisAt(C0);return C0.clone().addScaledVector(e[0],x/R).addScaledVector(e[1],y/R).normalize();};
 const roofs=()=>{for(const k in state.items)if(state.items[k].lot===ID&&state.items[k].type==='roof')delete state.items[k];};
 const S=[
- ['a lot',()=>{const rec={c:C0.toArray(),ex:basisAt(C0)[0].toArray(),w:10,h:10};clearNature(rec);state.lots[ID]=rec;}],
+ ['a lot',()=>{const rec={c:C0.toArray(),ex:basisAt(C0)[0].toArray(),w:10,h:10};state.lots[ID]=rec;}],
  ['a house with doors, windows, a roof and things in it',()=>{for(let i=2;i<8;i++){wall(i,2,0);wall(i,7,0);}for(let j=2;j<7;j++){wall(2,j,1);wall(8,j,1);wall(5,j,1);}for(let i=2;i<8;i++)for(let j=2;j<7;j++)state.floors[fk(ID,i,j,0)]={lot:ID,i,j,l:0,style:'oak'};
    state.doors[wk(ID,8,4,1,0)]={type:Object.keys(DOOR_BY).find(k=>!DOOR_BY[k].gate)};state.doors[wk(ID,5,5,1,0)]={type:Object.keys(DOOR_BY).find(k=>!DOOR_BY[k].gate)};state.windows[wk(ID,6,2,0,0)]={type:Object.keys(WIN_BY)[0]};state.windows[wk(ID,3,7,0,0)]={type:Object.keys(WIN_BY)[1]};
    put('bed',7.17,3.17,0);put('table',3.5,4.5,0);put('chair',3.5,5.5,2);put('mlampf',6.5,5.5,0);hang('painting',4,3,3);const r=roofRect(ID,1,2,2,7,6);state.items[itemKeyFor(r)]=r;}],

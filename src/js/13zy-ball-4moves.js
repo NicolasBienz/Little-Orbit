@@ -28,18 +28,21 @@ ACT.spin={T:.86,hard:1,f(A,a,u,dt,K){const s=a.s,e=ss(.20,.80,u);A.ry=s*2*PI*e;c
  if((u>=.30||a.c)&&u<.64){a.c=1;const m=ss(.30,.60,u);K.ball=[s*mx(.31,.25,m),mx(.54,.56,m)+.05*Math.sin(PI*m),mx(.16,.26,m)];/* his hand lies round the outside of it and pulls */K.n=[-s*.78,.10,mx(.40,.10,m)];K.d=[s*.05,-.25,1];K.rate=36;}
  else if(u>=.64)round(A,a,K,0,.34,x=>[mx(.24,-.33,x),mx(.27,.24,x)],.52);
  const j=a.sw?1-A.hand:a.h?0:1;if(u<.60)K.h[j]={p:[-s*.34,.66,.20],n:[s*.5,-.5,.6],d:[-s*.15,.1,1],v:O()};/* his eyes stay on them as long as they can, then lead the turn */K.hd=[s*(-.45*ss(.18,.36,u)*(1-ss(.38,.50,u))+.55*ss(.42,.56,u)*(1-ss(.66,.84,u))),.0];},end(A){A.ry=0;}};
-ACT.hesi={T:.42,f(A,a,u,dt,K){const k=Math.sin(PI*cl(u*1.1,0,1));K.drop=mx(K.drop,.0,k);K.lean=mx(K.lean,-.04,k);K.dh=.72;K.T=.52;K.ub[0]-=.06*k;K.h[1-A.hand]={p:[-sd(A)*.34,.80+.08*k,.22],n:[0,-.2,1],d:[-sd(A)*.5,1,.3],v:O()};}};
+/* hesitation: as if he were going to shoot: he comes up tall on his toes, the ball hangs high on his hand, the other one goes up towards it; then he drops into a crouch and is off */
+ACT.hesi={T:.60,f(A,a,u,dt,K){const k=ss(0,.28,u)*(1-ss(.52,.72,u)),d=ss(.56,.76,u)*(1-ss(.84,1,u)),s=sd(A);K.drop=mx(K.drop,-.035,k)+.09*d;K.lean=mx(K.lean,-.07,k)+.14*d;K.ub[0]-=.10*k;K.ub[1]-=s*.14*k;K.w=mx(.11,.17,d);K.stag=s>0?[.10*k,-.06*k]:[-.06*k,.10*k];
+ if(u<.56){K.ball=[s*mx(.33,.27,k),mx(.60,.92,k),mx(.22,.27,k)];K.n=[-s*.35,-.55,-.2];K.d=[s*.05,.35,1];K.rate=22;A.db=.10;A.skip=1;}else{K.dh=.50;K.T=.34;}
+ K.h[1-A.hand]=mixH(K.h[1-A.hand],{p:[-s*.22,.90,.30],n:[s*.7,.1,.2],d:[s*.1,1,.35],v:O()},k);}};
 ACT.stepb={T:.40,f(A,a,u,dt,K){const k=Math.sin(PI*u);K.drop+=.07*ss(.35,.7,u);K.lean+=.14*ss(.0,.3,u)*(1-ss(.5,1,u))-.05*k;K.dh=.50;K.T=.38;K.w=.15;K.stag=[-.04,.06];K.lift=.6;}};
 /* who guards him goes with the first step: the nearer and the faster, the easier fooled */
 const juke=(W,A,s,p)=>{for(const o of W.A){if(o===A||o.team===A.team||o.net||o.me||o.act&&o.act.k!=='steal')continue;const d=hyp(o.x-A.x,o.z-A.z);if(d>1.75)continue;if(rnd()<p*(o.fool??1)*(1.25-d*.35)){if(rnd()<.16*(o.fool??1)){o.act={k:'stumble',t:0};o.vx*=.3;o.vz*=.3;W.on('ankle',A,o);}else o.slow=W.t+.40;}}};
 BPL.juke=juke;
 const M={swap:{p:0,bon:0},cross:{p:.55,bon:.5},legs:{p:.45,bon:.6},back:{p:.55,bon:.5},spin:{p:.65,bon:.4},hesi:{p:.5,bon:.55},stepb:{p:.6,bon:.95}};
-BPL.move=(W,A,k)=>{const q=A.act,D=q&&ACT[q.k];if(!M[k]||!A.has||A.y>.01||A.sta<.04&&k!=='swap'||q&&!(D&&D.soft)&&!(M[q.k]&&q.t>(D.T*.72)))return false;/* not one spin after the other: he would be a top. And the same trick again only after the ball has been on the floor in between */if(k==='spin'&&(A.spT||0)>W.t)return false;if(k==='spin')A.spT=W.t+1.9;const s=sd(A),a={k,t:0,s,h:A.hand},c=Math.cos(A.yaw),z=Math.sin(A.yaw),v=hyp(A.vx,A.vz);if(A.act)A.ry=0;A.hold=0;A.act=a;if(k!=='swap'){A.sta=Math.max(0,A.sta-.045);A.last=k;A.lastT=W.t+1.25;}else{A.ry=0;return true;}
+BPL.move=(W,A,k)=>{const q=A.act,D=q&&ACT[q.k];if(!M[k]||!A.has||A.y>.01||q&&!(D&&D.soft)&&!(M[q.k]&&q.t>(D.T*.66)))return false;/* tired: every move still goes, only without the burst */const tired=A.sta<.04;/* not one spin after the other: he would be a top. And the same trick again only after the ball has been on the floor in between */if(k==='spin'&&(A.spT||0)>W.t)return false;if(k==='spin')A.spT=W.t+1.25;const s=sd(A),a={k,t:0,s,h:A.hand},c=Math.cos(A.yaw),z=Math.sin(A.yaw),v=hyp(A.vx,A.vz);if(A.act)A.ry=0;A.hold=0;A.act=a;if(k!=='swap'){A.sta=Math.max(0,A.sta-.045);A.last=k;A.lastT=W.t+1.25;}else{A.ry=0;return true;}
  if(k==='cross'||k==='back'||k==='legs'){/* off to the other side: push, in the move itself */}
  else if(k==='spin'){A.burst=W.t+.85;say(W,'ballWhoosh',A,.5);}
  else if(k==='hesi'){A.slow=W.t+.20;A.burst=W.t+1.15;}
  else{const H=W.hoopFor(A);let dx=H?A.x-H.x:-z,dz=H?A.z-H.z:-c;const l=hyp(dx,dz)||1;A.vx=dx/l*3.5;A.vz=dz/l*3.5;a.lockV=1;a.face=H?Math.atan2(-dx,-dz):A.yaw;}
- A.bonT=W.t+(ACT[k].T+M[k].bon);if(W.wood_||1)say(W,'ballSqueak',A,.9);juke(W,A,s,M[k].p);W.on('move',A,k);return true;};
+ A.bonT=W.t+(ACT[k].T+M[k].bon);if(tired)A.burst=0;say(W,'ballSqueak',A,.9);juke(W,A,s,M[k].p);W.on('move',A,k);return true;};
 /* ================= dunks ================= */
 const DK={two:'Slam dunk!',one:'One-hand slam!',mill:'Windmill!',rev:'Reverse!',s360:'360!',legs:'Between the legs!',tom:'Tomahawk!',cradle:'Rock the cradle!',clutch:'Double clutch!',back:'Behind the back!',rmill:'Reverse windmill!',lib:'Statue of Liberty!',mill3:'360 windmill!'};BPL.DK=DK;
 /* in the air: [q, towards the ball's side, up, ahead] … ; the ball runs through them in one bow */
