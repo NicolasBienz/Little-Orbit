@@ -1,0 +1,8 @@
+/* the Orbit Stopper (13zy-orbstop): on = the year stands still, days go on, nothing jumps; off = it goes on from there; taken away = the same as off. After go.js and items/lot.js: r.sh file tools/worlds/orbstop.js → bad:[] */
+(()=>{const bad=[],o={},id=here(),t0=profile.skyT||0,k='ostest',h0=ORB.hold,go=x=>{if(ORB.hold)ORB.hold+=x;else profile.skyT=(profile.skyT||0)+x;},ph=()=>ssnPh(id),pos=()=>orbPos(id),sun=()=>orbSun().normalize(),ok=(n,c)=>{if(!c)bad.push(n);},d=(a,b)=>{let x=Math.abs(a-b)%1;return Math.min(x,1-x);};
+delete profile.orbS;for(const q in state.items)if(state.items[q].type==='orbstop')delete state.items[q];const F=LF.keys().next().value;state.items[k]={type:'orbstop',lot:F,gi:0,gj:0,l:0,rot:0};rebuild();commit();
+const a=ph(),s0=sun();OST.flip(k);ok('on',OST.on(id)&&state.items[k].ors===1);ok('no jump',d(ph(),a)<1e-4&&sun().angleTo(s0)<.002);const p=pos();
+go(3100);ok('season stays',d(ph(),a)<1e-4);ok('stands still',pos().distanceTo(p)<1e-6);o.stop=season().stop;ok('says so',o.stop);o.sunTurned=+sun().angleTo(s0).toFixed(2);ok('days go on',o.sunTurned>.05);o.others=+orbPos('pip').distanceTo(orbPos('pip',orbNow()-3100)).toFixed(0);ok('others go on',o.others>5);
+const s1=sun(),q=ph();OST.flip(k);ok('off',!OST.on(id)&&!state.items[k].ors);ok('no jump off',d(ph(),q)<1e-4&&sun().angleTo(s1)<.002);go(3100);o.moved=+d(ph(),q).toFixed(3);ok('moves on',o.moved>.1);
+OST.flip(k);const r=ph();go(900);ok('a second time',d(ph(),r)<1e-4);delete state.items[k];rebuild();commit();OST.sync();ok('taken away',!OST.on(id));
+ORB.hold=h0;profile.skyT=t0;delete profile.orbS;WXR.m.clear();SSN.t=SSN.ft=9;return JSON.stringify({bad,...o});})()

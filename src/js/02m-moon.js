@@ -1,0 +1,23 @@
+/* ---------- the moon ---------- (00 makes it and moves it; here: its model and its picture)
+   THE USER (2 Jan 2027): "the moon needs a more detailed model". The picture (images/moon.webp) and its fine relief (moon_n.webp) are worked out on the ball by tools/moon/make.py: seas, over 2,000 craters, rays round the young ones.
+   The big craters are in the model itself: MOON_C = [direction, radius in radians], printed by the same tool (tools/moon/craters.txt), with a sunken floor, terraces, a raised rim and a peak in the middle; so its edge isn't a perfect circle and the shadows in them move with the sun.
+   Two models: a light one seen from the ground, a fine one when you fly past or look through the telescope; each is made when it's first needed. */
+var MOON_C=[[-.1,-.779,.619,.125],[-.659,.3,.689,.085],[-.05,.221,.974,.062],[.551,.702,.451,.1],[.302,-.302,.905,.13],[.798,-.2,-.569,.17],[-.35,-.549,-.759,.15],[-.902,-.251,.351,.14],[.1,.35,-.931,.2],[.62,.55,-.56,.12],[.281,-.521,-.806,.047],[-.286,.886,.366,.097],[.255,.878,.405,.123],[.255,-.958,-.13,.109],[.973,-.092,.211,.058],[-.606,.489,.627,.066],[-.807,.545,-.227,.059],[.474,.085,-.876,.121],[-.992,.123,-.014,.061],[-.694,.477,-.539,.045],[.486,-.828,.28,.079],[-.332,.706,-.625,.071],[-.57,-.689,-.447,.116],[.409,.6,-.687,.045],[-.724,.595,-.349,.106],[.644,-.644,.413,.107],[.18,-.945,.272,.078],[-.712,.529,.462,.045],[.236,.968,-.082,.051],[.213,.968,-.132,.045],[-.547,-.792,.271,.108],[-.371,-.097,.923,.05],[.836,.547,-.051,.049],[-.368,-.803,.468,.118],[-.172,-.176,-.969,.058],[.628,.025,.778,.101],[-.554,.151,.819,.051],[-.994,-.107,.035,.068],[-.371,.491,-.788,.052],[.405,.051,.913,.046],[-.912,-.391,.123,.046],[-.797,-.116,.592,.068],[.558,-.199,-.805,.056],[.758,-.314,.572,.048],[.141,.171,.975,.124],[.824,.356,-.441,.053],[-.752,.57,.332,.057],[-.689,-.72,-.083,.045],[.146,.843,-.517,.045],[.784,-.303,.542,.069],[-.195,.174,.965,.06],[.366,-.55,-.75,.088],[.163,-.795,-.584,.105],[.284,-.126,.951,.047],[-.473,-.132,.871,.049],[-.915,-.37,.161,.079]];
+var MOON={lo:null,hi:null,pic:0,t:0};
+{const K=1.8,ss=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x);};
+/* how high the ground lies at a direction (the same profile as the tool's, K times as steep) */
+const C=MOON_C.map(([x,y,z,r])=>{const l=Math.hypot(x,y,z);return[x/l,y/l,z/l,r,Math.cos(Math.min(3,r*2.3))];}).sort((a,b)=>b[3]-a[3]);
+const H=(x,y,z)=>{let h=0;for(const c of C){const d=x*c[0]+y*c[1]+z*c[2];if(d<c[4])continue;const r=c[3],q=Math.acos(Math.min(1,d))/r,dep=r>.06?.20:.26,fl=r>.06?.52:.22;let v;if(q<1){const w=Math.max(0,(q-fl)/(1-fl)),s=Math.floor(w*3),t=(s+ss(.35,1,w*3-s))/3*.55+w*.45;v=-dep+(dep+.055)*Math.pow(t,1.5);}else v=.055*Math.exp(-(q-1)*4.2)*ss(2.3,1.7,q);
+  if(r>.07)v+=dep*.62*Math.exp(-((q/.15)**2));h=h*(1-ss(1.02,0,q)*.85)+v*r;}
+ /* and never quite round */return h*K+.006*Math.sin(x*3.1+1)*Math.sin(y*2.7+.4)+.004*Math.sin(z*5.3+x*2);};
+const make=(w,h)=>{const g=new THREE.SphereGeometry(1,w,h),P=g.attributes.position,N=g.attributes.normal,n=P.count,e=.006,A=new V3(),U=new V3(),W=new V3();for(let i=0;i<n;i++){A.fromBufferAttribute(P,i).normalize();const h0=H(A.x,A.y,A.z);
+  /* its slope, measured to the east and to the north */U.set(-A.z,0,A.x);if(U.lengthSq()<1e-8)U.set(1,0,0);U.normalize();W.crossVectors(A,U).normalize();const s=(D,m)=>{const a=A.x+D.x*m,b=A.y+D.y*m,c=A.z+D.z*m,l=1/Math.hypot(a,b,c);return H(a*l,b*l,c*l);},u=(s(U,e)-s(U,-e))/(2*e),v=(s(W,e)-s(W,-e))/(2*e);
+  P.setXYZ(i,A.x*(1+h0),A.y*(1+h0),A.z*(1+h0));N.setXYZ(i,A.x-U.x*u-W.x*v,A.y-U.y*u-W.y*v,A.z-U.z*u-W.z*v);}
+ g.normalizeNormals();g.computeBoundingSphere();return g;};
+/* the picture, as soon as it's there; the small painted one of 00 until then */
+MOON.load=()=>{if(MOON.pic)return;MOON.pic=1;const m=moon.material,get=(n,f,srgb)=>{const i=new Image();i.onload=()=>{const t=new THREE.Texture(i);t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace;t.anisotropy=8;t.wrapS=THREE.RepeatWrapping;t.needsUpdate=true;f(t);};ASSET.when(n,u=>{i.src=u;});};
+ get('moon',t=>{const o=m.map;m.map=t;m.bumpMap=null;m.needsUpdate=true;if(o&&o!==t)o.dispose();get('moon_n',q=>{m.normalMap=q;m.normalScale.set(1.5,1.5);m.needsUpdate=true;});},1);};
+MOON.tick=dt=>{if((MOON.t+=dt)<.4&&MOON.lo)return;MOON.t=0;if(!moon.visible)return;MOON.load();if(!MOON.lo){MOON.lo=make(128,64);moon.geometry.dispose();moon.geometry=MOON.lo;return;}
+ const d=camera.getWorldPosition(_monA).distanceTo(moon.position)/moon.scale.x*Math.tan(camera.fov*Math.PI/360),near=d<(moon.geometry===MOON.hi?3.6:3.0);if(near&&!MOON.hi)MOON.hi=make(288,144);const g=near?MOON.hi:MOON.lo;if(moon.geometry!==g)moon.geometry=g;};
+}
+var _monA=new THREE.Vector3();

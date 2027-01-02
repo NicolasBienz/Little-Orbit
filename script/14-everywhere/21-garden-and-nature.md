@@ -106,4 +106,16 @@
 
 ---
 
+## The Orbit Stopper
+
+| *When* | What the screen says |
+|---|---|
+| *Switched on, where there are seasons* | [Summer] stays |
+| *Switched on elsewhere* | The planet stands still |
+| *Switched off* | The planet moves on |
+| *On a friend's planet* | Only the host can do that |
+| *The season's badge while it is on* | [Summer] · orbit stopped |
+
+---
+
 [Index](../README.md) › [Everywhere](README.md) · ← [Building: putting things down](20-putting-things-down.md) · [Your bag, the storage and the item sorter](22-bag-and-storage.md) →

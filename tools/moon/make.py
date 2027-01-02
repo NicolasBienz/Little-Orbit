@@ -1,5 +1,5 @@
-"""The moon (src/js/00-core-renderer-sky.js, 02m): its picture and its relief, worked out on the ball itself, so nothing is stretched at the poles and there's no seam.
-   python3 tools/moon/make.py [SHEET.jpg]  →  images/moon.webp (colour), images/moon_n.webp (r,g = the slope of the fine relief, b = its height) and the list of big craters for the model (printed between the marks in the source: MOON_C).
+"""The moon (src/js/00-core-renderer-sky.js, 02m-moon.js): its picture and its relief, worked out on the ball itself, so nothing is stretched at the poles and there's no seam.
+   python3 tools/moon/make.py [SHEET.jpg]  →  images/moon.webp (colour), images/moon_n.webp (r,g = the slope of the fine relief, b = its height) and the list of big craters for the model (tools/moon/craters.txt → MOON_C in 02m).
    Craters: a sunken floor, terraces down the wall, a raised rim, a blanket of thrown-out stuff, a peak in the big ones; the young ones have bright rays. Seas: dark, flat, with wrinkle ridges. Seeded: the same every time."""
 import numpy as np,sys,os,json
 from PIL import Image

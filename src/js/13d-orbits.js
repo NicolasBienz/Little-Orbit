@@ -28,12 +28,15 @@ function orbAll(){const key=ORB_ORDER.map(id=>orbBase(id)?id:'-').join('|');if(O
     L[id]={r,ph:i*2.39996323+.7,T,day,ax,q0:new THREE.Quaternion().setFromUnitVectors(b,ax),s0:h*6.283,tv:ORB.TV*Math.pow(r/ORB_R0,1.5),lean:new THREE.Quaternion().setFromAxisAngle(new V3(Math.cos(i*1.9+.5),0,Math.sin(i*1.9+.5)),(ORB_INC[id]||0)*Math.PI/180),w:2*Math.PI*(1/day-1/T)};});
   ORB.list=L;ORB.key=key;return L;}
 const _orbA=t=>2*Math.PI*(t%1);
+/* the Orbit Stopper (13zy-orbstop): a world that stands still on its ring. Its year goes by orbT(id,t) instead of t: profile.orbS[id] = {l seconds stood still before, a since when (orbNow), e until when, 0 = it still does}. Its days go on */
+function orbS(id){return id==='friend'?(typeof COW!=='undefined'&&COW.sk&&COW.sk.o)||null:(typeof profile!=='undefined'&&profile&&profile.orbS&&profile.orbS[id])||null;}
+function orbT(id,t){const s=orbS(id);return!s?t:t<s.a?t-s.l:s.e&&t>=s.e?t-s.l-(s.e-s.a):s.a-s.l;}
 /* the seasons' year → the way it is really seen going: further along its circle (radians), and leaning */
 function orbTurn(o,t){return new THREE.Quaternion().setFromAxisAngle(new V3(0,1,0),_orbA(t/o.T)-_orbA(t/o.tv)).premultiply(o.lean);}
 /* where a world is, with the sun at the middle */
-function orbPos(id,t=orbNow()){const o=orbAll()[id];if(!o)return new V3(ORB_R0,0,0);const a=o.ph+_orbA(t/o.T);return new V3(o.r*Math.cos(a),0,o.r*Math.sin(a)).applyQuaternion(orbTurn(o,t));}
+function orbPos(id,t=orbNow()){const o=orbAll()[id];if(!o)return new V3(ORB_R0,0,0);t=orbT(id,t);const a=o.ph+_orbA(t/o.T);return new V3(o.r*Math.cos(a),0,o.r*Math.sin(a)).applyQuaternion(orbTurn(o,t));}
 /* how a world is turned, seen from outside */
-function orbQ(id,t=orbNow()){const o=orbAll()[id];if(!o)return new THREE.Quaternion();return new THREE.Quaternion().setFromAxisAngle(o.ax,o.s0+_orbA(t/o.day)-_orbA(t/o.T)).multiply(o.q0).premultiply(orbTurn(o,t));}
+function orbQ(id,t=orbNow()){const o=orbAll()[id];if(!o)return new THREE.Quaternion();return new THREE.Quaternion().setFromAxisAngle(o.ax,o.s0+_orbA(t/o.day)-_orbA(orbT(id,t)/o.T)).multiply(o.q0).premultiply(orbTurn(o,orbT(id,t)));}
 const orbHere=()=>{try{return here();}catch(e){return'home';}};
 /* the turn from the outside view into the view from the world you're on */
 function orbView(t=orbNow()){return orbQ(orbHere(),t).invert();}

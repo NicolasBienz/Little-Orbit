@@ -680,7 +680,7 @@
   },
   {
    "why": "names of looks and things: speakers, gym, smoke alarm, cameras",
-   "file": "^13zy-dev-",
+   "file": "^13zy-(dev-|orbstop)",
    "ctx": "sty\\(1\\)$|^$|=WHO>"
   },
   {

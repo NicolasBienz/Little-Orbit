@@ -49,8 +49,8 @@ Playing
 - Restaurant: a label on the lot (click the lot, switch Restaurant), never a premade building; guests spawn outside, come in, sit down and all the rest, walls or none; a closed room can be Private; it opens by itself when all is there; workers are bought once, each dearer than the last, no wages; price follows the food's level, buffs and ingredients; it earns on any planet while you're online; one cooking film makes a batch that is stored as one plate.
 - Nothing of a shop, hotel, zoo or fair pays by standing there (`TRADE`, 12v): money comes only from customers who came in and paid. Store, Hotel, Zoo are labels on lots like the restaurant, never premade buildings.
 - Every animal is solid, eats with an animation (the food in the picture) and lives like one of its kind in its habitat; feeding by hand earns nothing. Big planets are as full of trees, rocks, bushes and flowers as small ones (12p5).
-- Basketball: he dribbles with either hand, the free arm hangs loose, a neck never turns further than a neck, one spin and then a dribble; replays after baskets, and he is never stuck after one.
-- The planets in the sky never stand in one line and never move at one speed: the outer ones are slower. The alien helper asks for nothing but coins.
+- Basketball: he dribbles with either hand, looks straight ahead (never at the ball), the free arm hangs loose, every move key answers, one spin and then a dribble; replays after baskets, and he is never stuck after one.
+- The planets in the sky never stand in one line and never move at one speed: the outer ones are slower. The alien helper asks for nothing but coins. The Orbit Stopper, switched on, holds the own planet in its season.
 - The iceberg: 60 minutes of drilling shared by everyone. Cool Ass Monkey lives on New Home only and is never a companion.
 
 Fights
